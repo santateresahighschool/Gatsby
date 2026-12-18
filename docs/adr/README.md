@@ -36,4 +36,7 @@
 - [0035 Paper In: an admin photographs a paper sign-in sheet and confirms the hours a model read off it](0035-paper-in.md)
 - [0036 Calendar: picked dates, series edits and schedule undo](0036-calendar-picked-dates-series-edits-schedule-undo.md)
 - [0037 The mark plays once a visit as a splash; app shells stream behind it](0037-splash-once-and-streamed-shells.md)
+- [0038 Front page features as a Linear-style grid of built vignettes](0038-front-page-feature-vignettes.md)
+- [0039 Membership and the active school, and school domains only an operator can change](0039-membership-and-domain-lock.md)
 - [0040 Gatsby is ASB management for any school](0040-asb-management-platform.md)
+- [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)

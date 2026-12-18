@@ -14,7 +14,9 @@ export function SignInForm({
   initialStep,
   initialNotice,
   next,
+  domains,
 }: {
+  domains: string[];
   initialEmail: string;
   initialStep: "email" | "code";
   initialNotice: keyof typeof NOTICE | null;
@@ -75,6 +77,7 @@ export function SignInForm({
       <EmailForm
         initial={email}
         autoFocus={!!notice}
+        domains={domains}
         onSent={(sent) => {
           setEmail(sent);
           setStep("code");

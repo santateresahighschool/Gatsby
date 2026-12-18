@@ -72,3 +72,8 @@ export async function verifyCode(rawEmail: string, rawCode: string, next?: strin
   }
   redirect(safeNext(next, await claimAndRoute()));
 }
+
+// Opens one of the login's schools, or joins the one it picked from its domain's list.
+export async function pickSchool(schoolId: string) {
+  redirect(await claimAndRoute(String(schoolId ?? "")));
+}

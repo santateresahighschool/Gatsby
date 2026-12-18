@@ -35,6 +35,8 @@ type ShiftJoin = {
   confirmed_count: number;
   waitlist_count: number;
   events: { title: string; location: string; credit_rule: string; fixed_hours: number };
+  // PostgREST's embedded count: one number per shift instead of one row per check-in.
+  sessions: { count: number }[];
 };
 const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, events(title, location, credit_rule, fixed_hours)";
 
@@ -55,15 +57,16 @@ function toShift(s: ShiftJoin, tz: string): Shift {
   };
 }
 
-async function shiftRows(): Promise<{ shift: Shift; row: ShiftJoin; checkedIn: number }[]> {
+// Scoped by the caller: one shift by id, the shifts still running or ahead, or no scope for the console store.
+type ShiftScope = { id?: string; endsAfter?: string; startsBefore?: string };
+
+async function shiftRows(scope: ShiftScope = {}): Promise<{ shift: Shift; row: ShiftJoin; checkedIn: number }[]> {
   const { supabase, school } = await ctx();
-  const [shifts, sessions] = await Promise.all([
-    supabase.from("shifts").select(SHIFT_COLS).order("starts_at"),
-    supabase.from("sessions").select("shift_id"),
-  ]);
-  const counts = new Map<string, number>();
-  for (const s of must(sessions)) counts.set(s.shift_id, (counts.get(s.shift_id) ?? 0) + 1);
-  return (must(shifts) as unknown as ShiftJoin[]).map((row) => ({ row, shift: toShift(row, school.timezone), checkedIn: counts.get(row.id) ?? 0 }));
+  let q = supabase.from("shifts").select(`${SHIFT_COLS}, sessions(count)`).order("starts_at");
+  if (scope.id) q = q.eq("id", scope.id);
+  if (scope.endsAfter) q = q.gte("ends_at", scope.endsAfter);
+  if (scope.startsBefore) q = q.lt("starts_at", scope.startsBefore);
+  return (must(await q) as unknown as ShiftJoin[]).map((row) => ({ row, shift: toShift(row, school.timezone), checkedIn: row.sessions[0]?.count ?? 0 }));
 }
 
 const withCounts = ({ shift, row, checkedIn }: Awaited<ReturnType<typeof shiftRows>>[number]): ShiftWithCounts => ({
@@ -153,15 +156,16 @@ export async function getTimezone(): Promise<string> {
   return (await ctx()).school.timezone;
 }
 
-export async function getSchool() {
+// Cached for the request: the layout, the page and a few reads each ask for it, and the answer cannot change inside one render.
+export const getSchool = cache(async () => {
   const { supabase, school } = await ctx();
   // current_term_id() in one read instead of an rpc then a select: the latest term already started in the
   // school's timezone, else the earliest one. RLS keeps the list to this school.
   const terms = (await supabase.from("terms").select("name, starts_on").order("starts_on")).data ?? [];
   const today = local(new Date(), school.timezone).date;
   const term = terms.filter((t) => t.starts_on <= today).at(-1) ?? terms[0];
-  return { name: school.name, term: term?.name ?? "", hoursGoal: num(school.hours_goal), timezone: school.timezone };
-}
+  return { name: school.name, term: term?.name ?? "", termStart: term?.starts_on ?? null, terms, hoursGoal: num(school.hours_goal), timezone: school.timezone };
+});
 
 export async function getViewer(): Promise<Student> {
   return student((await ctx()).person);
@@ -171,15 +175,21 @@ export async function getShifts(): Promise<ShiftWithCounts[]> {
   return (await shiftRows()).map(withCounts).sort(byStart);
 }
 
+// What a student or the kiosk picker can still act on: shifts that have not ended, with an hour of slack for the exact check callers make.
+export async function getUpcomingShifts(): Promise<ShiftWithCounts[]> {
+  return (await shiftRows({ endsAfter: new Date(Date.now() - 3_600_000).toISOString() })).map(withCounts).sort(byStart);
+}
+
 export async function getShift(id: string): Promise<ShiftWithCounts | undefined> {
-  const found = (await shiftRows()).find((x) => x.shift.id === id);
+  const found = (await shiftRows({ id }))[0];
   return found && withCounts(found);
 }
 
 export async function getLiveShift(): Promise<ShiftWithCounts | undefined> {
   const { school } = await ctx();
   const now = nowIn(school.timezone);
-  const live = (await shiftRows()).find(({ shift: s }) => s.date === now.date && s.start <= now.time && now.time < s.end);
+  const rows = await shiftRows({ endsAfter: new Date().toISOString(), startsBefore: new Date(Date.now() + 86_400_000).toISOString() });
+  const live = rows.find(({ shift: s }) => s.date === now.date && s.start <= now.time && now.time < s.end);
   return live && withCounts(live);
 }
 
@@ -228,12 +238,13 @@ async function ledger(personId: string): Promise<HoursEntry[]> {
   }));
 }
 
-export async function getStudent(id: string) {
+// Cached so the page and its generateMetadata share one load instead of paying for it twice.
+export const getStudent = cache(async (id: string) => {
   const [all, entries, signups, school] = await Promise.all([getStudents(), ledger(id), loadSignups({ personId: id }), getSchool()]);
   const found = all.find((x) => x.id === id);
   if (!found) return undefined;
-  return { ...found, ledger: entries, goal: school.hoursGoal, signups };
-}
+  return { ...found, ledger: entries, goal: school.hoursGoal, term: school.term, signups };
+});
 
 export async function getLeaderboard() {
   const { supabase, person } = await ctx();
@@ -245,17 +256,16 @@ export async function getLeaderboard() {
 export async function getMyHours(studentId?: string): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {
   const { supabase, person, school } = await ctx();
   const id = studentId ?? person.id;
-  const [outcomes, requests, entries, hours, info, terms] = await Promise.all([
+  const [outcomes, requests, entries, hours, info] = await Promise.all([
     supabase.from("my_shift_outcomes").select("*"),
     supabase.from("hours_requests").select("*").eq("person_id", id).eq("status", "pending").is("signup_id", null),
     supabase.from("hours_entries").select("id, hours, reason, effective_at, void_reason, terms(name)").eq("person_id", id),
     termHours(),
     getSchool(),
-    supabase.from("terms").select("name, starts_on").order("starts_on"),
   ]);
   const tz = school.timezone;
   // A request or an outcome has no term of its own, so it belongs to the latest term that had started by its date.
-  const termList = must(terms);
+  const termList = info.terms;
   const termOn = (date: string) => [...termList].reverse().find((t) => t.starts_on <= date)?.name ?? termList[0]?.name ?? info.term;
   const items: HoursItem[] = [
     ...must(requests).map((r): HoursItem => ({ id: r.id, label: r.description, date: local(r.created_at, tz).date, hours: num(r.hours), state: "waiting", term: termOn(local(r.created_at, tz).date) })),
