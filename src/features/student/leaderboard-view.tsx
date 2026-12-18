@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { StudentWithHours } from "@/db";
 import { cn } from "@/lib/cn";
 import { useDeviceChoice } from "@/lib/device";
@@ -18,6 +19,11 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
     return last ? `${first} ${last[0]}.` : first;
   };
 
+  // My row gets a pinned copy above the tab bar (or at the top) only once the real row is fully out of view, so the copy never
+  // slides over a neighbour the way a sticky row does when it is just barely off screen.
+  const mineRef = useRef<HTMLDivElement>(null);
+  const [pin, setPin] = useState<"top" | "bottom" | null>(null);
+
   const scoped = scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : rows;
   // Competition ranking: ties share the best place, and everyone at 0.0 folds into one row.
   const key = (h: number) => Math.round(h * 10);
@@ -29,7 +35,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   const mine = scoped.find((r) => r.id === viewerId);
   const above = mine && earned.length ? scoped.filter((r) => key(r.hours) > key(mine.hours)).sort((a, b) => a.hours - b.hours)[0] : undefined;
   const catchUp = above && mine ? `${fmtHours(above.hours - mine.hours)} h to catch ${short(above.name)}` : null;
-  const list: { id: string; label: string; rank: string; hours: number; me: boolean }[] = earned.map((r) => ({
+  const list: Line[] = earned.map((r) => ({
     id: r.id,
     label: r.id === viewerId ? "You" : short(r.name),
     rank: `${tied(r.hours) ? "=" : ""}${place(r.hours)}`,
@@ -43,6 +49,18 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
     const me = zeros.some((r) => r.id === viewerId);
     list.push({ id: "zeros", label: me ? `You and ${zeros.length - 1} more` : `${zeros.length} students`, rank: `=${earned.length + 1}`, hours: 0, me });
   }
+  const pinned = list.find((r) => r.me);
+  useEffect(() => {
+    const el = mineRef.current;
+    if (!el) return setPin(null);
+    const io = new IntersectionObserver(
+      ([e]) => setPin(e.isIntersecting ? null : e.boundingClientRect.top < (e.rootBounds?.top ?? 0) ? "top" : "bottom"),
+      { root: el.closest("main"), rootMargin: `0px 0px -${BOTTOM}px 0px` },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [scope, list.length]);
+
   return (
     <>
       <Header title="Leaderboard" />
@@ -57,26 +75,42 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
       <div className="px-5 pt-2">
         {list.length === 0 && <p className="pt-4 text-ink-2">No one yet.</p>}
         {list.map((r) => (
-          <div
-            key={r.id}
-            className={cn(
-              "-mx-5 flex min-h-14 items-center justify-between px-5",
-              // My row stays on screen above the tab bar when it is off the top or the bottom of the list. Sticky offsets measure from
-              // the scroller's content box, which ends 128px (pb-32 in the layout) above the screen bottom, hence the minus.
-              r.me && "sticky top-0 bottom-[calc(env(safe-area-inset-bottom)-52px)] z-10 bg-wash",
-            )}
-          >
-            <div className="flex items-center">
-              {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
-              <div className="py-2">
-                <div className={cn(r.me && "font-medium")}>{r.label}</div>
-                {r.me && ranks && catchUp && <div className="num text-ink-2">{catchUp}</div>}
-              </div>
-            </div>
-            <span className="num font-medium">{fmtHours(r.hours)}</span>
+          <div key={r.id} ref={r.me ? mineRef : undefined}>
+            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />
           </div>
         ))}
       </div>
+      {pin && pinned && (
+        <div
+          aria-hidden
+          className={cn(
+            "student fixed inset-x-0 z-30 mx-auto max-w-[430px] bg-wash px-5",
+            pin === "top" ? "top-[env(safe-area-inset-top)]" : "bottom-[calc(env(safe-area-inset-bottom)+76px)]",
+          )}
+        >
+          <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
+        </div>
+      )}
     </>
+  );
+}
+
+// The tab bar covers the bottom of the screen up to this height above the safe area (matches the pinned copy's bottom-[…+76px]).
+const BOTTOM = 76;
+
+type Line = { id: string; label: string; rank: string; hours: number; me: boolean };
+
+function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string | null }) {
+  return (
+    <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5", r.me && "bg-wash")}>
+      <div className="flex items-center">
+        {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
+        <div className="py-2">
+          <div className={cn(r.me && "font-medium")}>{r.label}</div>
+          {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
+        </div>
+      </div>
+      <span className="num font-medium">{fmtHours(r.hours)}</span>
+    </div>
   );
 }

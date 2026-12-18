@@ -1,4 +1,4 @@
--- Paper In backend test (migration 20261231100000). Self-asserting, builds its own school, always rolls back:
+-- Paper In backend test (migrations 20261231100000, 20261231110000). Self-asserting, builds its own school, always rolls back:
 --   psql "$DB_URL" -f supabase/tests/paper_in.sql
 -- Addresses end in @pilot-test.invalid. Any failed assertion makes the script end with an error after the summary.
 
@@ -180,6 +180,13 @@ select pg_temp.eq('confirm: zero hours, too many hours and a repeated student ar
   $q$select (r ->> 'applied') || '/' || jsonb_array_length(r -> 'skipped') from public.paper_confirm(gen_random_uuid(), {scan2},
     jsonb_build_array(jsonb_build_object('person_id', {s2}, 'hours', 2), jsonb_build_object('person_id', {s2}, 'hours', 2),
                       jsonb_build_object('person_id', {s1}, 'hours', 0), jsonb_build_object('person_id', {s1}, 'hours', 30))) r$q$, '1/3');
+select pg_temp.back();
+select pg_temp.put('scan3', (select id from public.paper_scans where school_id = pg_temp.f('T') and status = 'read' and shift_id is null limit 1));
+update public.paper_scans set shift_id = pg_temp.f('sh') where id = pg_temp.f('scan3');
+select pg_temp.as_('adm');
+select pg_temp.eq('confirm: a second photo of the same shift does not pay anyone twice',
+  $q$select (r ->> 'applied') || '/' || (r -> 'skipped' -> 0 ->> 'reason') from public.paper_confirm(gen_random_uuid(), {scan3},
+    jsonb_build_array(jsonb_build_object('person_id', {s1}, 'hours', 2))) r$q$, '0/already_credited');
 select pg_temp.back();
 
 -- ===================================================================== summary
