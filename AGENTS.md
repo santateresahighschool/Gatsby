@@ -18,7 +18,7 @@
 - `docs/adr/`: decisions, numbered, superseded and never edited away.
 - `scripts/`: repo checks and the screenshot rig.
 
-Scripts: `npm run dev`, `typecheck`, `lint`, `test`, `build`, `check:adr` (ADR index and settings registry), `check:tokens` (fails when a file gains off-token type, spacing, color or motion against `scripts/tokens-baseline.json`; after you reduce drift, `npm run check:tokens -- --update` locks the lower count in), and `shots` (shoots every screen at 390 and 1280 from a running app; BASE, OUT and ONLY override the defaults).
+Scripts: `npm run dev`, `typecheck`, `lint`, `test`, `build`, `check:adr` (ADR index and settings registry), `check:tokens` (fails when a file gains off-token type, spacing, color or motion against `scripts/tokens-baseline.json`; after you reduce drift, `npm run check:tokens -- --update` locks the lower count in; run `--update` in the same PR whenever you rename or move a file, since a moved file reads as new with a baseline of 0), and `shots` (shoots every screen at 390 and 1280 from a running app; BASE, OUT and ONLY override the defaults).
 
 ## Architecture
 
@@ -57,7 +57,7 @@ Each rule is one line a builder follows and a reviewer checks. The tag says how 
 1. Only `src/db` and `src/features/auth` import `@/lib/supabase/*`, and `.from(` or `.rpc(` appears nowhere else. [lint, ci]
 2. Every list read in `src/db` takes a scope (window, id, or cursor with limit at most 200) and goes through `rows()`. [ci, review]
 3. No local-only writes: a handler that changes persisted data calls `write()` with a server action as `commit`. [ci, review]
-4. Undo is offered only when an `undoCommit` reaches the database; a write without an inverse RPC shows a done toast and no Undo. [review]
+4. Undo is offered only when an `undoCommit` reaches the database; a write without an inverse RPC shows a done toast and no Undo, the one exception to DESIGN.md's Undo check. [review]
 5. Counts, credits, permissions, ordering, state transitions and list membership live in Postgres; TypeScript reads the answer. [review]
 6. Every RPC is SECURITY DEFINER with `set search_path = ''`, checks `can()` first, raises named codes, and has a SQL test with the happy path plus one assertion per code. [ci]
 7. Migrations are append-only and idempotent, stay in the area's reserved timestamp range, and wrap RLS helper calls as `(select fn())`. [ci]

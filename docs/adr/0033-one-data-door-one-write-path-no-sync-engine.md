@@ -1,6 +1,6 @@
 # 0033 One data door, one write path, scoped reads, and no local sync engine
 
-Status: accepted, 2026-12-18. Builds on 0004 and 0013, and assumes the `write()` kit from 0028 (PR #38) lands first.
+Status: accepted, 2026-12-18. Builds on 0004 and 0013, and assumes the `write()` kit from 0028 (PR #42) lands first. Supersedes the speed line of 0010 (TanStack Query plus Realtime cache patching).
 
 ## Context
 
