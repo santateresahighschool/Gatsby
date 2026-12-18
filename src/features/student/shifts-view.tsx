@@ -9,11 +9,13 @@ import { clock, dayLabel, range } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
 import { CalendarButton } from "@/features/reminders/calendar-button";
+import { useFlag } from "@/features/settings/use-flags";
 import { Header, Pills } from "./header";
 
 type Mine = Record<string, { slot: "confirmed" | "waitlist"; position?: number }>;
 
 export function ShiftsView({ shifts, mine: initial }: { shifts: ShiftWithCounts[]; mine: Mine }) {
+  const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
   const [mine, setMine] = useState<Mine>(initial);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -133,8 +135,8 @@ export function ShiftsView({ shifts, mine: initial }: { shifts: ShiftWithCounts[
                 Cancel signup
               </Button>
             ) : (
-              <Button size="lg" variant="primary" onClick={() => join(open)}>
-                {state(open).left > 0 ? "Sign up" : "Join waitlist"}
+              <Button size="lg" variant="primary" onClick={() => join(open)} disabled={!waitlist && state(open).left <= 0}>
+                {state(open).left > 0 ? "Sign up" : waitlist ? "Join waitlist" : "Full"}
               </Button>
             )}
           </div>

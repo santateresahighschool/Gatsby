@@ -1,11 +1,14 @@
 import { ViewTransition } from "react";
 import { getLiveShift, getViewer } from "@/db";
+import { getMyFlags } from "@/db/settings";
+import { FlagsProvider } from "@/features/settings/use-flags";
 import { TabBar } from "@/features/student/tab-bar";
 import { ViewerProvider } from "@/features/student/viewer";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  const [live, me] = await Promise.all([getLiveShift(), getViewer()]);
+  const [live, me, flags] = await Promise.all([getLiveShift(), getViewer(), getMyFlags()]);
   return (
+    <FlagsProvider initial={flags} canWrite={false}>
     <ViewerProvider value={{ name: me.name, grade: me.grade }}>
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col">
       <ViewTransition>
@@ -14,5 +17,6 @@ export default async function StudentLayout({ children }: { children: React.Reac
       <TabBar canScan={!!live} />
     </div>
     </ViewerProvider>
+    </FlagsProvider>
   );
 }

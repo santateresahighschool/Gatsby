@@ -8,6 +8,7 @@ import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { dayShort, hours } from "@/lib/time";
 import { RemindToggle } from "@/features/reminders/remind-toggle";
+import { useFlag } from "@/features/settings/use-flags";
 import { Header } from "./header";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
@@ -19,6 +20,7 @@ const STATE: Record<HoursState, { label: string; color: string }> = {
 const input = "h-12 rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
 
 export function HoursView({ total, goal, term, items: initial }: { total: number; goal: number; term: string; items: HoursItem[] }) {
+  const requests = useFlag("hour_requests");
   const [items, setItems] = useState(initial);
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
@@ -72,7 +74,8 @@ export function HoursView({ total, goal, term, items: initial }: { total: number
         {items.map((it) => (
           <button
             key={it.id}
-            onClick={() => !flagged.has(it.id) && setWrong(it)}
+            onClick={() => requests && !flagged.has(it.id) && setWrong(it)}
+            disabled={!requests}
             className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left"
           >
             <div className="min-w-0">
@@ -88,9 +91,11 @@ export function HoursView({ total, goal, term, items: initial }: { total: number
             </div>
           </button>
         ))}
-        <button onClick={() => setOpen(true)} className="mt-4 mb-2 h-11 text-[15px] font-medium text-accent">
-          Request hours
-        </button>
+        {requests && (
+          <button onClick={() => setOpen(true)} className="mt-4 mb-2 h-11 text-[15px] font-medium text-accent">
+            Request hours
+          </button>
+        )}
       </div>
 
       <Sheet open={open} onOpenChange={setOpen} title="Request hours">

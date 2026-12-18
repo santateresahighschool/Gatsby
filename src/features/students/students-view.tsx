@@ -10,6 +10,7 @@ import { Chip, Empty, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
+import { useFlag } from "@/features/settings/use-flags";
 import { useQueryState } from "@/features/teacher/use-query-state";
 
 const GRID = "grid items-center gap-3 px-4";
@@ -22,7 +23,8 @@ export function StudentsView() {
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
-  const behind = view === "behind-pace";
+  const paceOn = useFlag("behind_pace");
+  const behind = view === "behind-pace" && paceOn;
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = students.filter((s) => (!behind || s.hours < s.goal) && (!needle || s.name.toLowerCase().includes(needle)));

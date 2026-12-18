@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarCheck, Clock3, ListOrdered, ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { isFeatureOn } from "@/features/settings/registry";
+import { useSetting } from "@/features/settings/use-flags";
 
 const tabs = [
   { href: "/shifts", label: "Shifts", Icon: CalendarCheck },
@@ -14,12 +16,13 @@ const tabs = [
 // Floating capsule, plus one round Scan button that only exists while a shift is in its scan window.
 export function TabBar({ canScan }: { canScan: boolean }) {
   const path = usePathname();
+  const board = isFeatureOn(useSetting("feature.leaderboard"));
   return (
     <>
     <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(env(safe-area-inset-bottom)+104px)] bg-gradient-to-t from-bg from-55% to-transparent" />
     <nav className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+8px)] z-30 flex items-center justify-center gap-2 px-4">
       <div className="pointer-events-auto flex h-[60px] items-center gap-1 rounded-full border border-line bg-bg p-1.5 shadow-[0_6px_24px_oklch(0_0_0/0.07)]">
-        {tabs.map(({ href, label, Icon }) => {
+        {tabs.filter((t) => board || t.href !== "/leaderboard").map(({ href, label, Icon }) => {
           const on = path.startsWith(href);
           return (
             <Link

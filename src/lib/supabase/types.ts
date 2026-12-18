@@ -1201,6 +1201,7 @@ export type Database = {
           no_school_dates: string[]
           promotion_cutoff_minutes: number
           reminder_hour: number
+          settings: NonNullable<Json>
           slug: string
           staff_domains: string[]
           student_domains: string[]
@@ -1219,6 +1220,7 @@ export type Database = {
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
+          settings?: NonNullable<Json>
           slug: string
           staff_domains?: string[]
           student_domains?: string[]
@@ -1236,10 +1238,42 @@ export type Database = {
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
+          settings?: NonNullable<Json>
           slug?: string
           staff_domains?: string[]
           student_domains?: string[]
           timezone?: string
+        }
+        Relationships: []
+      }
+      settings_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          key: string
+          new: Json | null
+          old: Json | null
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key: string
+          new?: Json | null
+          old?: Json | null
+          school_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key?: string
+          new?: Json | null
+          old?: Json | null
+          school_id?: string
         }
         Relationships: []
       }
@@ -2751,6 +2785,9 @@ export type Database = {
         Args: { p_batch_id: string; p_reason: string }
         Returns: Json
       }
+      my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
+      update_school_setting: { Args: { p_key: string; p_value: Json }; Returns: Json }
       void_hours_entry: {
         Args: { p_entry_id: string; p_reason: string }
         Returns: {

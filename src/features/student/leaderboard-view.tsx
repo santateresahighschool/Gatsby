@@ -4,11 +4,15 @@ import { useState } from "react";
 import type { StudentWithHours } from "@/db";
 import { cn } from "@/lib/cn";
 import { hours } from "@/lib/time";
+import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { Header, Pills } from "./header";
 
 export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
   const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
-  const [scope, setScope] = useState<"grade" | "school">("grade");
+  const [pick, setScope] = useState<"grade" | "school">("grade");
+  const gradeOnly = useSetting("feature.leaderboard") === "grade";
+  const ranks = useFlag("ranks_to_students");
+  const scope = gradeOnly ? "grade" : pick;
   const list = (scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : rows).map((r, i) => ({ ...r, place: i + 1 }));
   const short = (n: string) => {
     const [first, last] = n.split(" ");
@@ -23,7 +27,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         onChange={setScope}
         items={[
           { id: "grade", label: `Grade ${viewer.grade}` },
-          { id: "school", label: "School" },
+          ...(gradeOnly ? [] : [{ id: "school" as const, label: "School" }]),
         ]}
       />
       <div className="px-5 pt-2">
@@ -33,7 +37,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
             className={cn("-mx-5 flex min-h-14 items-center justify-between px-5", r.id === viewerId && "bg-wash")}
           >
             <div className="flex items-center">
-              <span className="num w-9 text-ink-3 font-medium">{r.place}</span>
+              {ranks && <span className="num w-9 text-ink-3 font-medium">{r.place}</span>}
               <span className={cn(r.id === viewerId && "font-medium")}>{r.id === viewerId ? "You" : short(r.name)}</span>
             </div>
             <span className="num font-medium">{hours(r.hours)}</span>
