@@ -7,12 +7,11 @@ import { Button } from "@/ui/button";
 import { Sheet } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
 import { dayLabel } from "@/lib/time";
-import { FLUSH_SHEET } from "@/features/student/fmt";
 import { Header } from "@/features/student/header";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { dropDuty, undoDrop } from "./actions";
 import { DutyRow, NextCard } from "./duty-card";
-import { ShiftSheet, when } from "./shift-sheet";
+import { STAFF_SHEET, ShiftSheet, when } from "./shift-sheet";
 import { omit, undoLast, write } from "./use-save";
 
 const GRACE = 5 * 60_000;
@@ -126,7 +125,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
         )}
       </ShiftSheet>
 
-      <Sheet open={!!ask} onOpenChange={(v) => !v && setAsk(null)} title="Drop" className={FLUSH_SHEET}>
+      <Sheet open={!!ask} onOpenChange={(v) => !v && setAsk(null)} title="Drop" className={STAFF_SHEET}>
         {ask && (
           <form
             onSubmit={(e) => {

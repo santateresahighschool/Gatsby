@@ -163,7 +163,7 @@ export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; titl
     <>
       <Header title={title} />
       {shifts.length > 1 && (
-        <div className="flex gap-1 overflow-x-auto px-4 pt-3 pb-1 [scrollbar-width:none]">
+        <div className="flex gap-1 overflow-x-auto px-4 pt-3 pb-1 [scrollbar-width:none] lg:flex-wrap">
           {chips.map((c) => (
             <button
               key={c.id}
@@ -216,6 +216,8 @@ function status(s: Row, waitlist: boolean): { word?: string; tone?: string; butt
 function OpenRow({ s, waitlist, selected, onOpen, onClaim }: { s: Row; waitlist: boolean; selected: boolean; onOpen: () => void; onClaim: () => void }) {
   const st = status(s, waitlist);
   const quiet = !st.button && !s.mineNow;
+  // A clash names the other duty's role where the count would be, so the row never truncates it.
+  const clash = s.stop?.kind === "clash" ? s.stop.title.split(" · ")[0] : null;
   return (
     <div
       data-row={s.id}
@@ -223,13 +225,15 @@ function OpenRow({ s, waitlist, selected, onOpen, onClaim }: { s: Row; waitlist:
     >
       <Glyph state={st.glyph} size={18} />
       <button onClick={onOpen} className="min-w-0 flex-1 text-left after:absolute after:inset-0 active:opacity-60">
-        <span className="block truncate font-medium">{s.role}</span>
+        <span className="block truncate font-medium">
+          {s.role}
+          {s.paid && <span className="font-normal text-ink-3"> · Paid</span>}
+        </span>
         <span className={cn("num block truncate", quiet ? "text-ink-3" : "text-ink-2")}>
-          {range(s.start, s.end)} · {Math.min(s.filledNow, s.capacity)} of {s.capacity}
-          {s.paid && " · Paid"}
+          {range(s.start, s.end)} · {clash ? `Clashes with ${clash}` : `${Math.min(s.filledNow, s.capacity)} of ${s.capacity}`}
         </span>
       </button>
-      {st.button ? (
+      {clash ? null : st.button ? (
         <Button
           size="md"
           variant={st.button === "Claim" || st.button === "Retry" ? "primary" : "outline"}

@@ -37,12 +37,15 @@ export function DutyRow({ d, selected, onOpen }: { d: Duty; selected: boolean; o
     >
       <Glyph state={wait ? "waitlist" : "mine"} size={18} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{d.role}</span>
+        <span className="block truncate font-medium">
+          {d.role}
+          {d.paid && <span className="font-normal text-ink-3"> · Paid</span>}
+        </span>
         <span className="num block truncate text-ink-2">
           {range(d.start, d.end)} · {d.location}
         </span>
       </span>
-      {(wait || d.paid) && <span className={cn("shrink-0 font-medium", wait ? "text-warn" : "text-ink-3")}>{wait ? "Waitlist" : "Paid"}</span>}
+      {wait && <span className="shrink-0 font-medium text-warn">Waitlist</span>}
     </button>
   );
 }

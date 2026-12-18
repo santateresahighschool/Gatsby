@@ -12,6 +12,9 @@ export type SheetShift = {
 };
 
 // "Fri 6:45", the way a duty is named in toasts and the admin strip.
+// Flush on a phone, and as wide as the page (560 px) on a laptop instead of the whole screen.
+export const STAFF_SHEET = `${FLUSH_SHEET} lg:max-w-[560px]`;
+
 export const when = (date: string, start: string) => `${weekdayShort(date)} ${clock(start)}`;
 
 type Crew = { name: string; role: string }[];
@@ -39,7 +42,7 @@ export function ShiftSheet({ shift, onClose, children }: { shift: SheetShift | n
   }, [id]);
   const list = crew && crew.id === id ? crew.list : null;
   return (
-    <Sheet open={!!shift} onOpenChange={(v) => !v && onClose()} title={shift?.role ?? "Shift"} className={FLUSH_SHEET}>
+    <Sheet open={!!shift} onOpenChange={(v) => !v && onClose()} title={shift?.role ?? "Shift"} className={STAFF_SHEET}>
       {shift && (
         <div>
           <h2 className="display text-[20px] leading-[26px]">{shift.role}</h2>
