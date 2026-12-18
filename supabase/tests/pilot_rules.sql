@@ -133,6 +133,22 @@ end $$;
 create function pg_temp.back() returns void language plpgsql as $$
 begin reset role; end $$;
 
+-- Preview and confirm are service-role only; the server checks is_teacher() first. as_svc switches to that
+-- role for one call and as_back returns to whoever the test was acting as.
+create temp table prev_role (r text);
+grant all on prev_role to public;
+create function pg_temp.as_svc() returns void language plpgsql as $$
+begin
+  delete from prev_role; insert into prev_role values (current_user);
+  reset role; set local role service_role;
+end $$;
+create function pg_temp.as_back() returns void language plpgsql as $$
+declare v text;
+begin
+  select r into v from prev_role; reset role;
+  if v is not null and v <> 'postgres' then execute 'set local role ' || quote_ident(v); end if;
+end $$;
+
 -- Acts as a person (by fixture key), through the same path the API uses.
 create function pg_temp.as_(p_key text) returns void language plpgsql as $$
 begin
@@ -754,6 +770,29 @@ update public.outbound_messages set expires_at = pg_temp.lt(8) where person_id =
 select count(*) from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone = 'none';
 select pg_temp.t('M6 an expired text is canceled, not sent', $q$select status = 'canceled' and error = 'expired' from public.outbound_messages where person_id = {m3}$q$);
 
+-- settings: texts off holds and cancels the queue; on again restores one text per signup and kind
+update public.outbound_messages set status = 'queued', error = null, expires_at = null, send_after = pg_temp.lt(1) - interval '1 day' where person_id = pg_temp.f('r4') and kind = 'shift_changed';
+select pg_temp.as_('t1');
+select pg_temp.errs('M6 texts off', $q$select public.update_school_setting('feature.texts', 'false'::jsonb)$q$, null);
+select pg_temp.back();
+select pg_temp.t('M6 texts off cancels the queue', $q$select count(*) = 0 from public.outbound_messages where school_id = {T} and status = 'queued'$q$);
+select pg_temp.eq('M6 texts off marks what it canceled', $q$select error from public.outbound_messages where person_id = {r4} and kind = 'shift_changed'$q$, 'texts_off');
+update public.outbound_messages set status = 'queued', error = null where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'canceled' and error = 'texts_off';
+select pg_temp.t('M6 claim_messages hands out nothing while texts are off',
+  $q$select count(*) = 0 from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone like '+141555501%'$q$);
+update public.outbound_messages set status = 'canceled', error = 'texts_off' where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'queued';
+-- an off, on, off, on cycle leaves two canceled copies of one key; only the newest may come back
+insert into public.outbound_messages (school_id, person_id, signup_id, kind, body, status, error, send_after, created_at)
+  select school_id, person_id, signup_id, kind, body, 'canceled', 'texts_off', send_after, created_at - interval '1 hour'
+    from public.outbound_messages where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'canceled' and error = 'texts_off' limit 1;
+select pg_temp.as_('t1');
+select pg_temp.errs('M6 texts on after repeated cycles', $q$select public.update_school_setting('feature.texts', 'true'::jsonb)$q$, null);
+select pg_temp.back();
+select pg_temp.eq('M6 texts on restores only the newest canceled copy',
+  $q$select count(*)::text from public.outbound_messages where person_id = {r4} and kind = 'shift_changed' and status = 'queued'$q$, '1');
+select pg_temp.t('M6 claim_messages hands out again once texts are on',
+  $q$select count(*) = 1 from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone like '+141555501%'$q$);
+
 -- teacher message to a shift
 select pg_temp.as_('s1');
 select pg_temp.errs('M6 student cannot message a shift', $q$select public.message_shift({rem}, 'Hello')$q$, 'not_a_teacher');
@@ -937,18 +976,28 @@ select pg_temp.t('M8 nothing is claimable without a confirmed batch', $q$select 
 update public.schools set timezone = 'Etc/GMT' || to_char(((extract(hour from now() at time zone 'UTC')::integer - 12 + 12 + 24) % 24) - 12, 'FMSG99') where id = pg_temp.f('T');
 select pg_temp.putq('b1', $q$select gen_random_uuid()$q$);
 select pg_temp.as_('s1');
-select pg_temp.errs('M8 student cannot preview', $q$select public.preview_canvas_batch({b1}, {cva}, '[]')$q$, 'not_a_teacher');
+select pg_temp.as_svc();
+select pg_temp.errs('M8 student cannot preview', $q$select public.preview_canvas_batch({s1}, {b1}, {cva}, '[]')$q$, 'not_a_teacher');
+select pg_temp.as_back();
 select pg_temp.as_('t1');
-select pg_temp.runj('PV', $q$select public.preview_canvas_batch({b1}, {cva}, '[{"canvas_user_id":880011,"score":null,"excused":false},{"canvas_user_id":880012,"score":null,"excused":false},{"canvas_user_id":880013,"score":null,"excused":false}]')::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('PV', $q$select public.preview_canvas_batch({t1}, {b1}, {cva}, '[{"canvas_user_id":880011,"score":null,"excused":false},{"canvas_user_id":880012,"score":null,"excused":false},{"canvas_user_id":880013,"score":null,"excused":false}]')::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('M8 preview counts three new scores', $q$select (pg_temp.getj('PV') -> 'counts' ->> 'new')$q$, '3');
 select pg_temp.t('M8 preview lists unlinked students with hours', $q$select (pg_temp.getj('PV') -> 'counts' ->> 'unlinked')::integer >= 1$q$);
 select pg_temp.eq('M8 preview target is 25', $q$select (pg_temp.getj('PV') ->> 'target')$q$, '25.00');
 select pg_temp.back();
 select pg_temp.t('M8 nothing is claimable before confirm', $q$select count(*) = 0 from public.claim_canvas_pushes(1000) where canvas_course_id = 9990001$q$);
 select pg_temp.as_('t1');
-select pg_temp.errs('M8 confirm refuses a changed Canvas value', $q$select public.confirm_canvas_batch({b1}, '[{"canvas_user_id":880011,"score":7,"excused":false},{"canvas_user_id":880012,"score":null},{"canvas_user_id":880013,"score":null}]')$q$, 'canvas_changed');
-select pg_temp.errs('M8 confirm', $q$select public.confirm_canvas_batch({b1}, '[{"canvas_user_id":880011,"score":null},{"canvas_user_id":880012,"score":null},{"canvas_user_id":880013,"score":null}]')$q$, null);
+select pg_temp.as_svc();
+select pg_temp.errs('M8 confirm refuses a changed Canvas value', $q$select public.confirm_canvas_batch({t1}, {b1}, '[{"canvas_user_id":880011,"score":7,"excused":false},{"canvas_user_id":880012,"score":null},{"canvas_user_id":880013,"score":null}]')$q$, 'canvas_changed');
+select pg_temp.as_back();
+select pg_temp.as_svc();
+select pg_temp.errs('M8 confirm', $q$select public.confirm_canvas_batch({t1}, {b1}, '[{"canvas_user_id":880011,"score":null},{"canvas_user_id":880012,"score":null},{"canvas_user_id":880013,"score":null}]')$q$, null);
+select pg_temp.as_back();
 select pg_temp.back();
+select pg_temp.t('M8 claim_canvas_pushes hands out nothing while Canvas sync is off', $q$select count(*) = 0 from public.claim_canvas_pushes(1000) where canvas_course_id = 9990001$q$);
+update public.schools set settings = settings || '{"feature.canvas_sync": true}' where id = pg_temp.f('T');
 select pg_temp.t('M8 claim hands out the chosen students with absolute scores',
   $q$select count(*) = 3 and bool_and(canvas_assignment_id = 777001)
         and sum(score) = 50 and bool_or(canvas_user_id = 880012 and score = 10.00)
@@ -967,9 +1016,13 @@ select pg_temp.eq('M8 new hours move the target (30) and requeue the new absolut
 -- a batch with a failed write
 select pg_temp.putq('b2', $q$select gen_random_uuid()$q$);
 select pg_temp.as_('t1');
-select pg_temp.runj('PV2', $q$select public.preview_canvas_batch({b2}, {cva}, '[{"canvas_user_id":880011,"score":20},{"canvas_user_id":880012,"score":10},{"canvas_user_id":880013,"score":20}]')::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('PV2', $q$select public.preview_canvas_batch({t1}, {b2}, {cva}, '[{"canvas_user_id":880011,"score":20},{"canvas_user_id":880012,"score":10},{"canvas_user_id":880013,"score":20}]')::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('M8 second preview has one raise', $q$select (pg_temp.getj('PV2') -> 'counts' ->> 'up') || '/' || (pg_temp.getj('PV2') -> 'counts' ->> 'unchanged')$q$, '1/2');
-select pg_temp.errs('M8 confirm second batch', $q$select public.confirm_canvas_batch({b2}, '[{"canvas_user_id":880011,"score":20},{"canvas_user_id":880012,"score":10},{"canvas_user_id":880013,"score":20}]')$q$, null);
+select pg_temp.as_svc();
+select pg_temp.errs('M8 confirm second batch', $q$select public.confirm_canvas_batch({t1}, {b2}, '[{"canvas_user_id":880011,"score":20},{"canvas_user_id":880012,"score":10},{"canvas_user_id":880013,"score":20}]')$q$, null);
+select pg_temp.as_back();
 select pg_temp.back();
 select pg_temp.t('M8 claim hands out the raise', $q$select count(*) = 1 and bool_and(score = 12.00 and canvas_user_id = 880012) from public.claim_canvas_pushes(1000) where canvas_course_id = 9990001$q$);
 select pg_temp.errs('M8 finish second batch as failed', $q$select public.finish_canvas_batch({b2}, (select jsonb_agg(jsonb_build_object('push_id', id, 'error', 'canvas 500')) from public.canvas_pushes where batch_id = {b2}))$q$, null);

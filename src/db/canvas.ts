@@ -1,5 +1,6 @@
 // Typed doors to the curve and batch functions of ADR 0019. The generated database types predate them, so the
 // calls go through one small helper and the shapes are written by hand. Nothing here calls Canvas.
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type CanvasScore = { canvas_user_id: number; score: number | null; excused: boolean };
@@ -46,11 +47,34 @@ export type BatchView = {
   rows: BatchRow[];
 };
 
-async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const supabase = await createClient();
-  const { data, error } = await (supabase.rpc as unknown as (f: string, a: unknown) => Promise<{ data: T | null; error: { message: string } | null }>)(fn, args);
+type Rpc = (f: string, a: unknown) => Promise<{ data: unknown; error: { message: string } | null }>;
+
+async function run<T>(rpc: Rpc, fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;
+}
+
+async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const supabase = await createClient();
+  return run<T>(supabase.rpc.bind(supabase) as unknown as Rpc, fn, args);
+}
+
+/**
+ * Preview and confirm are granted to the service role only, because they take the Canvas values as an argument and
+ * a browser must never supply those. The user's own client proves the caller is an active teacher first; the
+ * service client then runs the function for that teacher with the Canvas data the server fetched.
+ */
+async function asTeacher<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const supabase = await createClient();
+  const rpc = supabase.rpc.bind(supabase) as unknown as Rpc;
+  if (!(await run<boolean>(rpc, "is_teacher", {}))) throw new Error("not_a_teacher");
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("not_a_teacher");
+  const { data: me, error } = await supabase.from("people").select("id").eq("auth_user_id", auth.user.id).maybeSingle();
+  if (error || !me) throw new Error("not_a_teacher");
+  const admin = createAdminClient();
+  return run<T>(admin.rpc.bind(admin) as unknown as Rpc, fn, { p_teacher: me.id, ...args });
 }
 
 export const curveState = (assignment: string) => call<CurveState>("curve_state", { p_assignment: assignment });
@@ -63,7 +87,7 @@ export const clearOverride = (assignment: string, person: string) => call<void>(
 
 /** The Canvas values must be read from Canvas by the server, never taken from the browser. */
 export const previewBatch = (batch: string, assignment: string, canvas: CanvasScore[]) =>
-  call<BatchView>("preview_canvas_batch", { p_batch: batch, p_assignment: assignment, p_canvas: canvas });
+  asTeacher<BatchView>("preview_canvas_batch", { p_batch: batch, p_assignment: assignment, p_canvas: canvas });
 export const confirmBatch = (batch: string, current: CanvasScore[], persons?: string[]) =>
-  call<{ id: string; status: BatchStatus; send_after: string }>("confirm_canvas_batch", { p_batch: batch, p_current: current, p_persons: persons ?? null });
+  asTeacher<{ id: string; status: BatchStatus; send_after: string }>("confirm_canvas_batch", { p_batch: batch, p_current: current, p_persons: persons ?? null });
 export const undoBatch = (batch: string, newBatch: string) => call<{ id: string; status: BatchStatus }>("undo_canvas_batch", { p_batch: batch, p_new: newBatch });

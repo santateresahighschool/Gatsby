@@ -132,6 +132,22 @@ end $$;
 create function pg_temp.back() returns void language plpgsql as $$
 begin reset role; end $$;
 
+-- Preview and confirm are service-role only; the server checks is_teacher() first. as_svc switches to that
+-- role for one call and as_back returns to whoever the test was acting as.
+create temp table prev_role (r text);
+grant all on prev_role to public;
+create function pg_temp.as_svc() returns void language plpgsql as $$
+begin
+  delete from prev_role; insert into prev_role values (current_user);
+  reset role; set local role service_role;
+end $$;
+create function pg_temp.as_back() returns void language plpgsql as $$
+declare v text;
+begin
+  select r into v from prev_role; reset role;
+  if v is not null and v <> 'postgres' then execute 'set local role ' || quote_ident(v); end if;
+end $$;
+
 -- Acts as a person (by fixture key), through the same path the API uses.
 create function pg_temp.as_(p_key text) returns void language plpgsql as $$
 begin
@@ -314,36 +330,51 @@ select pg_temp.errs('override student denied', $q$select public.set_canvas_overr
 
 select pg_temp.putq('b1', $q$select gen_random_uuid()$q$);
 select pg_temp.as_('t1');
-select pg_temp.runj('P1', $q$select public.preview_canvas_batch({b1}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('P1', $q$select public.preview_canvas_batch({t1}, {b1}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('preview pushes every change, leaves zeros alone and sets the left student aside',
   $q$select (pg_temp.getj('P1') -> 'counts' ->> 'new') || '/' || (pg_temp.getj('P1') -> 'counts' ->> 'left') || '/' || (pg_temp.getj('P1') -> 'counts' ->> 'unchanged')$q$, '94/1/3');
 select pg_temp.eq('preview counts the transfer as new', $q$select (select count(*)::text from jsonb_array_elements(pg_temp.getj('P1') -> 'rows') r where r ->> 'person_id' = {late}::text and r ->> 'grp' = 'new')$q$, '1');
 select pg_temp.t('preview rows carry the override kind and a transfer target', $q$select exists (select 1 from jsonb_array_elements(pg_temp.getj('P1') -> 'rows') r where r ->> 'person_id' = {c3}::text and r ->> 'override' = 'fixed')
   and exists (select 1 from jsonb_array_elements(pg_temp.getj('P1') -> 'rows') r where r ->> 'person_id' = {late}::text and (r ->> 'personal_target') is not null)$q$);
-select pg_temp.runj('P1b', $q$select public.preview_canvas_batch({b1}, {cva}, '[]')::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('P1b', $q$select public.preview_canvas_batch({t1}, {b1}, {cva}, '[]')::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('same batch id returns the stored preview', $q$select (pg_temp.getj('P1b') -> 'counts' ->> 'new')$q$, '94');
 select pg_temp.back();
 select pg_temp.t('claim returns nothing before confirm', $q$select count(*) = 0 from public.claim_canvas_pushes(1000) where canvas_course_id = 9990001$q$);
 select pg_temp.as_('c1');
-select pg_temp.errs('student cannot confirm', $q$select public.confirm_canvas_batch({b1}, pg_temp.cvj())$q$, 'not_a_teacher');
+select pg_temp.as_svc();
+select pg_temp.errs('student cannot confirm', $q$select public.confirm_canvas_batch({c1}, {b1}, pg_temp.cvj())$q$, 'not_a_teacher');
+select pg_temp.as_back();
+select pg_temp.as_('t1');
+select pg_temp.errl('a teacher session cannot call confirm with its own Canvas data', $q$select public.confirm_canvas_batch({t1}, {b1}, pg_temp.cvj())$q$, 'permission denied%');
+select pg_temp.errl('a teacher session cannot call preview with fabricated Canvas data', $q$select public.preview_canvas_batch({t1}, {b1}, {cva}, '[]')$q$, 'permission denied%');
 select pg_temp.as_('t1');
 -- a preview that waited too long
 select pg_temp.back();
 update public.canvas_push_batches set created_at = now() - interval '11 minutes' where id = pg_temp.f('b1');
 select pg_temp.as_('t1');
-select pg_temp.errs('confirm refuses a stale preview', $q$select public.confirm_canvas_batch({b1}, pg_temp.cvj())$q$, 'preview_stale');
+select pg_temp.as_svc();
+select pg_temp.errs('confirm refuses a stale preview', $q$select public.confirm_canvas_batch({t1}, {b1}, pg_temp.cvj())$q$, 'preview_stale');
+select pg_temp.as_back();
 select pg_temp.back();
 update public.canvas_push_batches set created_at = now() where id = pg_temp.f('b1');
 select pg_temp.as_('t1');
 -- Canvas moved under the teacher
 update cv set score = 3 where cu = 900002;
-select pg_temp.errs('confirm refuses when Canvas changed', $q$select public.confirm_canvas_batch({b1}, pg_temp.cvj())$q$, 'canvas_changed');
+select pg_temp.as_svc();
+select pg_temp.errs('confirm refuses when Canvas changed', $q$select public.confirm_canvas_batch({t1}, {b1}, pg_temp.cvj())$q$, 'canvas_changed');
+select pg_temp.as_back();
 update cv set score = null where cu = 900002;
 -- outside 7 a.m. to 9 p.m. the batch is held until the next 7 a.m.
 select pg_temp.back();
 select pg_temp.at_hour(3);
 select pg_temp.as_('t1');
-select pg_temp.errs('confirm at 3 a.m.', $q$select public.confirm_canvas_batch({b1}, pg_temp.cvj())$q$, null);
+select pg_temp.as_svc();
+select pg_temp.errs('confirm at 3 a.m.', $q$select public.confirm_canvas_batch({t1}, {b1}, pg_temp.cvj())$q$, null);
+select pg_temp.as_back();
 select pg_temp.back();
 select pg_temp.t('send time is the next 7 a.m., hours away', $q$select send_after > now() + interval '3 hours' and send_after <= now() + interval '5 hours' from public.canvas_push_batches where id = {b1}$q$);
 select pg_temp.t('nothing is claimed before the send time', $q$select count(*) = 0 from public.claim_canvas_pushes(1000)$q$);
@@ -352,11 +383,17 @@ select pg_temp.t('nothing is claimed outside the window even when due', $q$selec
 select pg_temp.at_hour(21);
 select pg_temp.t('nothing is claimed at 9 p.m.', $q$select count(*) = 0 from public.claim_canvas_pushes(1000)$q$);
 select pg_temp.at_hour(12);
+select pg_temp.t('nothing is claimed while Canvas sync is off', $q$select count(*) = 0 from public.claim_canvas_pushes(1000)$q$);
+update public.schools set settings = settings || '{"feature.canvas_sync": true}' where id = pg_temp.f('T');
 -- a second batch cannot start while one is sending
 select pg_temp.putq('b1x', $q$select gen_random_uuid()$q$);
 select pg_temp.as_('t1');
-select pg_temp.runj('P1x', $q$select public.preview_canvas_batch({b1x}, {cva}, pg_temp.cvj())::text$q$);
-select pg_temp.errs('second batch waits while one is in flight', $q$select public.confirm_canvas_batch({b1x}, pg_temp.cvj())$q$, 'batch_in_flight');
+select pg_temp.as_svc();
+select pg_temp.runj('P1x', $q$select public.preview_canvas_batch({t1}, {b1x}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_back();
+select pg_temp.as_svc();
+select pg_temp.errs('second batch waits while one is in flight', $q$select public.confirm_canvas_batch({t1}, {b1x}, pg_temp.cvj())$q$, 'batch_in_flight');
+select pg_temp.as_back();
 select pg_temp.eq('send window holds the batch as sending', $q$select status from public.canvas_push_batches where id = {b1}$q$, 'sending');
 select pg_temp.eq('worker writes every pushed score', $q$select pg_temp.work({b1})::text$q$, '94');
 select pg_temp.eq('batch one is done', $q$select status || '/' || (counts ->> 'sent') from public.canvas_push_batches where id = {b1}$q$, 'done/94');
@@ -370,9 +407,13 @@ select pg_temp.as_('t1');
 select pg_temp.errs('c2 earns 6 more hours', $q$select public.adjust_hours({c4}, 6, 'curve test')$q$, null);
 select pg_temp.putq('b2', $q$select gen_random_uuid()$q$);
 update cv set score = score + 1 where cu = 900005;
-select pg_temp.runj('P2', $q$select public.preview_canvas_batch({b2}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('P2', $q$select public.preview_canvas_batch({t1}, {b2}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('ledger change shows as one raise and an edit made in Canvas as drift', $q$select (pg_temp.getj('P2') -> 'counts' ->> 'up') || '/' || (pg_temp.getj('P2') -> 'counts' ->> 'drift')$q$, '1/1');
-select pg_temp.eq('default confirm skips the drifted student', $q$select (public.confirm_canvas_batch({b2}, pg_temp.cvj())).counts ->> 'pushed'$q$, '1');
+select pg_temp.as_svc();
+select pg_temp.eq('default confirm skips the drifted student', $q$select (public.confirm_canvas_batch({t1}, {b2}, pg_temp.cvj())).counts ->> 'pushed'$q$, '1');
+select pg_temp.as_back();
 select pg_temp.eq('worker writes the one raise', $q$select pg_temp.work({b2})::text$q$, '1');
 select pg_temp.eq('drifted score is untouched in Canvas', $q$select (select score from cv where cu = 900005)::text$q$, (select (((array[20,6,20,13,3,20,6,20,19,5,20,20,12,6,15,20,14,20,20,20,20,3,19,20,20,14,6,7,20,8,13,20,12,19,11,20,null,5,20,20,20,20,20,19,20,5,20,20,20,20,20,20,20,8,18,18,15,null,13,20,5,20,20,20,16,20,8,3,20,20,18,20,18,19,null,20,16,20,18,16,20,20,11,20,20,20,18,20,15,20,20,20,20,20,19,9])[5] + 1))::numeric(6,2)::text));
 
@@ -385,7 +426,9 @@ select pg_temp.eq('worker restores the snapshot', $q$select pg_temp.work({u2})::
 select pg_temp.eq('undone batch is marked undone, the undo is done', $q$select (select status from public.canvas_push_batches where id = {b2}) || '/' || (select status from public.canvas_push_batches where id = {u2})$q$, 'undone/done');
 select pg_temp.eq('Canvas holds the pre-batch value again', $q$select (select score from cv where cu = 900004)::text$q$, (select ((array[20,6,20,13,3,20,6,20,19,5,20,20,12,6,15,20,14,20,20,20,20,3,19,20,20,14,6,7,20,8,13,20,12,19,11,20,null,5,20,20,20,20,20,19,20,5,20,20,20,20,20,20,20,8,18,18,15,null,13,20,5,20,20,20,16,20,8,3,20,20,18,20,18,19,null,20,16,20,18,16,20,20,11,20,20,20,18,20,15,20,20,20,20,20,19,9])[4])::numeric(6,2)::text));
 select pg_temp.putq('b3', $q$select gen_random_uuid()$q$);
-select pg_temp.runj('P3', $q$select public.preview_canvas_batch({b3}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_svc();
+select pg_temp.runj('P3', $q$select public.preview_canvas_batch({t1}, {b3}, {cva}, pg_temp.cvj())::text$q$);
+select pg_temp.as_back();
 select pg_temp.eq('after the undo the raise is on offer again', $q$select (pg_temp.getj('P3') -> 'counts' ->> 'up')$q$, '1');
 
 -- undo of batch one needs batch two out of the way: the first batch restores blank to null

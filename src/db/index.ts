@@ -199,7 +199,7 @@ export async function getStudents(): Promise<StudentWithHours[]> {
 
 async function ledger(personId: string): Promise<HoursEntry[]> {
   const { supabase, school } = await ctx();
-  const rows = must(await supabase.from("hours_entries").select("*").eq("person_id", personId).order("effective_at", { ascending: false }));
+  const rows = must(await supabase.from("hours_entries").select("id, person_id, kind, hours, reason, effective_at, void_reason").eq("person_id", personId).order("effective_at", { ascending: false }));
   return rows.map((e) => ({
     id: e.id,
     studentId: e.person_id,
@@ -258,3 +258,4 @@ export async function getKioskCode(shiftId: string): Promise<KioskCode> {
   const rows = must(await supabase.rpc("kiosk_code", { p_shift_id: shiftId }));
   return { code: rows[0].code, secondsLeft: rows[0].seconds_left };
 }
+export * from "./roles";

@@ -373,9 +373,11 @@ end $$;
 
 -- ---------- batches ----------
 
--- Compare what Canvas holds with what Gatsby would send. The server passes the assignment's current
+-- Compare what Canvas holds with what Gatsby would send. Service role only: the server checks is_teacher() with
+-- the user's own client, then passes that teacher's id and the Canvas data it fetched itself. The server passes the assignment's current
 -- submissions as [{canvas_user_id, score, excused}]. Same batch id again returns the stored preview.
-create or replace function public.preview_canvas_batch(p_batch uuid, p_assignment uuid, p_canvas jsonb)
+drop function if exists public.preview_canvas_batch(uuid, uuid, jsonb);
+create or replace function public.preview_canvas_batch(p_teacher uuid, p_batch uuid, p_assignment uuid, p_canvas jsonb)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -385,8 +387,8 @@ declare
   v_score numeric; v_ex boolean; v_cs numeric; v_cx boolean; v_grp text; v_pt numeric; v_drop boolean;
   v_g text;
 begin
-  select * into v_t from public.people where auth_user_id = auth.uid();
-  if not public.is_teacher() then raise exception 'not_a_teacher'; end if;
+  select * into v_t from public.people where id = p_teacher and role = 'teacher' and status = 'active';
+  if not found then raise exception 'not_a_teacher'; end if;
   select * into b from public.canvas_push_batches where id = p_batch;
   if found then
     if b.school_id <> v_t.school_id or b.assignment_id <> p_assignment then raise exception 'batch_id_in_use'; end if;
@@ -461,16 +463,17 @@ language sql stable security definer set search_path = '' as $$
     from public.canvas_push_batches b where b.id = p_batch
 $$;
 
--- Teacher confirms. Refuses a preview older than 10 minutes and any chosen student whose Canvas value moved.
-create or replace function public.confirm_canvas_batch(p_batch uuid, p_current jsonb, p_persons uuid[] default null)
+-- Teacher confirms (service role only, see preview). Refuses a preview older than 10 minutes and any chosen student whose Canvas value moved.
+drop function if exists public.confirm_canvas_batch(uuid, jsonb, uuid[]);
+create or replace function public.confirm_canvas_batch(p_teacher uuid, p_batch uuid, p_current jsonb, p_persons uuid[] default null)
 returns public.canvas_push_batches
 language plpgsql security definer set search_path = '' as $$
 declare
   v_t public.people; b public.canvas_push_batches; a public.canvas_assignments;
   v_sel uuid[]; v_p uuid; it jsonb; cur jsonb; v_items jsonb;
 begin
-  select * into v_t from public.people where auth_user_id = auth.uid();
-  if not public.is_teacher() then raise exception 'not_a_teacher'; end if;
+  select * into v_t from public.people where id = p_teacher and role = 'teacher' and status = 'active';
+  if not found then raise exception 'not_a_teacher'; end if;
   select * into b from public.canvas_push_batches where id = p_batch and school_id = v_t.school_id for update;
   if not found then raise exception 'batch_not_found'; end if;
   if b.status in ('sending', 'done') then return b; end if;
@@ -588,6 +591,7 @@ begin
       join public.canvas_assignments ca on ca.id = pu.assignment_id
       join public.canvas_links cl on cl.person_id = pu.person_id and cl.school_id = ca.school_id and cl.left_at is null
      where ca.status = 'created' and ca.canvas_assignment_id is not null and public._in_send_window(b.school_id)
+       and public.school_setting(ca.school_id, 'feature.canvas_sync') = 'true'::jsonb
        and (pu.status = 'queued' or (pu.status = 'sending' and pu.updated_at < now() - interval '15 minutes'))
      order by pu.queued_at
      limit p_limit
@@ -721,8 +725,8 @@ revoke all on function public.curve_points(numeric, numeric, numeric), public._w
   public.curve_state(uuid), public.curve_target(uuid), public.curve_score(uuid, uuid),
   public._canvas_recompute(uuid, uuid, boolean), public._freeze_curve(uuid, text), public.freeze_curve(uuid, text),
   public.unfreeze_curve(uuid, text), public.canvas_resync(), public.set_canvas_override(uuid, uuid, text, numeric, text),
-  public.clear_canvas_override(uuid, uuid), public.preview_canvas_batch(uuid, uuid, jsonb), public._canvas_batch_view(uuid),
-  public.confirm_canvas_batch(uuid, jsonb, uuid[]), public.undo_canvas_batch(uuid, uuid),
+  public.clear_canvas_override(uuid, uuid), public.preview_canvas_batch(uuid, uuid, uuid, jsonb), public._canvas_batch_view(uuid),
+  public.confirm_canvas_batch(uuid, uuid, jsonb, uuid[]), public.undo_canvas_batch(uuid, uuid),
   public.note_canvas_progress(uuid, text), public.claim_canvas_pushes(integer), public.finish_canvas_batch(uuid, jsonb),
   public.link_canvas_user(uuid, bigint, text, timestamptz), public.set_canvas_left(uuid, boolean),
   public.plan_canvas_assignment(uuid, bigint, text, bigint, timestamptz),
@@ -731,9 +735,9 @@ revoke all on function public.curve_points(numeric, numeric, numeric), public._w
 grant execute on function public.curve_points(numeric, numeric, numeric), public.curve_state(uuid), public.curve_target(uuid),
   public.curve_score(uuid, uuid), public.freeze_curve(uuid, text), public.unfreeze_curve(uuid, text),
   public.set_canvas_override(uuid, uuid, text, numeric, text), public.clear_canvas_override(uuid, uuid),
-  public.preview_canvas_batch(uuid, uuid, jsonb), public.confirm_canvas_batch(uuid, jsonb, uuid[]),
   public.undo_canvas_batch(uuid, uuid), public.plan_canvas_assignment(uuid, bigint, text, bigint, timestamptz)
   to authenticated;
-grant execute on function public.claim_canvas_pushes(integer), public.finish_canvas_batch(uuid, jsonb),
+grant execute on function public.preview_canvas_batch(uuid, uuid, uuid, jsonb), public.confirm_canvas_batch(uuid, uuid, jsonb, uuid[]),
+  public.claim_canvas_pushes(integer), public.finish_canvas_batch(uuid, jsonb),
   public.note_canvas_progress(uuid, text), public.link_canvas_user(uuid, bigint, text, timestamptz),
   public.set_canvas_left(uuid, boolean), public.mark_canvas_assignment_created(uuid, bigint, bigint) to service_role;

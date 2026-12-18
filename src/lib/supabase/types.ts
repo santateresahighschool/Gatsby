@@ -457,12 +457,14 @@ export type Database = {
       }
       hours_entries: {
         Row: {
+          account_code: string | null
           created_at: string
           created_by: string | null
           effective_at: string
           hours: number
           id: string
           kind: string
+          pay: string
           person_id: string
           reason: string
           request_id: string | null
@@ -475,12 +477,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_code?: string | null
           created_at?: string
           created_by?: string | null
           effective_at?: string
           hours: number
           id?: string
           kind: string
+          pay?: string
           person_id: string
           reason: string
           request_id?: string | null
@@ -492,12 +496,14 @@ export type Database = {
           voided_by?: string | null
         }
         Update: {
+          account_code?: string | null
           created_at?: string
           created_by?: string | null
           effective_at?: string
           hours?: number
           id?: string
           kind?: string
+          pay?: string
           person_id?: string
           reason?: string
           request_id?: string | null
@@ -1197,10 +1203,13 @@ export type Database = {
           grades: number[]
           hours_goal: number
           id: string
+          minimum_day_end: string | null
+          minimum_days: string[]
           name: string
           no_school_dates: string[]
           promotion_cutoff_minutes: number
           reminder_hour: number
+          settings: NonNullable<Json>
           slug: string
           staff_domains: string[]
           student_domains: string[]
@@ -1215,10 +1224,13 @@ export type Database = {
           grades?: number[]
           hours_goal?: number
           id?: string
+          minimum_day_end?: string | null
+          minimum_days?: string[]
           name: string
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
+          settings?: NonNullable<Json>
           slug: string
           staff_domains?: string[]
           student_domains?: string[]
@@ -1232,14 +1244,48 @@ export type Database = {
           grades?: number[]
           hours_goal?: number
           id?: string
+          minimum_day_end?: string | null
+          minimum_days?: string[]
           name?: string
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
+          settings?: NonNullable<Json>
           slug?: string
           staff_domains?: string[]
           student_domains?: string[]
           timezone?: string
+        }
+        Relationships: []
+      }
+      settings_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          key: string
+          new: Json | null
+          old: Json | null
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key: string
+          new?: Json | null
+          old?: Json | null
+          school_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key?: string
+          new?: Json | null
+          old?: Json | null
+          school_id?: string
         }
         Relationships: []
       }
@@ -1414,18 +1460,74 @@ export type Database = {
           },
         ]
       }
+      shift_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          defaults: NonNullable<Json>
+          id: string
+          name: string
+          roles: NonNullable<Json>
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          defaults?: NonNullable<Json>
+          id?: string
+          name: string
+          roles: NonNullable<Json>
+          school_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          defaults?: NonNullable<Json>
+          id?: string
+          name?: string
+          roles?: NonNullable<Json>
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shift_templates_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shifts: {
         Row: {
+          account_code: string | null
+          audience: string
+          cancel_reason: string | null
+          cancelled_at: string | null
           capacity: number
           close_minutes_before: number
+          closed_at: string | null
+          closed_by: string | null
           confirmed_count: number
           created_at: string
           ends_at: string
           event_id: string
+          fixed_hours: number | null
           grades: number[] | null
           id: string
+          pay: string
+          position: number
           publish_at: string | null
           qr_enabled: boolean
+          role_name: string | null
           school_id: string
           series_id: string | null
           starts_at: string
@@ -1433,32 +1535,52 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_code?: string | null
+          audience?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           capacity: number
           close_minutes_before?: number
+          closed_at?: string | null
+          closed_by?: string | null
           confirmed_count?: number
           created_at?: string
           ends_at: string
           event_id: string
+          fixed_hours?: number | null
           grades?: number[] | null
           id?: string
+          pay?: string
+          position?: number
           publish_at?: string | null
           qr_enabled?: boolean
+          role_name?: string | null
           school_id: string
           series_id?: string | null
           starts_at: string
           waitlist_count?: number
         }
         Update: {
+          account_code?: string | null
+          audience?: string
+          cancel_reason?: string | null
+          cancelled_at?: string | null
           capacity?: number
           close_minutes_before?: number
+          closed_at?: string | null
+          closed_by?: string | null
           confirmed_count?: number
           created_at?: string
           ends_at?: string
           event_id?: string
+          fixed_hours?: number | null
           grades?: number[] | null
           id?: string
+          pay?: string
+          position?: number
           publish_at?: string | null
           qr_enabled?: boolean
+          role_name?: string | null
           school_id?: string
           series_id?: string | null
           starts_at?: string
@@ -1479,6 +1601,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -1501,6 +1624,7 @@ export type Database = {
           clash_flagged_at?: string | null
           created_at?: string
           id?: string
+          note?: string | null
           overlap_override_by?: string | null
           overlap_override_reason?: string | null
           person_id: string
@@ -1522,6 +1646,7 @@ export type Database = {
           clash_flagged_at?: string | null
           created_at?: string
           id?: string
+          note?: string | null
           overlap_override_by?: string | null
           overlap_override_reason?: string | null
           person_id?: string
@@ -1737,6 +1862,24 @@ export type Database = {
           },
         ]
       }
+      recent_locations: {
+        Row: {
+          last_used: string | null
+          location: string | null
+          school_id: string | null
+          title: string | null
+          uses: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signup_clashes: {
         Row: {
           flagged_at: string | null
@@ -1814,6 +1957,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -1937,6 +2081,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -1967,6 +2112,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2006,12 +2152,14 @@ export type Database = {
       adjust_hours: {
         Args: { p_hours: number; p_person_id: string; p_reason: string }
         Returns: {
+          account_code: string | null
           created_at: string
           created_by: string | null
           effective_at: string
           hours: number
           id: string
           kind: string
+          pay: string
           person_id: string
           reason: string
           request_id: string | null
@@ -2031,8 +2179,12 @@ export type Database = {
       }
       bulk_add_hours: {
         Args: {
+          p_account_code?: string
           p_batch_id: string
+          p_effective_on?: string
           p_hours: number
+          p_kind?: string
+          p_pay?: string
           p_person_ids: string[]
           p_reason: string
         }
@@ -2061,12 +2213,22 @@ export type Database = {
         }
         Returns: Json
       }
+      cancel_shift: {
+        Args: {
+          p_batch_id: string
+          p_credit_present?: boolean
+          p_reason: string
+          p_shift_id: string
+        }
+        Returns: Json
+      }
       cancel_signup: {
         Args: { p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2192,6 +2354,19 @@ export type Database = {
         Returns: number
       }
       confirm_sms_phone: { Args: { p_person_id: string }; Returns: undefined }
+      create_night: {
+        Args: {
+          p_batch_id: string
+          p_credit_rule?: string
+          p_date: string
+          p_location: string
+          p_roles: Json
+          p_title: string
+          p_until?: string
+          p_weekdays?: number[]
+        }
+        Returns: Json
+      }
       current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_school_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_term_id: { Args: Record<PropertyKey, never>; Returns: string }
@@ -2273,6 +2448,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2321,6 +2497,15 @@ export type Database = {
           signup_id: string
           slot: string
         }[]
+      }
+      duplicate_event: {
+        Args: {
+          p_batch_id: string
+          p_date: string
+          p_event_id: string
+          p_start?: string
+        }
+        Returns: Json
       }
       enqueue_reminders: { Args: { p_now?: string }; Returns: number }
       finish_canvas_push: {
@@ -2437,6 +2622,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2468,6 +2654,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2520,6 +2707,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2573,6 +2761,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2597,6 +2786,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_template: {
+        Args: { p_event_id: string; p_name: string }
+        Returns: string
+      }
+      shift_account_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_code: string
+          shift_id: string
+        }[]
+      }
+      hours_account_codes: {
+        Args: { p_person_id?: string }
+        Returns: {
+          account_code: string
+          entry_id: string
+        }[]
+      }
+      series_preview: {
+        Args: { p_from: string; p_until?: string; p_weekdays: number[] }
+        Returns: {
+          on_date: string
+          status: string
+        }[]
+      }
       set_officer: {
         Args: { p_on: boolean; p_person_id: string }
         Returns: {
@@ -2616,6 +2830,37 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "people"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_signup_note: {
+        Args: { p_note: string; p_signup_id: string }
+        Returns: {
+          clash_flagged_at: string | null
+          created_at: string
+          id: string
+          note: string | null
+          overlap_override_by: string | null
+          overlap_override_reason: string | null
+          person_id: string
+          promoted_at: string | null
+          removed_at: string | null
+          removed_by: string | null
+          removed_reason: string | null
+          request_id: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          seq: number
+          shift_id: string
+          slot: string
+          state: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "signups"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2645,6 +2890,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2692,6 +2938,7 @@ export type Database = {
           clash_flagged_at: string | null
           created_at: string
           id: string
+          note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
           person_id: string
@@ -2751,15 +2998,20 @@ export type Database = {
         Args: { p_batch_id: string; p_reason: string }
         Returns: Json
       }
+      my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
+      update_school_setting: { Args: { p_key: string; p_value: Json }; Returns: Json }
       void_hours_entry: {
         Args: { p_entry_id: string; p_reason: string }
         Returns: {
+          account_code: string | null
           created_at: string
           created_by: string | null
           effective_at: string
           hours: number
           id: string
           kind: string
+          pay: string
           person_id: string
           reason: string
           request_id: string | null

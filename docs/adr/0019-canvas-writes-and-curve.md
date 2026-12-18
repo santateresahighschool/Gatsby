@@ -25,7 +25,7 @@ Nothing reaches Canvas without a confirmed batch:
 ## Consequences
 
 - `claim_canvas_pushes` is rewritten and `finish_canvas_push` is dropped. The server code that reads Canvas and runs the worker is separate work.
-- `preview_canvas_batch` and `confirm_canvas_batch` trust the Canvas JSON the server passes in. The server must read it from Canvas itself, never from the browser.
+- `preview_canvas_batch` and `confirm_canvas_batch` trust the Canvas JSON the server passes in, so they are granted to the service role only and take a `p_teacher` person id instead of `auth.uid()`. The server checks `is_teacher()` with the user's own client first, then calls with the service client and the Canvas data it read itself, never anything from the browser. `claim_canvas_pushes` keeps the `feature.canvas_sync` gate from ADR 0025.
 - `canvas_points` (ADR 0015) stays in the schema but nothing uses it.
 
 ## Built

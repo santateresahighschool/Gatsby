@@ -3,11 +3,12 @@
 import { Suspense, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, Inbox, ListChecks, ListFilter, Monitor, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, Inbox, ListChecks, ListFilter, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/ui/kbd";
+import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
@@ -37,6 +38,7 @@ const GO: Record<string, string> = {
   s: "/teacher/signups",
   c: "/teacher/calendar",
   u: "/teacher/students",
+  ",": "/teacher/settings",
 };
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -67,6 +69,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     r: (e) => void go("r")(e),
     s: (e) => void go("s")(e),
     u: (e) => void go("u")(e),
+    ",": (e) => void go(",")(e),
     c: (e) => {
       if (go("c")(e)) return;
       e.preventDefault();
@@ -107,6 +110,8 @@ function Rail() {
   const t = useTeacher();
   const pathname = usePathname();
   const view = useSearchParams().get("view");
+  const kiosk = useFlag("kiosk");
+  const behindPace = useFlag("behind_pace");
 
   const is = (path: string, v?: string) => {
     if (path === "/teacher") return pathname === path;
@@ -125,10 +130,11 @@ function Rail() {
 
       <div className="mt-5 mb-1 px-2 text-[12px] text-ink-3">Views</div>
       <Row href="/teacher/signups?view=missing" icon={ListFilter} active={is("/teacher/signups", "missing")}>Missing check-out</Row>
-      <Row href="/teacher/students?view=behind-pace" icon={ListFilter} active={is("/teacher/students", "behind-pace")}>Behind pace</Row>
+      {behindPace && <Row href="/teacher/students?view=behind-pace" icon={ListFilter} active={is("/teacher/students", "behind-pace")}>Behind pace</Row>}
 
       <div className="mt-auto flex flex-col gap-0.5">
-        <Row href="/kiosk" icon={Monitor}>Kiosk</Row>
+        <Row href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</Row>
+        {kiosk && <Row href="/kiosk" icon={Monitor}>Kiosk</Row>}
         <button
           onClick={() => t.setPaletteOpen(true)}
           className="flex h-7 items-center justify-between rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
