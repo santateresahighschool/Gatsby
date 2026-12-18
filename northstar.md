@@ -17,7 +17,7 @@ Gatsby sells an outcome, ASB management done, to the advisor who runs a student 
 ## Who
 
 - Student: signs in with Google and does exactly three things, which are sign up, check hours and see the leaderboard. Nothing else earns a place on their screen.
-- Officer: a student on the leadership team who holds grants, and reaches only the console tools those grants open.
+- Officer: a student on the leadership team who holds grants, and reaches only the console tools those grants open; the console is not the student surface, so rule 1 still holds.
 - Advisor: the staff admin who runs the student body, approves its money and certifies its votes.
 - Teacher: creates and runs events, takes attendance, approves hours and exports for grading. Every core teacher flow is overbuilt and every edge case is handled.
 

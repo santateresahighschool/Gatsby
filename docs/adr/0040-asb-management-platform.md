@@ -1,19 +1,19 @@
 # 0040 Gatsby is ASB management for any school
 
-Status: accepted, 2026-12-18. Amends the goal and positioning of northstar.md and the student surface of 0006 for officers.
+Status: accepted, 2026-12-18. Amends the goal and positioning of northstar.md, 0006 for officers and 0021's door-only limit on what students may hold.
 
 ## Decision
 
 Gatsby is sold as the whole of running a student body, done, for any school: the software an ASB advisor and the student leadership team (ASB, student council, a leadership class) use to run their year. It is no longer pitched as a sign-up or service-hours app; shifts, sign-ups, check-in, hours, review, the leaderboard, Canvas and texts become the first modules of that product rather than the product itself. The front page says the outcome in a handful of words and lets the pictures carry the rest.
 
-An officer is a student who holds a grant. Ordinary members keep the three things of 0006, and an officer reaches the console only through the grants an advisor gives them, so the student surface stays small while the leadership class gets real tools.
+An officer is a student who holds a grant. Students without grants keep the three things of 0006, and an officer reaches the console only through the grants an advisor gives them; the console is not the student surface, so rule 1 still governs what every student sees on the phone while the leadership class gets real tools. ADR 0021 let students hold only the door capability, and this lifts that limit for the new officer capabilities alone, starting with `money` (file purchase requests) and later `minutes`; review, people and grades stay staff-only.
 
 The missing pieces, ranked by value to an advisor per dollar of build and by how few minutes a day they cost the advisor to run, are these, and they are built in this order:
 
-1. Purchase requests and the student-body ledger. An officer asks to spend money from an account, the advisor approves or denies with a reason, and every request is a row that is decided, never edited or deleted, which is the same ledger shape as hours. California's student-body fund rules (Ed Code 48930 to 48938) want a student approval, the advisor and the principal on every expense, and advisors run this today on carbon forms and a bookkeeper's spreadsheet, so it is the page an advisor feels most and the one an auditor asks for. The tracer bullet is the request and the advisor's decision; account balances, the council vote and the principal's signature follow.
+1. Purchase requests and the student-body ledger. An officer asks to spend money from an account, the advisor approves or denies with a reason, and every request is a row that is decided, never edited or deleted, which is the same ledger shape as hours. California's student-body fund rules (Ed Code 48930 to 48938) want a student organization approval, the advisor and a designated district or school administrator on every expense, and advisors usually run this on paper forms and a separate spreadsheet, so it is the page an advisor feels most and the one an auditor asks for. The tracer bullet is the request and the advisor's decision; account balances, the council vote and the administrator's sign-off follow.
 2. Meetings and minutes. A meeting is an event, so the kiosk already takes attendance and therefore quorum; a motion recorded with one tap (moved, seconded, vote count) writes the minutes, and a purchase approval becomes a motion in them.
 3. Officer roles and duties. A role (president, treasurer, commissioner of spirit) is a named bundle of grants plus the shifts that role owns, and it rolls over to next year's officers in one step.
-4. Elections. A ballot over the roster with Google sign-in means one student, one vote, with results the advisor certifies before anyone sees them.
+4. Elections. A ballot over the roster with Google sign-in means one student, one vote, with results the advisor certifies before anyone sees them. An open ballot appears as a card inside Sign up, so voting lives inside one of the three student things rather than becoming a fourth.
 5. Club charters and renewals. A yearly form each club files with its advisor's name and officers, worked through the same triage queue as hours requests.
 
 Announcements, the calendar and approvals already exist as texts, the schedule and triage, and grow inside those modules rather than as new ones.
