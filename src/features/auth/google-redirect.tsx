@@ -17,7 +17,7 @@ export function GoogleRedirect({ next }: { next?: string }) {
     <form action={signInWithGoogle.bind(null, next)}>
       <button
         type="submit"
-        className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform duration-150 ease-out-expo active:scale-[0.98]"
+        className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform ease-out-expo active:scale-[0.98]"
       >
         <Google />
         Continue with Google

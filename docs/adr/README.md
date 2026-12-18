@@ -27,3 +27,4 @@
 - [0025 Settings registry, smart search and the WASD keymap](0025-settings-smart-search-keymap.md)
 - [0026 Console for students and staff: roles, templates, series, stipends and cancelled shifts](0026-console-for-students-and-staff.md)
 - [0027 Email-code sign-in, and a public front page that says what Gatsby is](0027-email-sign-in-and-front-page.md)
+- [0028 One feedback kit: write() with a global undo stack](0028-feedback-kit-and-navigation.md)

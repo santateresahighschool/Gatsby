@@ -115,7 +115,7 @@ function Row({
       data-section={entry.section}
       tabIndex={0}
       className={cn(
-        "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-0.5 text-[15px] md:min-h-9 md:text-[13px] transition-colors duration-150 hover:bg-panel focus:bg-panel",
+        "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-0.5 text-[15px] md:min-h-9 md:text-[13px] transition-colors hover:bg-panel focus:bg-panel",
         dimmed ? "text-ink-3" : "text-ink",
         lit && "bg-wash hover:bg-wash focus:bg-wash",
       )}
