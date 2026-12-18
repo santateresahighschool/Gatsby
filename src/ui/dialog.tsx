@@ -11,6 +11,7 @@ export function Dialog({
   className,
   top = "12vh",
   instant,
+  sheet,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -19,6 +20,7 @@ export function Dialog({
   className?: string;
   top?: string;
   instant?: boolean;
+  sheet?: boolean;
 }) {
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
@@ -30,6 +32,7 @@ export function Dialog({
           className={cn(
             "fixed left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rounded-sheet border border-line bg-bg shadow-[0_16px_48px_oklch(0_0_0/0.12)] outline-none",
             !instant && "data-[state=open]:animate-[rise_180ms_var(--ease)_both]",
+            sheet && "max-[899px]:!top-auto max-[899px]:bottom-0 max-[899px]:left-0 max-[899px]:!w-full max-[899px]:max-h-[90dvh] max-[899px]:translate-x-0 max-[899px]:overflow-y-auto max-[899px]:rounded-b-none max-[899px]:border-x-0 max-[899px]:border-b-0 max-[899px]:pb-[env(safe-area-inset-bottom)]",
             className,
           )}
         >

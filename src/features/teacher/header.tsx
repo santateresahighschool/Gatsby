@@ -22,21 +22,21 @@ export function ViewHeader({
   const { clubName, openCreate } = useTeacher();
   const trail = [clubName, ...crumbs];
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4">
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px]">
+    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:gap-y-1 max-[899px]:py-2">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px] max-[899px]:text-[17px] max-[899px]:font-semibold">
         {trail.map((c, i) => (
-          <span key={c + i} className="flex min-w-0 items-center gap-1">
-            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3" />}
+          <span key={c + i} className={cn("min-w-0 items-center gap-1", i === trail.length - 1 ? "flex" : "flex max-[899px]:hidden")}>
+            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
             <span className={cn("truncate", i === trail.length - 1 ? "font-medium" : "text-ink-2")}>{c}</span>
           </span>
         ))}
       </nav>
-      <div className="flex items-center gap-1.5">{filters}</div>
+      <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:flex-wrap empty:hidden">{filters}</div>
       <div className="ml-auto flex items-center gap-2">
-        {display}
+        <span className="contents max-[899px]:hidden">{display}</span>
         {switcher}
         <Tip label="New shift" k="C" align="end">
-          <Button variant="primary" onClick={() => openCreate()}>
+          <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:h-11 max-[899px]:px-4 max-[899px]:text-[15px]">
             New shift
           </Button>
         </Tip>
@@ -54,7 +54,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center rounded-control border border-line text-[12px] text-ink-2 hover:bg-panel",
+        "inline-flex h-7 max-[899px]:h-11 shrink-0 items-center rounded-control border border-line text-[12px] max-[899px]:text-[14px] text-ink-2 hover:bg-panel",
         active && "bg-panel text-ink",
       )}
     >
@@ -62,7 +62,7 @@ export function Chip({
         {children}
       </button>
       {onClear && (
-        <button aria-label="Clear filter" onClick={onClear} className="mr-1 grid size-5 place-items-center rounded-[4px] hover:bg-line">
+        <button aria-label="Clear filter" onClick={onClear} className="mr-1 grid size-5 max-[899px]:size-9 place-items-center rounded-[4px] hover:bg-line">
           <X size={12} strokeWidth={1.5} />
         </button>
       )}
@@ -80,7 +80,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="tablist" className="flex h-7 items-center rounded-control bg-panel p-0.5">
+    <div role="tablist" className="flex h-7 max-[899px]:h-11 items-center rounded-control bg-panel p-0.5">
       {items.map((it) => (
         <button
           key={it.id}
@@ -88,7 +88,7 @@ export function Segmented<T extends string>({
           aria-selected={value === it.id}
           onClick={() => onChange(it.id)}
           className={cn(
-            "h-6 rounded-[5px] px-2.5 text-[12px] font-medium text-ink-2 transition-colors duration-150",
+            "h-6 rounded-[5px] px-2.5 text-[12px] max-[899px]:h-10 max-[899px]:px-3 max-[899px]:text-[14px] font-medium text-ink-2 transition-colors duration-150",
             value === it.id && "bg-bg text-ink shadow-[0_0_0_1px_var(--line)]",
           )}
         >

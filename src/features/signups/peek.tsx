@@ -10,7 +10,7 @@ import { PropertyRow } from "@/features/teacher/property";
 import { useTeacher } from "@/features/teacher/store";
 import { ATTENDANCE, statusOf } from "./status";
 
-// The peek is a 400px column beside the list: the list gives up width instead of being covered.
+// The peek is a 400px column beside the list on desktop, where the list gives up width instead of being covered; below 900px it is a bottom sheet over a dimmed page.
 export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; open: boolean; onClose: () => void; onShift: (id: string) => void }) {
   const t = useTeacher();
   const st = row && statusOf(row);
@@ -19,13 +19,18 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
     row && t.update([row.id], () => ({ [key]: v || undefined }), v ? `${label} set to ${clock(v)}` : `${label} cleared`);
 
   return (
+    <>
+    {open && <button aria-label="Close peek" tabIndex={-1} onClick={onClose} className="overlay fixed inset-0 z-30 min-[900px]:hidden" />}
     <aside
       aria-label="Signup details"
       aria-hidden={!open}
       inert={!open}
-      className={cn("shrink-0 overflow-hidden transition-[width] duration-[160ms] ease-out-expo", open ? "w-[400px]" : "w-0")}
+      className={cn(
+        "shrink-0 overflow-hidden transition-[width] duration-[160ms] ease-out-expo max-[899px]:fixed max-[899px]:inset-x-0 max-[899px]:bottom-0 max-[899px]:z-40 max-[899px]:w-full max-[899px]:max-h-[85dvh] max-[899px]:overflow-y-auto max-[899px]:rounded-t-[20px] max-[899px]:shadow-[0_-8px_32px_oklch(0_0_0/0.12)]",
+        open ? "w-[400px]" : "w-0 max-[899px]:hidden",
+      )}
     >
-      <div className="flex h-full w-[400px] flex-col border-l border-line bg-panel">
+      <div className="flex h-full w-[400px] flex-col border-l border-line bg-panel max-[899px]:w-full max-[899px]:border-l-0 max-[899px]:pb-[env(safe-area-inset-bottom)]">
         {row && st && (
           <>
             <div className="flex h-11 shrink-0 items-center justify-between px-4">
@@ -89,5 +94,6 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
         )}
       </div>
     </aside>
+    </>
   );
 }

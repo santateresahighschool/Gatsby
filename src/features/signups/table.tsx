@@ -26,9 +26,9 @@ export function Checkbox({ on, onClick, visible }: { on: boolean; onClick: (e: R
       aria-label="Select"
       onClick={onClick}
       className={cn(
-        "grid size-4 place-items-center rounded-[4px] border transition-opacity duration-100",
+        "relative grid size-4 place-items-center rounded-[4px] border transition-opacity duration-100 after:absolute after:-inset-3.5 after:content-[''] max-[899px]:size-5",
         on ? "border-accent bg-accent text-white" : "border-[oklch(0.82_0.006_85)] bg-bg",
-        !on && !visible && "opacity-0 group-hover/row:opacity-100",
+        !on && !visible && "opacity-0 group-hover/row:opacity-100 max-[899px]:opacity-100",
       )}
     >
       {on && <Tick size={11} />}
@@ -57,7 +57,7 @@ export function SignupTable({
   const grid = template(cols);
   return (
     <div>
-      <div style={{ gridTemplateColumns: grid }} className="grid h-7 items-center gap-3 border-b border-line px-4 text-[12px] text-ink-3">
+      <div style={{ "--cols": grid } as React.CSSProperties} className="grid h-7 items-center gap-3 border-b border-line px-4 text-[12px] text-ink-3 min-[900px]:[grid-template-columns:var(--cols)] max-[899px]:hidden">
         <span />
         <span>Name</span>
         {cols.grade && <span>Grade</span>}
@@ -95,20 +95,23 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
       data-row={r.id}
       role="row"
       onClick={() => onPick(r.id)}
-      style={{ gridTemplateColumns: grid }}
+      style={{ "--cols": grid } as React.CSSProperties}
       className={cn(
-        "group/row relative grid h-8 cursor-default items-center gap-3 border-b border-line/70 px-4",
+        "group/row relative grid h-8 cursor-default items-center gap-3 border-b border-line/70 px-4 min-[900px]:[grid-template-columns:var(--cols)]",
+        "max-[899px]:h-auto max-[899px]:min-h-16 max-[899px]:grid-cols-[28px_minmax(0,1fr)_auto] max-[899px]:gap-x-3 max-[899px]:gap-y-0.5 max-[899px]:py-2 max-[899px]:text-[16px]",
         on ? "bg-wash" : "hover:bg-panel",
       )}
     >
       {current === r.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
-      <Checkbox on={on} visible={selected.size > 0} onClick={(e) => (e.stopPropagation(), onCheck(r.id, e.shiftKey))} />
-      <span className="truncate font-medium">{r.student.name}</span>
-      {cols.grade && <span className="num text-ink-2">{r.student.grade}</span>}
+      <span className="max-[899px]:row-span-2 max-[899px]:self-center">
+        <Checkbox on={on} visible={selected.size > 0} onClick={(e) => (e.stopPropagation(), onCheck(r.id, e.shiftKey))} />
+      </span>
+      <span className="truncate font-medium max-[899px]:col-start-2 max-[899px]:row-start-1">{r.student.name}</span>
+      {cols.grade && <span className="num text-ink-2 max-[899px]:hidden">{r.student.grade}</span>}
       {cols.io && (
-        <span className="num text-ink-2">
+        <span className="num text-ink-2 max-[899px]:col-start-3 max-[899px]:row-start-2 max-[899px]:text-right max-[899px]:text-[14px]">
           {!r.checkedIn && !r.checkedOut ? (
-            <span className="text-ink-3">—</span>
+            <span className="text-ink-3 max-[899px]:hidden">—</span>
           ) : (
             <>
               {r.checkedIn ? clock(r.checkedIn) : <span className="text-ink-3">—</span>}
@@ -118,11 +121,11 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
           )}
         </span>
       )}
-      <span className="flex items-center gap-2 text-ink-2">
+      <span className="flex items-center gap-2 text-ink-2 max-[899px]:col-start-2 max-[899px]:row-start-2 max-[899px]:text-[14px]">
         <Glyph state={s.glyph} />
         {s.label}
       </span>
-      {cols.hours && <span className="num text-right text-ink-2">{r.credit !== undefined ? hours(r.credit) : <span className="text-ink-3">—</span>}</span>}
+      {cols.hours && <span className="num text-right text-ink-2 max-[899px]:col-start-3 max-[899px]:row-start-1">{r.credit !== undefined ? hours(r.credit) : <span className="text-ink-3 max-[899px]:hidden">—</span>}</span>}
     </div>
   );
 }

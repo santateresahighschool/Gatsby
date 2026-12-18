@@ -11,7 +11,7 @@ import { useTeacher } from "@/features/teacher/store";
 import { EditHours } from "./edit-hours";
 
 const sign = (n: number) => (n > 0 ? `+${hours(n)}` : n < 0 ? `−${hours(-n)}` : hours(n));
-const GRID = "grid grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)_72px] items-center gap-3";
+const GRID = "grid grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)_72px] items-center gap-3 max-[899px]:grid-cols-[minmax(0,1fr)_auto] max-[899px]:gap-y-0.5";
 
 export function StudentDetail({ id, name, term, ledger }: { id: string; name: string; term: string; ledger: HoursEntry[] }) {
   const { students, extraLedger, patchStudent } = useTeacher();
@@ -25,11 +25,11 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
   return (
     <>
       <ViewHeader crumbs={["Students", name]} />
-      <div className="flex min-h-0 flex-1">
-        <div className="scroll-y flex-1">
-          <div className="max-w-[720px] px-8 py-8">
-            <h1 className="display text-[22px] leading-7">{name}</h1>
-            <div className="mt-8 flex items-end justify-between gap-4">
+      <div className="flex min-h-0 flex-1 max-[899px]:flex-col max-[899px]:overflow-y-auto">
+        <div className="scroll-y flex-1 max-[899px]:flex-none max-[899px]:overflow-visible">
+          <div className="max-w-[720px] px-8 py-8 max-[899px]:px-4 max-[899px]:py-6">
+            <h1 className="display text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{name}</h1>
+            <div className="mt-8 flex items-end max-[899px]:mt-5 justify-between gap-4">
               <div className="num text-[28px] leading-8 font-medium">
                 {hours(total)} <span className="text-[13px] font-normal text-ink-3">of {hours(goal)} h</span>
               </div>
@@ -41,28 +41,28 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
               <div className="h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${pct})` }} />
             </div>
 
-            <div className="mt-10">
-              <div className={cn(GRID, "h-8 text-[12px] text-ink-3")}>
+            <div className="mt-10 max-[899px]:mt-8">
+              <div className={cn(GRID, "h-8 text-[12px] text-ink-3 max-[899px]:hidden")}>
                 <span>Date</span>
                 <span>Entry</span>
                 <span>Reason</span>
                 <span className="text-right">Hours</span>
               </div>
               {rows.map((e) => (
-                <div key={e.id} className={cn(GRID, "min-h-8 border-t border-line/60 py-1", e.voidedReason && "text-ink-3 line-through")}>
-                  <span className="num text-ink-2">{dayShort(e.date)}</span>
-                  <span className="truncate">{e.label}</span>
-                  <span className="truncate text-ink-2">
+                <div key={e.id} className={cn(GRID, "min-h-8 border-t border-line/60 py-1 max-[899px]:min-h-14 max-[899px]:py-2.5", e.voidedReason && "text-ink-3 line-through")}>
+                  <span className="num text-ink-2 max-[899px]:col-start-1 max-[899px]:row-start-2 max-[899px]:text-[14px]">{dayShort(e.date)}</span>
+                  <span className="truncate max-[899px]:col-start-1 max-[899px]:row-start-1 max-[899px]:text-[16px]">{e.label}</span>
+                  <span className="truncate text-ink-2 empty:hidden max-[899px]:col-start-1 max-[899px]:row-start-3 max-[899px]:text-[14px]">
                     {e.voidedReason ? `Voided: ${e.voidedReason}` : (e.reason ?? "")}
                   </span>
-                  <span className="num text-right">{sign(e.hours)}</span>
+                  <span className="num text-right max-[899px]:col-start-2 max-[899px]:row-span-2 max-[899px]:row-start-1 max-[899px]:text-[16px]">{sign(e.hours)}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        <aside className="scroll-y hidden w-[280px] shrink-0 border-l border-line p-4 md:block">
+        <aside className="scroll-y w-[280px] shrink-0 border-l border-line p-4 max-[899px]:w-full max-[899px]:overflow-visible max-[899px]:border-t max-[899px]:border-l-0 max-[899px]:px-4 max-[899px]:pb-8">
           <PropertyRow
             label="Grade"
             edit={{

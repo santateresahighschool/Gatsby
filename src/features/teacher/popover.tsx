@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 export function Popover({
@@ -16,6 +16,19 @@ export function Popover({
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const [up, setUp] = useState(false);
+
+  // Opens upward when the menu would run past the bottom of the screen or of the sheet it sits in, and the top has more room.
+  useLayoutEffect(() => {
+    if (!open || !root.current || !menu.current) return;
+    const at = root.current.getBoundingClientRect();
+    const box = root.current.closest("[role=dialog]")?.getBoundingClientRect();
+    const floor = Math.min(window.innerHeight, box?.bottom ?? Infinity) - 8;
+    const ceiling = Math.max(0, box?.top ?? 0) + 8;
+    const need = menu.current.offsetHeight + 4;
+    setUp(at.bottom + need > floor && at.top - ceiling > floor - at.bottom);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,8 +55,10 @@ export function Popover({
       {open && (
         <div
           data-popover
+          ref={menu}
           className={cn(
-            "rise absolute top-full z-40 mt-1 min-w-48 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.1)]",
+            "rise absolute z-40 min-w-48 max-h-[60dvh] overflow-y-auto rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.1)]",
+            up ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
             className,
           )}

@@ -185,12 +185,12 @@ export function SignupsView() {
           />
         }
       />
-      <div className="flex h-10 shrink-0 items-center gap-1 px-3">
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setView(tab.id)}
-            className={cn("h-7 rounded-control px-2.5 text-[13px] text-ink-2 hover:bg-panel", view === tab.id && "bg-panel font-medium text-ink")}
+            className={cn("h-7 shrink-0 rounded-control px-2.5 text-[13px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", view === tab.id && "bg-panel font-medium text-ink")}
           >
             {tab.label}
           </button>
@@ -200,7 +200,7 @@ export function SignupsView() {
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <div className="scroll-y h-full overflow-x-auto">
-            <div className={cn("h-full", board ? "min-w-[960px]" : "min-w-[680px] pb-20")}>
+            <div className={cn("h-full", board ? "min-[900px]:min-w-[960px]" : "pb-20 min-[900px]:min-w-[680px]")}>
               {rows.length === 0 ? (
                 <Empty>No signups here. Press C to create a shift.</Empty>
               ) : board ? (
@@ -222,7 +222,7 @@ export function SignupsView() {
           </div>
 
           {visibleSelected.length > 0 && (
-            <div className="rise absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
+            <div className="rise absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center overflow-x-auto gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
               <button aria-label="Clear selection" onClick={clear} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
                 <X size={14} strokeWidth={1.5} />
               </button>

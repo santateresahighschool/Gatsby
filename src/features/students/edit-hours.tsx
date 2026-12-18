@@ -22,7 +22,7 @@ export function EditHours({
   current: number;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Edit hours" top="18vh" className="teacher w-[min(460px,calc(100vw-32px))]">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Edit hours" sheet top="18vh" className="teacher w-[min(460px,calc(100vw-32px))]">
       <Form studentId={studentId} current={current} close={() => onOpenChange(false)} />
     </Dialog>
   );
@@ -70,14 +70,14 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
         onChange={(e) => setValue(e.target.value)}
         placeholder={mode === "total" ? hours(current) : "+1.5"}
         aria-label={mode === "total" ? "New total" : "Hours to add or subtract"}
-        className="num h-9 w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent"
+        className="num h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent"
       />
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (required)"
         aria-label="Reason"
-        className="h-9 w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent"
+        className="h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent"
       />
       <div className="flex items-center justify-between">
         <span className="num text-ink-3">

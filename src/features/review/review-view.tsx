@@ -105,7 +105,7 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
   const row = queue[0];
   if (!row) return <div className="flex flex-1"><Caught /></div>;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-4">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-4 max-[899px]:justify-start max-[899px]:pt-6">
       <span className="num text-[13px] text-ink-3">
         {done + 1} of {done + queue.length}
       </span>
@@ -119,11 +119,11 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
         )}
         <Card key={row.id} row={row} onDecide={onDecide} />
       </div>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="md" onClick={() => onDecide("absent")}>
+      <div className="flex w-full max-w-[420px] items-center gap-2 max-[899px]:mt-auto max-[899px]:pb-4 min-[900px]:w-auto">
+        <Button variant="outline" size="md" className="max-[899px]:h-16 max-[899px]:flex-1 max-[899px]:text-[17px]" onClick={() => onDecide("absent")}>
           Absent <Kbd>N</Kbd>
         </Button>
-        <Button variant="primary" size="md" onClick={() => onDecide("present")}>
+        <Button variant="primary" size="md" className="max-[899px]:h-16 max-[899px]:flex-1 max-[899px]:text-[17px]" onClick={() => onDecide("present")}>
           Present <Kbd className="border-white/30 bg-transparent text-white/80">A</Kbd>
         </Button>
       </div>
@@ -275,7 +275,7 @@ function Grid({
                         key={r.id}
                         title={r.flag ? `${FLAG[r.flag]}: pick present or absent` : undefined}
                         onClick={() => setChoice((c) => ({ ...c, [r.id]: state === "present" ? "absent" : "present" }))}
-                        className="inline-flex h-8 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors duration-150 hover:bg-panel"
+                        className="inline-flex h-8 max-[899px]:h-11 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors duration-150 hover:bg-panel"
                       >
                         <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
                         <span className={cn("font-medium", r.flag && "text-warn")}>{r.student.name}</span>

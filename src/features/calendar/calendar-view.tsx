@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ShiftWithCounts } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { NOW, addDays, dayOfMonth, dayShort, isLive, isPast, minutes, range, weekStart, weekdayShort } from "@/lib/time";
+import { NOW, addDays, dayLabel, dayOfMonth, dayShort, isLive, isPast, minutes, range, weekStart, weekdayShort } from "@/lib/time";
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
@@ -78,22 +78,22 @@ export function CalendarView() {
         switcher={
           <div className="flex items-center gap-0.5">
             <Tip label="Previous week">
-              <Button aria-label="Previous week" onClick={() => setStart((s) => addDays(s, -7))} className="w-7 px-0">
+              <Button aria-label="Previous week" onClick={() => setStart((s) => addDays(s, -7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
                 <ChevronLeft size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
             <Tip label="This week">
-              <Button onClick={() => setStart(weekStart(NOW.date))}>Today</Button>
+              <Button onClick={() => setStart(weekStart(NOW.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
             </Tip>
             <Tip label="Next week">
-              <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0">
+              <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
                 <ChevronRight size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
           </div>
         }
       />
-      <div className="scroll-y min-h-0 flex-1">
+      <div className="scroll-y min-h-0 flex-1 max-[899px]:hidden">
         <div className={cn(COLS, "sticky top-0 z-20 border-b border-line bg-bg")}>
           <div />
           {days.map((d) => (
@@ -160,7 +160,43 @@ export function CalendarView() {
           ))}
         </div>
       </div>
+      <Agenda days={days} byDay={byDay} />
     </>
+  );
+}
+
+// Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit.
+function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
+  const empty = byDay.every((d) => d.length === 0);
+  return (
+    <div className="scroll-y min-h-0 flex-1 pb-6 min-[900px]:hidden">
+      {empty && <p className="px-4 py-6 text-[16px] text-ink-3">No shifts this week.</p>}
+      {days.map((d, i) =>
+        byDay[i].length === 0 ? null : (
+          <section key={d}>
+            <h2 className={cn("flex h-11 items-center bg-panel px-4 text-[14px] font-medium", d === NOW.date ? "text-accent" : "text-ink-2")}>{dayLabel(d)}</h2>
+            {byDay[i].map(({ shift }) => {
+              const live = isLive(shift.date, shift.start, shift.end);
+              return (
+                <Link
+                  key={shift.id}
+                  href={`/teacher/signups?shift=${shift.id}&view=all`}
+                  className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", isPast(shift.date, shift.end) && "text-ink-3")}
+                >
+                  <span className="min-w-0">
+                    <span className={cn("block truncate text-[16px] font-medium", live && "text-accent")}>{shift.title}</span>
+                    <span className="num block truncate text-[14px] text-ink-3">{range(shift.start, shift.end)}</span>
+                  </span>
+                  <span className="num shrink-0 text-[14px] text-ink-3">
+                    {shift.filled}/{shift.capacity}
+                  </span>
+                </Link>
+              );
+            })}
+          </section>
+        ),
+      )}
+    </div>
   );
 }
 
