@@ -50,12 +50,3 @@ export function MarkLoader({ size = 24, label = "Loading", className }: { size?:
     </svg>
   );
 }
-
-// Centered in the viewport for route and first-paint waits; fades in only after 200ms (.late).
-export function PageLoader() {
-  return (
-    <div className="late pointer-events-none fixed inset-0 z-10 grid place-items-center">
-      <MarkLoader size={32} />
-    </div>
-  );
-}

@@ -1,6 +1,6 @@
 // The only door to data. Pages call these functions; they read Supabase as the signed-in person, so RLS decides what each role sees.
 import { cache } from "react";
-import { requirePerson } from "@/features/auth/session";
+import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { NOW, local } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCode, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
@@ -10,8 +10,8 @@ export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, Hours
 const db = cache(createClient);
 
 const ctx = cache(async () => {
-  const [person, supabase] = await Promise.all([requirePerson(), db()]);
-  const { data: school } = await supabase.from("schools").select("*").eq("id", person.school_id).single();
+  const [person, supabase, me] = await Promise.all([requirePerson(), db(), getMe()]);
+  const school = me?.school;
   if (!school) throw new Error("school_not_found");
   return { person, supabase, school };
 });
@@ -150,8 +150,11 @@ function rank(list: Student[], hours: Map<string, number>): StudentWithHours[] {
 
 export async function getSchool() {
   const { supabase, school } = await ctx();
-  const { data: termId } = await supabase.rpc("current_term_id");
-  const { data: term } = termId ? await supabase.from("terms").select("name").eq("id", termId).single() : { data: null };
+  // current_term_id() in one read instead of an rpc then a select: the latest term already started in the
+  // school's timezone, else the earliest one. RLS keeps the list to this school.
+  const terms = (await supabase.from("terms").select("name, starts_on").order("starts_on")).data ?? [];
+  const today = local(new Date(), school.timezone).date;
+  const term = terms.filter((t) => t.starts_on <= today).at(-1) ?? terms[0];
   return { name: school.name, term: term?.name ?? "", hoursGoal: num(school.hours_goal) };
 }
 

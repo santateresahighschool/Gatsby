@@ -1,5 +1,5 @@
 import "server-only";
-import { getPerson } from "@/features/auth/session";
+import { getMe } from "@/features/auth/session";
 import { SETTINGS, defaultOf, type Json } from "@/features/settings/registry";
 import { createClient } from "@/lib/supabase/server";
 
@@ -21,10 +21,7 @@ const COLUMNS = {
 export async function getSettings(): Promise<Settings> {
   const out = defaults();
   try {
-    const person = await getPerson();
-    if (!person) return out;
-    const supabase = await createClient();
-    const { data } = await supabase.from("schools").select("*").eq("id", person.school_id).maybeSingle();
+    const data = (await getMe())?.school;
     if (!data) return out;
     const row = data as Record<string, unknown>;
     const json = row.settings;

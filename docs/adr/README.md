@@ -35,3 +35,4 @@
 - [0034 Inter semibold wordmark, and a front page laid out like Linear's with sign-in on its own page](0034-inter-wordmark-and-linear-front-page.md)
 - [0035 Paper In: an admin photographs a paper sign-in sheet and confirms the hours a model read off it](0035-paper-in.md)
 - [0036 Calendar: picked dates, series edits and schedule undo](0036-calendar-picked-dates-series-edits-schedule-undo.md)
+- [0037 The mark plays once a visit as a splash; app shells stream behind it](0037-splash-once-and-streamed-shells.md)
