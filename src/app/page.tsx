@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SignIn } from "@/features/auth/sign-in";
+import { Home } from "@/features/home/home";
 import { claimAndRoute } from "@/features/auth/claim";
-import { cleanNext, looksLikeEmail, normalizeEmail, safeNext } from "@/features/auth/email";
+import { cleanNext, safeNext } from "@/features/auth/email";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -18,13 +18,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims) redirect(safeNext(next, await claimAndRoute()));
-
-  const email = normalizeEmail(params.email ?? "");
-  return (
-    <SignIn
-      initialEmail={looksLikeEmail(email) ? email : ""}
-      initialStep={params.step === "code" ? "code" : "email"}
-      next={next}
-    />
-  );
+  // Sign-in used to live on this page, so its old links (?step=code, ?next=) still land on the form.
+  if (params.next || params.step || params.email) {
+    const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === "string"));
+    redirect(`/sign-in?${q}`);
+  }
+  return <Home />;
 }

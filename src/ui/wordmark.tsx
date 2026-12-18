@@ -12,12 +12,12 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
-// "Gatsby" in Futura Bold (Jost where Futura is missing), heavy enough to stand beside the solid mark, with the mark as tall as the capitals.
+// "Gatsby" in Inter semibold with Linear-tight tracking. Inter's capitals sit centered in a 1em line box, so centering the mark on the box centers it on the cap height; the mark is a touch taller than the capitals so the solid shape does not read smaller than the letters.
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span role="img" aria-label="Gatsby" className={cn("inline-flex items-center gap-[0.3em] font-brand leading-none font-bold tracking-[0.01em] text-ink", className)}>
-      <Mark className="h-[0.72em]" />
-      <span aria-hidden>Gatsby</span>
+    <span role="img" aria-label="Gatsby" data-lockup className={cn("inline-flex items-center gap-[0.32em] leading-none font-semibold [font-feature-settings:normal] tracking-[-0.025em] text-ink", className)}>
+      <Mark className="h-[0.8em] -translate-y-[0.02em]" />
+      <span aria-hidden data-word className="[text-box:trim-both_cap_alphabetic]">Gatsby</span>
     </span>
   );
 }
