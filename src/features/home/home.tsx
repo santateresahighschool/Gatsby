@@ -5,10 +5,11 @@ import { DoorVignette, ReviewVignette, SignupsVignette } from "@/features/home/v
 import { ImessagePhone } from "@/features/home/imessage-phone";
 import { CanvasLogo, FreeVignette, GradesVignette, PortalVignette, StaffVignette } from "@/features/home/vignettes-more";
 import { Partners } from "@/features/home/partners";
+import words from "@/features/home/hero-words.module.css";
 import { inkPill, pill, SiteFooter, SiteHeader, softPill, TalkLink } from "@/features/home/site-chrome";
 import { cn } from "@/lib/cn";
 
-const display = "font-medium text-[64px] leading-none tracking-[-0.045em] lg:text-[112px]"; // token-ok: hero display type, larger than the scale
+const display = "font-medium text-[min(64px,calc((100vw-48px)/5.4))] leading-none tracking-[-0.045em] lg:text-[112px]"; // token-ok: hero display type, larger than the scale; shrinks on narrow phones so "student body" never clips
 const closing = "text-[48px] leading-[1.02] font-medium tracking-[-0.04em] lg:text-[80px]"; // token-ok: closing display type
 const ART: Record<string, () => React.ReactNode> = {
   signups: SignupsVignette,
@@ -28,7 +29,14 @@ export function Home() {
       <SiteHeader />
       <main className="mx-auto max-w-[1120px] px-6 lg:px-10">
         <section className="pt-24 lg:pt-32">
-          <h1 className={`max-w-[16ch] ${display}`}>Student body software for schools.</h1>
+          <h1 aria-label="Manage your student body, ASB and school staff" className={display}>
+            <span aria-hidden>Manage your</span>
+            <span aria-hidden className={words.words}>
+              <span className={words.word}>student body</span>
+              <span className={words.word}>ASB</span>
+              <span className={words.word}>school staff</span>
+            </span>
+          </h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-ink-2 lg:mt-8 lg:max-w-[44rem] lg:text-[22px] lg:leading-8">Sign-ups, QR check-in, volunteer hours and Canvas grades, in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
             <Link href="/start" className={cn(pill, inkPill, "h-11 px-6")}>
