@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
+import { isWebmailEmail } from "@/features/auth/schools";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Not on the roster" };
@@ -26,7 +27,9 @@ export default async function Page({
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "This account";
-  const text = COPY[why] ?? COPY.domain_not_allowed;
+  // A school address no school holds yet can start its own; a personal one cannot.
+  const canStart = (!why || why === "domain_not_allowed") && email.includes("@") && !(await isWebmailEmail(email));
+  const text = canStart ? "isn't on a school here yet." : (COPY[why] ?? COPY.domain_not_allowed);
   return (
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <div className="flex flex-col items-center gap-6 text-center">
@@ -36,6 +39,14 @@ export default async function Page({
         </p>
       </div>
       <div className="flex flex-col gap-2">
+        {canStart && (
+          <Link
+            href="/start"
+            className="flex h-[52px] w-full items-center justify-center rounded-sheet bg-accent font-medium text-white active:scale-[0.98]"
+          >
+            Start a school
+          </Link>
+        )}
         {why === "pending" && (
           <Link
             href="/schools"

@@ -21,7 +21,7 @@ export function Home() {
             <Link href="/sign-in" className="flex h-11 items-center font-medium text-ink-2 transition-colors hover:text-ink">
               Log in
             </Link>
-            <Link href="/sign-in" className="group flex h-11 items-center">
+            <Link href="/start" className="group flex h-11 items-center">
               <span className={`${pill} ${ink} h-8 px-3.5`}>Get started</span>
             </Link>
           </div>
@@ -38,7 +38,7 @@ export function Home() {
             Gatsby runs sign-ups, check-in and hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.
           </p>
           <div className="mt-9 flex gap-3 text-[15px]">
-            <Link href="/sign-in" className={`${pill} ${ink} h-10 px-5`}>
+            <Link href="/start" className={`${pill} ${ink} h-10 px-5`}>
               Get started
             </Link>
             <a href="mailto:hello@antiwhisper.com" className={`${pill} h-10 bg-black/[0.05] px-5 text-ink hover:bg-black/[0.08]`}>

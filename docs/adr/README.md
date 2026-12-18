@@ -37,3 +37,4 @@
 - [0036 Calendar: picked dates, series edits and schedule undo](0036-calendar-picked-dates-series-edits-schedule-undo.md)
 - [0037 The mark plays once a visit as a splash; app shells stream behind it](0037-splash-once-and-streamed-shells.md)
 - [0038 Membership and the active school, and school domains only an operator can change](0038-membership-and-domain-lock.md)
+- [0041 Self-serve: anyone with a school email starts a school, and the path to a working second school](0041-self-serve.md)

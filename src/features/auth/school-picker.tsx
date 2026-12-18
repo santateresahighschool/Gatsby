@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/ui/button";
 import { Wordmark } from "@/ui/wordmark";
 import { pickSchool, signOut } from "./actions";
@@ -24,11 +25,16 @@ export function SchoolPicker({ schools }: { schools: SchoolChoice[] }) {
           ))}
         </ul>
       </div>
-      <form action={signOut}>
-        <Button type="submit" variant="quiet" size="lg">
-          Sign out
-        </Button>
-      </form>
+      <div className="flex flex-col gap-2">
+        <Link href="/start" className="flex h-[52px] w-full items-center justify-center font-medium text-ink-2">
+          Start a school
+        </Link>
+        <form action={signOut}>
+          <Button type="submit" variant="quiet" size="lg">
+            Sign out
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }
