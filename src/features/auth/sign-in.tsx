@@ -1,5 +1,6 @@
 import { signInWithGoogle } from "./actions";
 import { Wordmark } from "@/ui/wordmark";
+import { GoogleButton } from "./google-button";
 
 function Google() {
   return (
@@ -16,15 +17,19 @@ export function SignIn() {
   return (
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <Wordmark className="text-center text-[28px] indent-[0.32em]" />
-      <form action={signInWithGoogle}>
-        <button
-          type="submit"
-          className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform duration-150 ease-out-expo active:scale-[0.98]"
-        >
-          <Google />
-          Continue with Google
-        </button>
-      </form>
+      <GoogleButton
+        fallback={
+          <form action={signInWithGoogle}>
+            <button
+              type="submit"
+              className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform duration-150 ease-out-expo active:scale-[0.98]"
+            >
+              <Google />
+              Continue with Google
+            </button>
+          </form>
+        }
+      />
     </div>
   );
 }

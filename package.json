@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/features/reminders/",
+    "test": "node --test src/features/reminders/ src/features/auth/",
     "check:adr": "node scripts/check-adr-index.mjs",
     "shots": "node scripts/screenshots.mjs"
   },
