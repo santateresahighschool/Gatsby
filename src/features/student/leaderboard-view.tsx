@@ -62,7 +62,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   }, [scope, pinned?.id]);
 
   return (
-    <div className="mx-auto min-[900px]:max-w-[600px]">
+    <div>
       <Header title="Leaderboard" />
       <Pills
         value={scope}
@@ -84,11 +84,13 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         <div
           aria-hidden
           className={cn(
-            "student fixed inset-x-0 z-30 mx-auto max-w-[430px] bg-wash px-5 min-[900px]:right-2 min-[900px]:left-56 min-[900px]:max-w-[600px]",
+            "student fixed inset-x-0 z-30 mx-auto max-w-[430px] bg-wash px-5 min-[900px]:right-2 min-[900px]:left-56 min-[900px]:max-w-none min-[900px]:bg-transparent min-[900px]:px-0",
             pin === "top" ? "top-[env(safe-area-inset-top)] min-[900px]:top-2" : "bottom-[calc(env(safe-area-inset-bottom)+76px)] min-[900px]:bottom-2",
           )}
         >
-          <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
+          <div className="mx-auto min-[900px]:max-w-[1000px] min-[900px]:px-5">
+            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
+          </div>
         </div>
       )}
     </div>
@@ -102,7 +104,7 @@ type Line = { id: string; label: string; rank: string; hours: number; me: boolea
 
 function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string | null }) {
   return (
-    <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5", r.me && "bg-wash")}>
+    <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
       <div className="flex items-center">
         {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
         <div className="py-2">

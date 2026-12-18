@@ -12,7 +12,7 @@ export function Header({ title }: { title: string }) {
   const me = useViewer();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
-    <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-8">
+    <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-6">
       <h1 className="display text-[28px] leading-9">{title}</h1>
       <button
         aria-label="Account"
@@ -48,7 +48,7 @@ export function Pills<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="tablist" className="flex gap-1 px-4 pt-3 pb-1">
+    <div role="tablist" className="flex gap-1 px-4 pt-3 pb-1 min-[900px]:px-5">
       {items.map((i) => (
         <button
           key={i.id}
@@ -56,7 +56,7 @@ export function Pills<T extends string>({
           aria-selected={value === i.id}
           onClick={() => onChange(i.id)}
           className={cn(
-            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors",
+            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors min-[900px]:h-9",
             value === i.id ? "bg-panel text-ink" : "text-ink-3",
           )}
         >

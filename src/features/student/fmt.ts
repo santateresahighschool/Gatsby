@@ -1,4 +1,4 @@
-import { addDays, dayShort, nowIn } from "@/lib/time";
+import { addDays, dayShort, minutes, nowIn } from "@/lib/time";
 
 // Student-local until the shared formatter in src/lib/format.ts lands; swap the import then.
 export function fmtHours(n: number) {
@@ -13,4 +13,11 @@ export const FLUSH_SHEET =
 export function dayHeading(date: string, tz: string) {
   const today = nowIn(tz).date;
   return date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : dayShort(date);
+}
+
+// A shift's length in the words a student says it: "2 h", "1 h 15 min", "45 min".
+export function lengthLabel(start: string, end: string) {
+  const m = minutes(end) - minutes(start);
+  const h = Math.floor(m / 60);
+  return [h && `${h} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(" ") || "0 min";
 }

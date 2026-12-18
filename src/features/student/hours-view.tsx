@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { HoursItem, HoursState } from "@/db";
 import { Button } from "@/ui/button";
-import { Sheet } from "@/ui/drawer";
+import { Panel } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { dayShort } from "@/lib/time";
@@ -157,9 +157,10 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
         </div>
       </div>
 
-      <Sheet open={open} onOpenChange={setOpen} title="Request hours" className={FLUSH_SHEET}>
+      <Panel open={open} onOpenChange={setOpen} title="Request hours" className={FLUSH_SHEET}>
         <h2 className="display text-[20px] leading-[26px]">Request hours</h2>
         <form
+          className="flow-root"
           onSubmit={(e) => {
             e.preventDefault();
             send();
@@ -186,19 +187,21 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
               className={`num ${input}`}
             />
           </div>
-          <Button type="submit" size="lg" variant="primary" className="mt-5" disabled={!label.trim() || !parsed}>
+          <Button type="submit" size="sheet" variant="primary" className="mt-5 min-[900px]:float-right" disabled={!label.trim() || !parsed}>
             Send
           </Button>
         </form>
-      </Sheet>
+      </Panel>
 
-      <Sheet open={!!wrong} onOpenChange={(o) => !o && setWrong(null)} title="This is wrong" className={FLUSH_SHEET}>
+      <Panel open={!!wrong} onOpenChange={(o) => !o && setWrong(null)} title="This is wrong" className={FLUSH_SHEET}>
         <h2 className="display text-[20px] leading-[26px]">{wrong?.label}</h2>
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is wrong" aria-label="What is wrong" className={`mt-5 w-full ${input}`} />
-        <Button size="lg" variant="primary" className="mt-5" onClick={report} disabled={!note.trim()}>
-          Send
-        </Button>
-      </Sheet>
+        <div className="flow-root">
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is wrong" aria-label="What is wrong" className={`mt-5 w-full ${input}`} />
+          <Button size="sheet" variant="primary" className="mt-5 min-[900px]:float-right" onClick={report} disabled={!note.trim()}>
+            Send
+          </Button>
+        </div>
+      </Panel>
     </>
   );
 }
