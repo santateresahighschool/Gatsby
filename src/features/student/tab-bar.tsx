@@ -30,7 +30,7 @@ export function TabBar({ canScan }: { canScan: boolean }) {
               href={href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[12px] font-medium transition-colors duration-150",
+                "flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[12px] font-medium transition-colors",
                 on ? "bg-black/[0.05] text-ink" : "text-ink-3",
               )}
             >
@@ -44,7 +44,7 @@ export function TabBar({ canScan }: { canScan: boolean }) {
         <Link
           href="/check-in"
           aria-label="Scan"
-          className="pointer-events-auto grid size-[60px] place-items-center rounded-full bg-accent text-white shadow-[0_6px_24px_oklch(0.5_0.13_290/0.3)] transition-transform duration-150 ease-out-expo active:scale-95"
+          className="pointer-events-auto grid size-[60px] place-items-center rounded-full bg-accent text-white shadow-[0_6px_24px_oklch(0.5_0.13_290/0.3)] transition-transform ease-out-expo active:scale-95"
         >
           <ScanLine size={24} strokeWidth={1.5} />
         </Link>

@@ -26,7 +26,7 @@ export function Checkbox({ on, onClick, visible }: { on: boolean; onClick: (e: R
       aria-label="Select"
       onClick={onClick}
       className={cn(
-        "relative grid size-4 place-items-center rounded-[4px] border transition-opacity duration-100 after:absolute after:-inset-3.5 after:content-[''] max-[899px]:size-5",
+        "relative grid size-4 place-items-center rounded-[4px] border transition-opacity after:absolute after:-inset-3.5 after:content-[''] max-[899px]:size-5",
         on ? "border-accent bg-accent text-white" : "border-[oklch(0.82_0.006_85)] bg-bg",
         !on && !visible && "opacity-0 group-hover/row:opacity-100 max-[899px]:opacity-100",
       )}
