@@ -183,9 +183,10 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
           </div>
         )}
         {idle && <p className="num pt-4 text-ink-2">{idle}</p>}
+        <div className="min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:items-start min-[900px]:gap-x-16">
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayHeading(date, sc.tz)}</h2>
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3 min-[900px]:pt-8">{dayHeading(date, sc.tz)}</h2>
             {items.map((s) => {
               const { m, left } = state(s);
               const full = !m && left <= 0;
@@ -215,6 +216,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
             })}
           </section>
         ))}
+        </div>
       </div>
 
       <Sheet open={!!open} onOpenChange={(v) => {

@@ -55,14 +55,14 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
     if (!el) return setPin(null);
     const io = new IntersectionObserver(
       ([e]) => setPin(e.isIntersecting ? null : e.boundingClientRect.top < (e.rootBounds?.top ?? 0) ? "top" : "bottom"),
-      { root: el.closest("main"), rootMargin: `0px 0px -${BOTTOM}px 0px` },
+      { root: el.closest("main"), rootMargin: `0px 0px -${matchMedia("(min-width: 900px)").matches ? 0 : BOTTOM}px 0px` },
     );
     io.observe(el);
     return () => io.disconnect();
   }, [scope, pinned?.id]);
 
   return (
-    <>
+    <div className="mx-auto min-[900px]:max-w-[600px]">
       <Header title="Leaderboard" />
       <Pills
         value={scope}
@@ -84,14 +84,14 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         <div
           aria-hidden
           className={cn(
-            "student fixed inset-x-0 z-30 mx-auto max-w-[430px] bg-wash px-5",
-            pin === "top" ? "top-[env(safe-area-inset-top)]" : "bottom-[calc(env(safe-area-inset-bottom)+76px)]",
+            "student fixed inset-x-0 z-30 mx-auto max-w-[430px] bg-wash px-5 min-[900px]:right-2 min-[900px]:left-56 min-[900px]:max-w-[600px]",
+            pin === "top" ? "top-[env(safe-area-inset-top)] min-[900px]:top-2" : "bottom-[calc(env(safe-area-inset-bottom)+76px)] min-[900px]:bottom-2",
           )}
         >
           <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
         </div>
       )}
-    </>
+    </div>
   );
 }
 
