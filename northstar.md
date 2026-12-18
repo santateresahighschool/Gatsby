@@ -6,17 +6,19 @@ School volunteering runs on two broken halves. Sign-up sheets (signup.com, SignU
 
 ## Goal
 
-One app where a student signs up, walks in, scans in and out on their own phone, and watches their hours and rank move, while the teacher builds events with real logic in seconds and never retypes anything. It should feel like the Linear team built a sign-up app: calm, fast, full of whitespace, keyboard-first on a laptop and properly native on a phone.
+A completely done ASB management platform for any school: the one place an ASB advisor and the student leadership team (ASB, student council, a leadership class) run their year, from events, shifts, check-in and hours to purchase requests and the student-body ledger, meetings and minutes, officer roles, elections and club charters (ADR 0040). It should feel like the Linear team built it: calm, fast, full of whitespace, keyboard-first on a laptop and properly native on a phone.
 
-The pilot is the Santa Teresa High School ASB after-school help and event program. If it replaces the paper sheet there, it goes to the other clubs at that school (NHS, CSF, Key Club, counselors), then the district, then any school that tracks service hours.
+The pilot is the Santa Teresa High School ASB. If it runs that student body's year, it goes to the other clubs at that school, then the district, then any school with a student body.
 
 ## Positioning
 
-Gatsby is a product for any school or organization that runs sign-ups, and Santa Teresa High School is its first customer. The enemy is the clunky sign-up apps people tolerate today, and Gatsby wins by being better designed. Public pages never name a customer or a competitor, and a customer's own app lives on its own subdomain, such as sths.ourgatsby.com later.
+Gatsby sells an outcome, ASB management done, to the advisor who runs a student body, and Santa Teresa High School is its first customer. It is not pitched as a sign-up or to-do app; sign-ups and hours are its first modules. The front page says that in very few words. Public pages never name a customer or a competitor, and a customer's own app lives on its own subdomain, such as sths.ourgatsby.com later.
 
 ## Who
 
 - Student: signs in with Google and does exactly three things, which are sign up, check hours and see the leaderboard. Nothing else earns a place on their screen.
+- Officer: a student on the leadership team who holds grants, and reaches only the console tools those grants open.
+- Advisor: the staff admin who runs the student body, approves its money and certifies its votes.
 - Teacher: creates and runs events, takes attendance, approves hours and exports for grading. Every core teacher flow is overbuilt and every edge case is handled.
 
 ## Hard rules
