@@ -383,6 +383,134 @@ export type Database = {
           },
         ]
       }
+      checkout_proposals: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          leave_at: string
+          person_id: string
+          reply: string
+          school_id: string
+          session_id: string
+          signup_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          leave_at: string
+          person_id: string
+          reply: string
+          school_id: string
+          session_id: string
+          signup_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          leave_at?: string
+          person_id?: string
+          reply?: string
+          school_id?: string
+          session_id?: string
+          signup_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "my_shift_outcomes"
+            referencedColumns: ["signup_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_a"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_b"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       door_scans: {
         Row: {
           actor_id: string
@@ -1163,6 +1291,7 @@ export type Database = {
         Row: {
           attempts: number
           body: string
+          claimed_at: string | null
           created_at: string
           created_by: string | null
           error: string | null
@@ -1182,6 +1311,7 @@ export type Database = {
         Insert: {
           attempts?: number
           body: string
+          claimed_at?: string | null
           created_at?: string
           created_by?: string | null
           error?: string | null
@@ -1200,6 +1330,7 @@ export type Database = {
         Update: {
           attempts?: number
           body?: string
+          claimed_at?: string | null
           created_at?: string
           created_by?: string | null
           error?: string | null
@@ -2469,6 +2600,56 @@ export type Database = {
           },
         ]
       }
+      sms_codes: {
+        Row: {
+          code_hash: string
+          expires_at: string
+          person_id: string
+          phone: string
+          sent_at: string
+          tries: number
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          expires_at: string
+          person_id: string
+          phone: string
+          sent_at?: string
+          tries?: number
+        }
+        Update: {
+          code_hash?: string
+          expires_at?: string
+          person_id?: string
+          phone?: string
+          sent_at?: string
+          tries?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
       terms: {
         Row: {
           created_at: string
@@ -2795,6 +2976,7 @@ export type Database = {
       _enqueue_shift_changed: { Args: { p_shift_id: string }; Returns: undefined }
       _enqueue_sms: {
         Args: {
+          p_at?: string
           p_body: string
           p_by?: string
           p_expires: string
@@ -2870,6 +3052,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      _next_send_at: { Args: { p_at: string; p_tz: string }; Returns: string }
       _random_token: { Args: { p_bytes: number }; Returns: string }
       _refresh_clash: { Args: { p_signup_id: string }; Returns: undefined }
       _remove_signup: {
@@ -3245,6 +3428,7 @@ export type Database = {
         }
       }
       close_stale_sessions: { Args: Record<PropertyKey, never>; Returns: number }
+      confirm_phone_code: { Args: { p_code: string }; Returns: undefined }
       confirm_sms_phone: { Args: { p_person_id: string }; Returns: undefined }
       create_kiosk_pairing: { Args: { p_name: string; p_room_id: string }; Returns: Json }
       create_night: {
@@ -3263,6 +3447,7 @@ export type Database = {
       current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_school_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_term_id: { Args: Record<PropertyKey, never>; Returns: string }
+      decide_checkout_proposal: { Args: { p_apply: boolean; p_id: string }; Returns: undefined }
       dispute_signup: {
         Args: { p_note?: string; p_signup_id: string }
         Returns: {
@@ -3411,6 +3596,7 @@ export type Database = {
         Args: { p_batch_id: string; p_date: string; p_event_id: string; p_start?: string }
         Returns: Json
       }
+      enqueue_checkout_asks: { Args: { p_now?: string }; Returns: number }
       enqueue_reminders: { Args: { p_now?: string }; Returns: number }
       finish_canvas_push: {
         Args: { p_error?: string; p_id: string; p_ok: boolean; p_pushed_score?: number }
@@ -3432,6 +3618,7 @@ export type Database = {
         }
         Returns: number
       }
+      hold_message: { Args: { p_error?: string; p_id: string }; Returns: undefined }
       hours_account_codes: {
         Args: { p_person_id?: string }
         Returns: {
@@ -3560,7 +3747,12 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      propose_checkout: {
+        Args: { p_from: string; p_leave_at: string; p_message_id: string; p_reply: string }
+        Returns: string
+      }
       refresh_shift: { Args: { p_shift_id: string }; Returns: undefined }
+      release_held_messages: { Args: Record<PropertyKey, never>; Returns: number }
       remove_signup: {
         Args: { p_reason: string; p_signup_id: string }
         Returns: {
@@ -3768,6 +3960,7 @@ export type Database = {
       }
       school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
       send_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      send_texts: { Args: Record<PropertyKey, never>; Returns: number }
       series_preview: {
         Args: { p_from: string; p_until?: string; p_weekdays: number[] }
         Returns: {
@@ -3896,6 +4089,7 @@ export type Database = {
           person_id: string
         }[]
       }
+      start_phone_verify: { Args: Record<PropertyKey, never>; Returns: undefined }
       sweep_kiosk: { Args: Record<PropertyKey, never>; Returns: undefined }
       teacher_add_signup: {
         Args: { p_override?: boolean; p_person_id: string; p_reason?: string; p_shift_id: string }
@@ -3957,7 +4151,22 @@ export type Database = {
         }
       }
       term_for: { Args: { p_at?: string; p_school: string }; Returns: string }
+      texts_context: {
+        Args: { p_data: string; p_text_id: string }
+        Returns: {
+          checked_in_at: string
+          ends_at: string
+          kind: string
+          message_id: string
+          person_id: string
+          phone: string
+          timezone: string
+          title: string
+        }[]
+      }
+      texts_reply: { Args: { p_body: string; p_message_id: string }; Returns: boolean }
       undo_batch: { Args: { p_batch_id: string; p_reason: string }; Returns: Json }
+      undo_shift_texts: { Args: { p_shift_id: string }; Returns: number }
       update_school_setting: { Args: { p_key: string; p_value: Json }; Returns: Json }
       void_hours_entry: {
         Args: { p_entry_id: string; p_reason: string }
