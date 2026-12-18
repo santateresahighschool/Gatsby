@@ -123,7 +123,7 @@ export default function Page() {
         {
           heading: "How long we keep it, and deleting it",
           body: [
-            "Hours and signups are kept while a student is enrolled or a staff member works at the school, because the hours count toward grades and stipends, and are removed after enrollment or employment ends. Text records are kept as part of that history. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
+            "Hours and signups are kept while a student is enrolled or a staff member works at the school, because the hours count toward grades and stipends, for as long as the school needs them for those records, and are deleted when the school no longer needs them or when you ask, as described below. Text records are kept as part of that history. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
             "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing phamma@esuhsd.org from your school address or having a parent or guardian do so. You can also remove your phone number yourself in the app and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what the school must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
           ],
         },
