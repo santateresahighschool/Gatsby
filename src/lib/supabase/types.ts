@@ -344,41 +344,62 @@ export type Database = {
         Row: {
           canvas_assignment_id: number | null
           canvas_course_id: number
+          canvas_group_id: number | null
           created_at: string
           created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
           hours_goal: number
           id: string
           name: string
           points_possible: number
           school_id: string
           status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
           term_id: string
         }
         ComputedFields: never
         Insert: {
           canvas_assignment_id?: number | null
           canvas_course_id: number
+          canvas_group_id?: number | null
           created_at?: string
           created_by?: string | null
+          due_at?: string | null
+          freeze_reason?: string | null
+          frozen_at?: string | null
           hours_goal: number
           id?: string
           name: string
           points_possible?: number
           school_id: string
           status?: string
+          target_ceiling?: number
+          target_floor?: number
+          target_hours?: number | null
           term_id: string
         }
         Update: {
           canvas_assignment_id?: number | null
           canvas_course_id?: number
+          canvas_group_id?: number | null
           created_at?: string
           created_by?: string | null
+          due_at?: string | null
+          freeze_reason?: string | null
+          frozen_at?: string | null
           hours_goal?: number
           id?: string
           name?: string
           points_possible?: number
           school_id?: string
           status?: string
+          target_ceiling?: number
+          target_floor?: number
+          target_hours?: number | null
           term_id?: string
         }
         Relationships: [
@@ -422,6 +443,8 @@ export type Database = {
       canvas_links: {
         Row: {
           canvas_user_id: number
+          enrolled_at: string | null
+          left_at: string | null
           matched_at: string
           matched_by: string
           person_id: string
@@ -430,6 +453,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           canvas_user_id: number
+          enrolled_at?: string | null
+          left_at?: string | null
           matched_at?: string
           matched_by: string
           person_id: string
@@ -437,6 +462,8 @@ export type Database = {
         }
         Update: {
           canvas_user_id?: number
+          enrolled_at?: string | null
+          left_at?: string | null
           matched_at?: string
           matched_by?: string
           person_id?: string
@@ -466,19 +493,216 @@ export type Database = {
           },
         ]
       }
+      canvas_overrides: {
+        Row: {
+          assignment_id: string
+          kind: string
+          person_id: string
+          reason: string
+          school_id: string
+          score: number | null
+          set_at: string
+          set_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          kind: string
+          person_id: string
+          reason: string
+          school_id: string
+          score?: number | null
+          set_at?: string
+          set_by: string
+        }
+        Update: {
+          assignment_id?: string
+          kind?: string
+          person_id?: string
+          reason?: string
+          school_id?: string
+          score?: number | null
+          set_at?: string
+          set_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "canvas_overrides_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "canvas_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_person_id_school_id_fkey"
+            columns: ["person_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_person_id_school_id_fkey"
+            columns: ["person_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id", "school_id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_person_id_school_id_fkey"
+            columns: ["person_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id", "school_id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "canvas_overrides_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
+      canvas_push_batches: {
+        Row: {
+          assignment_id: string
+          before: NonNullable<Json>
+          canvas_progress_id: string | null
+          confirmed_at: string | null
+          counts: NonNullable<Json>
+          created_at: string
+          created_by: string
+          finished_at: string | null
+          id: string
+          items: NonNullable<Json>
+          school_id: string
+          send_after: string | null
+          status: string
+          target_hours: number
+          target_state: NonNullable<Json>
+          undo_of: string | null
+          undone_at: string | null
+          unlinked: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          assignment_id: string
+          before?: NonNullable<Json>
+          canvas_progress_id?: string | null
+          confirmed_at?: string | null
+          counts?: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          finished_at?: string | null
+          id: string
+          items?: NonNullable<Json>
+          school_id: string
+          send_after?: string | null
+          status?: string
+          target_hours: number
+          target_state?: NonNullable<Json>
+          undo_of?: string | null
+          undone_at?: string | null
+          unlinked?: NonNullable<Json>
+        }
+        Update: {
+          assignment_id?: string
+          before?: NonNullable<Json>
+          canvas_progress_id?: string | null
+          confirmed_at?: string | null
+          counts?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          finished_at?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          school_id?: string
+          send_after?: string | null
+          status?: string
+          target_hours?: number
+          target_state?: NonNullable<Json>
+          undo_of?: string | null
+          undone_at?: string | null
+          unlinked?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "canvas_push_batches_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "canvas_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_push_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_push_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "canvas_push_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "canvas_push_batches_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_push_batches_undo_of_fkey"
+            columns: ["undo_of"]
+            isOneToOne: false
+            referencedRelation: "canvas_push_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       canvas_pushes: {
         Row: {
           assignment_id: string
           attempts: number
+          batch_id: string | null
           error: string | null
+          excused: boolean
           hours: number
           id: string
           last_sent_at: string | null
+          last_sent_excused: boolean
+          last_sent_hours: number | null
           last_sent_score: number | null
           person_id: string
           queued_at: string
           school_id: string
           score: number
+          send_excused: boolean
+          send_score: number | null
           status: string
           updated_at: string
         }
@@ -486,30 +710,42 @@ export type Database = {
         Insert: {
           assignment_id: string
           attempts?: number
+          batch_id?: string | null
           error?: string | null
+          excused?: boolean
           hours: number
           id?: string
           last_sent_at?: string | null
+          last_sent_excused?: boolean
+          last_sent_hours?: number | null
           last_sent_score?: number | null
           person_id: string
           queued_at?: string
           school_id: string
           score: number
+          send_excused?: boolean
+          send_score?: number | null
           status?: string
           updated_at?: string
         }
         Update: {
           assignment_id?: string
           attempts?: number
+          batch_id?: string | null
           error?: string | null
+          excused?: boolean
           hours?: number
           id?: string
           last_sent_at?: string | null
+          last_sent_excused?: boolean
+          last_sent_hours?: number | null
           last_sent_score?: number | null
           person_id?: string
           queued_at?: string
           school_id?: string
           score?: number
+          send_excused?: boolean
+          send_score?: number | null
           status?: string
           updated_at?: string
         }
@@ -519,6 +755,13 @@ export type Database = {
             columns: ["assignment_id"]
             isOneToOne: false
             referencedRelation: "canvas_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "canvas_pushes_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "canvas_push_batches"
             referencedColumns: ["id"]
           },
           {
@@ -551,6 +794,195 @@ export type Database = {
           },
         ]
       }
+      checkout_proposals: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          leave_at: string
+          person_id: string
+          reply: string
+          school_id: string
+          session_id: string
+          signup_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          leave_at: string
+          person_id: string
+          reply: string
+          school_id: string
+          session_id: string
+          signup_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          leave_at?: string
+          person_id?: string
+          reply?: string
+          school_id?: string
+          session_id?: string
+          signup_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "my_shift_outcomes"
+            referencedColumns: ["signup_id"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_a"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_b"]
+          },
+          {
+            foreignKeyName: "checkout_proposals_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      door_scans: {
+        Row: {
+          actor_id: string
+          created_at: string
+          item_id: string
+          result: NonNullable<Json>
+          shift_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          item_id: string
+          result: NonNullable<Json>
+          shift_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          item_id?: string
+          result?: NonNullable<Json>
+          shift_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "door_scans_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "door_scans_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "door_scans_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "door_scans_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "my_shift_outcomes"
+            referencedColumns: ["shift_id"]
+          },
+          {
+            foreignKeyName: "door_scans_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           archived_at: string | null
@@ -563,6 +995,8 @@ export type Database = {
           fixed_hours: number
           group_id: string | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           location: string
           school_id: string
           title: string
@@ -579,6 +1013,8 @@ export type Database = {
           fixed_hours?: number
           group_id?: string | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           location?: string
           school_id: string
           title: string
@@ -594,6 +1030,8 @@ export type Database = {
           fixed_hours?: number
           group_id?: string | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           location?: string
           school_id?: string
           title?: string
@@ -626,6 +1064,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "groups"
             referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "events_import_run_id_fkey"
+            columns: ["import_run_id"]
+            isOneToOne: false
+            referencedRelation: "import_runs"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_school_id_fkey"
@@ -677,6 +1122,8 @@ export type Database = {
           effective_at: string
           hours: number
           id: string
+          import_key: string | null
+          import_run_id: string | null
           kind: string
           pay: string
           person_id: string
@@ -697,6 +1144,8 @@ export type Database = {
           effective_at?: string
           hours: number
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           kind: string
           pay?: string
           person_id: string
@@ -716,6 +1165,8 @@ export type Database = {
           effective_at?: string
           hours?: number
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           kind?: string
           pay?: string
           person_id?: string
@@ -749,6 +1200,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "person_term_hours"
             referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "hours_entries_import_run_id_fkey"
+            columns: ["import_run_id"]
+            isOneToOne: false
+            referencedRelation: "import_runs"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "hours_entries_person_id_fkey"
@@ -971,6 +1429,275 @@ export type Database = {
           },
         ]
       }
+      import_runs: {
+        Row: {
+          applied_at: string | null
+          created_at: string
+          created_by: string | null
+          decisions: NonNullable<Json>
+          id: string
+          kind: string
+          locked_at: string | null
+          number: number
+          plan: Json | null
+          report: Json | null
+          school_id: string
+          source_sha256: string | null
+          status: string
+          undo_reason: string | null
+          undone_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          decisions?: NonNullable<Json>
+          id?: string
+          kind: string
+          locked_at?: string | null
+          number?: never
+          plan?: Json | null
+          report?: Json | null
+          school_id: string
+          source_sha256?: string | null
+          status?: string
+          undo_reason?: string | null
+          undone_at?: string | null
+        }
+        Update: {
+          applied_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          decisions?: NonNullable<Json>
+          id?: string
+          kind?: string
+          locked_at?: string | null
+          number?: never
+          plan?: Json | null
+          report?: Json | null
+          school_id?: string
+          source_sha256?: string | null
+          status?: string
+          undo_reason?: string | null
+          undone_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "import_runs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "import_runs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kiosk_devices: {
+        Row: {
+          id: string
+          last_ip: unknown
+          last_seen_at: string | null
+          name: string
+          paired_at: string
+          paired_by: string | null
+          pin_fails: number
+          pin_locked_until: string | null
+          revoked_at: string | null
+          room_id: string
+          school_id: string
+          secret: string
+          token_hash: string
+          unlock_hash: string | null
+          unlocked_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          last_ip?: unknown
+          last_seen_at?: string | null
+          name: string
+          paired_at?: string
+          paired_by?: string | null
+          pin_fails?: number
+          pin_locked_until?: string | null
+          revoked_at?: string | null
+          room_id: string
+          school_id: string
+          secret?: string
+          token_hash: string
+          unlock_hash?: string | null
+          unlocked_until?: string | null
+        }
+        Update: {
+          id?: string
+          last_ip?: unknown
+          last_seen_at?: string | null
+          name?: string
+          paired_at?: string
+          paired_by?: string | null
+          pin_fails?: number
+          pin_locked_until?: string | null
+          revoked_at?: string | null
+          room_id?: string
+          school_id?: string
+          secret?: string
+          token_hash?: string
+          unlock_hash?: string | null
+          unlocked_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kiosk_devices_paired_by_fkey"
+            columns: ["paired_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kiosk_devices_paired_by_fkey"
+            columns: ["paired_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "kiosk_devices_paired_by_fkey"
+            columns: ["paired_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "kiosk_devices_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kiosk_devices_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kiosk_pairings: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          name: string
+          room_id: string
+          school_id: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          name: string
+          room_id: string
+          school_id: string
+          used_at?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          name?: string
+          room_id?: string
+          school_id?: string
+          used_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kiosk_pairings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kiosk_pairings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "kiosk_pairings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "kiosk_pairings_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kiosk_pairings_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kiosk_secrets: {
+        Row: {
+          pin_hash: string | null
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          pin_hash?: string | null
+          school_id: string
+        }
+        Update: {
+          pin_hash?: string | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kiosk_secrets_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       officer_actions: {
         Row: {
           action: string
@@ -1131,6 +1858,7 @@ export type Database = {
         Row: {
           attempts: number
           body: string
+          claimed_at: string | null
           created_at: string
           created_by: string | null
           error: string | null
@@ -1150,6 +1878,7 @@ export type Database = {
         Insert: {
           attempts?: number
           body: string
+          claimed_at?: string | null
           created_at?: string
           created_by?: string | null
           error?: string | null
@@ -1168,6 +1897,7 @@ export type Database = {
         Update: {
           attempts?: number
           body?: string
+          claimed_at?: string | null
           created_at?: string
           created_by?: string | null
           error?: string | null
@@ -1277,6 +2007,44 @@ export type Database = {
           },
         ]
       }
+      pass_seeds: {
+        Row: {
+          person_id: string
+          seed: string
+        }
+        ComputedFields: never
+        Insert: {
+          person_id: string
+          seed?: string
+        }
+        Update: {
+          person_id?: string
+          seed?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pass_seeds_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pass_seeds_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "pass_seeds_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
       people: {
         Row: {
           auth_user_id: string | null
@@ -1285,6 +2053,8 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           is_admin: boolean
           is_officer: boolean
           officer_by: string | null
@@ -1301,6 +2071,8 @@ export type Database = {
           full_name: string
           grade?: number | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           is_admin?: boolean
           is_officer?: boolean
           officer_by?: string | null
@@ -1316,6 +2088,8 @@ export type Database = {
           full_name?: string
           grade?: number | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           is_admin?: boolean
           is_officer?: boolean
           officer_by?: string | null
@@ -1325,6 +2099,13 @@ export type Database = {
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "people_import_run_id_fkey"
+            columns: ["import_run_id"]
+            isOneToOne: false
+            referencedRelation: "import_runs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "people_officer_by_fkey"
             columns: ["officer_by"]
@@ -1512,6 +2293,232 @@ export type Database = {
           },
         ]
       }
+      room_posters: {
+        Row: {
+          code: string
+          created_at: string
+          room_id: string
+          term_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          room_id: string
+          term_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          room_id?: string
+          term_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_posters_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "room_posters_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["term_id"]
+          },
+          {
+            foreignKeyName: "room_posters_term_id_fkey"
+            columns: ["term_id"]
+            isOneToOne: false
+            referencedRelation: "terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          aliases: string[]
+          archived_at: string | null
+          created_at: string
+          id: string
+          name: string
+          network_hint: boolean
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          aliases?: string[]
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          network_hint?: boolean
+          school_id: string
+        }
+        Update: {
+          aliases?: string[]
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          network_hint?: boolean
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rooms_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      scan_attempts: {
+        Row: {
+          at: string
+          device_cookie: string | null
+          error: string | null
+          id: number
+          ip: unknown
+          kind: string
+          ok: boolean
+          person_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          device_cookie?: string | null
+          error?: string | null
+          id?: never
+          ip?: unknown
+          kind: string
+          ok: boolean
+          person_id?: string | null
+        }
+        Update: {
+          at?: string
+          device_cookie?: string | null
+          error?: string | null
+          id?: never
+          ip?: unknown
+          kind?: string
+          ok?: boolean
+          person_id?: string | null
+        }
+        Relationships: []
+      }
+      scan_tickets: {
+        Row: {
+          device_cookie: string | null
+          device_id: string | null
+          expires_at: string
+          id: string
+          ip: unknown
+          method: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          result: Json | null
+          room_id: string | null
+          scanned_at: string
+          school_id: string
+          shift_id: string | null
+          ua: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          device_cookie?: string | null
+          device_id?: string | null
+          expires_at?: string
+          id?: string
+          ip?: unknown
+          method: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          result?: Json | null
+          room_id?: string | null
+          scanned_at?: string
+          school_id: string
+          shift_id?: string | null
+          ua?: string | null
+        }
+        Update: {
+          device_cookie?: string | null
+          device_id?: string | null
+          expires_at?: string
+          id?: string
+          ip?: unknown
+          method?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          result?: Json | null
+          room_id?: string | null
+          scanned_at?: string
+          school_id?: string
+          shift_id?: string | null
+          ua?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scan_tickets_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "kiosk_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_redeemed_by_fkey"
+            columns: ["redeemed_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_redeemed_by_fkey"
+            columns: ["redeemed_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_redeemed_by_fkey"
+            columns: ["redeemed_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "my_shift_outcomes"
+            referencedColumns: ["shift_id"]
+          },
+          {
+            foreignKeyName: "scan_tickets_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       schools: {
         Row: {
           bell_schedule: NonNullable<Json>
@@ -1524,6 +2531,7 @@ export type Database = {
           minimum_day_end: string | null
           minimum_days: string[]
           name: string
+          network_cidrs: unknown[]
           no_school_dates: string[]
           promotion_cutoff_minutes: number
           reminder_hour: number
@@ -1545,6 +2553,7 @@ export type Database = {
           minimum_day_end?: string | null
           minimum_days?: string[]
           name: string
+          network_cidrs?: unknown[]
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
@@ -1565,6 +2574,7 @@ export type Database = {
           minimum_day_end?: string | null
           minimum_days?: string[]
           name?: string
+          network_cidrs?: unknown[]
           no_school_dates?: string[]
           promotion_cutoff_minutes?: number
           reminder_hour?: number
@@ -1576,37 +2586,6 @@ export type Database = {
         }
         Relationships: []
       }
-      settings_changes: {
-        Row: {
-          changed_at: string
-          changed_by: string | null
-          id: string
-          key: string
-          new: Json | null
-          old: Json | null
-          school_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          changed_at?: string
-          changed_by?: string | null
-          id?: string
-          key: string
-          new?: Json | null
-          old?: Json | null
-          school_id: string
-        }
-        Update: {
-          changed_at?: string
-          changed_by?: string | null
-          id?: string
-          key?: string
-          new?: Json | null
-          old?: Json | null
-          school_id?: string
-        }
-        Relationships: []
-      }
       sessions: {
         Row: {
           attention_cleared_at: string | null
@@ -1615,14 +2594,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1632,14 +2614,17 @@ export type Database = {
           auto_closed?: boolean
           checked_in_at: string
           checked_out_at?: string | null
+          claimed_out_at?: string | null
           created_at?: string
           device_id?: string | null
           id?: string
           method: string
           needs_attention?: never
           person_id: string
+          scan_ticket_id?: string | null
           shift_id: string
           signup_id: string
+          updated_at?: string
         }
         Update: {
           attention_cleared_at?: string | null
@@ -1648,14 +2633,17 @@ export type Database = {
           auto_closed?: boolean
           checked_in_at?: string
           checked_out_at?: string | null
+          claimed_out_at?: string | null
           created_at?: string
           device_id?: string | null
           id?: string
           method?: string
           needs_attention?: never
           person_id?: string
+          scan_ticket_id?: string | null
           shift_id?: string
           signup_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1701,6 +2689,13 @@ export type Database = {
             referencedColumns: ["person_id"]
           },
           {
+            foreignKeyName: "sessions_scan_ticket_id_fkey"
+            columns: ["scan_ticket_id"]
+            isOneToOne: false
+            referencedRelation: "scan_tickets"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sessions_shift_id_fkey"
             columns: ["shift_id"]
             isOneToOne: false
@@ -1740,6 +2735,66 @@ export type Database = {
             columns: ["signup_id"]
             isOneToOne: true
             referencedRelation: "signups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      settings_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          key: string
+          new: Json | null
+          old: Json | null
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key: string
+          new?: Json | null
+          old?: Json | null
+          school_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key?: string
+          new?: Json | null
+          old?: Json | null
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "settings_changes_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settings_changes_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "settings_changes_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "settings_changes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
             referencedColumns: ["id"]
           },
         ]
@@ -1816,6 +2871,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "shift_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "shift_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
             foreignKeyName: "shift_templates_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
@@ -1841,11 +2910,14 @@ export type Database = {
           fixed_hours: number | null
           grades: number[] | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           pay: string
           position: number
           publish_at: string | null
           qr_enabled: boolean
           role_name: string | null
+          room_id: string | null
           school_id: string
           series_id: string | null
           starts_at: string
@@ -1868,11 +2940,14 @@ export type Database = {
           fixed_hours?: number | null
           grades?: number[] | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           pay?: string
           position?: number
           publish_at?: string | null
           qr_enabled?: boolean
           role_name?: string | null
+          room_id?: string | null
           school_id: string
           series_id?: string | null
           starts_at: string
@@ -1894,11 +2969,14 @@ export type Database = {
           fixed_hours?: number | null
           grades?: number[] | null
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           pay?: string
           position?: number
           publish_at?: string | null
           qr_enabled?: boolean
           role_name?: string | null
+          room_id?: string | null
           school_id?: string
           series_id?: string | null
           starts_at?: string
@@ -1906,19 +2984,82 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "shifts_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "shifts_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
             foreignKeyName: "shifts_event_id_school_id_fkey"
             columns: ["event_id", "school_id"]
             isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id", "school_id"]
           },
+          {
+            foreignKeyName: "shifts_import_run_id_fkey"
+            columns: ["import_run_id"]
+            isOneToOne: false
+            referencedRelation: "import_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shifts_room_fk"
+            columns: ["room_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id", "school_id"]
+          },
         ]
+      }
+      sign_in_attempts: {
+        Row: {
+          at: string
+          email: string
+          id: number
+          ip_hash: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          email: string
+          id?: never
+          ip_hash: string
+          kind: string
+        }
+        Update: {
+          at?: string
+          email?: string
+          id?: never
+          ip_hash?: string
+          kind?: string
+        }
+        Relationships: []
       }
       signups: {
         Row: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -1940,8 +3081,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           clash_flagged_at?: string | null
+          club?: string | null
           created_at?: string
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           note?: string | null
           overlap_override_by?: string | null
           overlap_override_reason?: string | null
@@ -1962,8 +3106,11 @@ export type Database = {
         }
         Update: {
           clash_flagged_at?: string | null
+          club?: string | null
           created_at?: string
           id?: string
+          import_key?: string | null
+          import_run_id?: string | null
           note?: string | null
           overlap_override_by?: string | null
           overlap_override_reason?: string | null
@@ -1983,6 +3130,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "signups_import_run_id_fkey"
+            columns: ["import_run_id"]
+            isOneToOne: false
+            referencedRelation: "import_runs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "signups_overlap_override_by_fkey"
             columns: ["overlap_override_by"]
@@ -2080,6 +3234,56 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "shifts"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      sms_codes: {
+        Row: {
+          code_hash: string
+          expires_at: string
+          person_id: string
+          phone: string
+          sent_at: string
+          tries: number
+        }
+        ComputedFields: never
+        Insert: {
+          code_hash: string
+          expires_at: string
+          person_id: string
+          phone: string
+          sent_at?: string
+          tries?: number
+        }
+        Update: {
+          code_hash?: string
+          expires_at?: string
+          person_id?: string
+          phone?: string
+          sent_at?: string
+          tries?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "sms_codes_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
           },
         ]
       }
@@ -2188,6 +3392,7 @@ export type Database = {
           title: string | null
           uses: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "events_school_id_fkey"
@@ -2284,8 +3489,11 @@ export type Database = {
         }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -2311,20 +3519,13 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      _batch_close: {
-        Args: { p_applied: number; p_id: string; p_skipped: Json }
-        Returns: Json
-      }
+      _batch_close: { Args: { p_applied: number; p_id: string; p_skipped: Json }; Returns: Json }
       _batch_ids: { Args: { p_ids: string[] }; Returns: string[] }
       _batch_open: {
-        Args: {
-          p_actor: string
-          p_id: string
-          p_kind: string
-          p_school: string
-        }
+        Args: { p_actor: string; p_id: string; p_kind: string; p_school: string }
         Returns: Json
       }
+      _canvas_batch_view: { Args: { p_batch: string }; Returns: Json }
       _canvas_enqueue_term: {
         Args: { p_assignment: string; p_zeros?: boolean }
         Returns: undefined
@@ -2333,22 +3534,67 @@ export type Database = {
         Args: { p_assignment: string; p_person: string; p_zeros?: boolean }
         Returns: undefined
       }
-      _clear_attention: {
-        Args: { p_actor: string; p_signup_id: string }
-        Returns: undefined
-      }
-      _code_for: {
-        Args: { p_secret: string; p_window: number }
-        Returns: string
-      }
-      _code_method: {
-        Args: { p_code: string; p_shift_id: string }
-        Returns: string
-      }
-      _credit_signup: {
-        Args: { p_actor: string; p_signup_id: string }
+      _clear_attention: { Args: { p_actor: string; p_signup_id: string }; Returns: undefined }
+      _code_for: { Args: { p_secret: string; p_window: number }; Returns: string }
+      _code_method: { Args: { p_code: string; p_shift_id: string }; Returns: string }
+      _credit_signup: { Args: { p_actor: string; p_signup_id: string }; Returns: number }
+      _curve_personal_target: {
+        Args: {
+          p_end: string
+          p_enrolled: string
+          p_in_median: boolean
+          p_start: string
+          p_target: number
+        }
         Returns: number
       }
+      _curve_roster: {
+        Args: { p_assignment: string; p_person?: string }
+        Returns: {
+          canvas_user_id: number
+          enrolled_on: string
+          grant_hours: number
+          hours: number
+          in_median: boolean
+          left_course: boolean
+          linked: boolean
+          pending_hours: number
+          person_id: string
+          shift_hours: number
+        }[]
+      }
+      _curve_score: {
+        Args: { p_assignment: string; p_person: string }
+        Returns: Record<string, unknown>
+      }
+      _curve_state: { Args: { p_assignment: string }; Returns: Record<string, unknown> }
+      _device_by_token: {
+        Args: { p_token: string }
+        Returns: {
+          id: string
+          last_ip: unknown
+          last_seen_at: string | null
+          name: string
+          paired_at: string
+          paired_by: string | null
+          pin_fails: number
+          pin_locked_until: string | null
+          revoked_at: string | null
+          room_id: string
+          school_id: string
+          secret: string
+          token_hash: string
+          unlock_hash: string | null
+          unlocked_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kiosk_devices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _display_name: { Args: { p_name: string }; Returns: string }
       _door_actor: {
         Args: { p_shift_id: string }
         Returns: {
@@ -2358,6 +3604,34 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
+          is_admin: boolean
+          is_officer: boolean
+          officer_by: string | null
+          officer_since: string | null
+          role: string
+          school_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "people"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _door_actor_late: {
+        Args: { p_shift_id: string }
+        Returns: {
+          auth_user_id: string | null
+          created_at: string
+          email: string
+          full_name: string
+          grade: number | null
+          id: string
+          import_key: string | null
+          import_run_id: string | null
           is_admin: boolean
           is_officer: boolean
           officer_by: string | null
@@ -2387,12 +3661,10 @@ export type Database = {
         }
         Returns: undefined
       }
-      _enqueue_shift_changed: {
-        Args: { p_shift_id: string }
-        Returns: undefined
-      }
+      _enqueue_shift_changed: { Args: { p_shift_id: string }; Returns: undefined }
       _enqueue_sms: {
         Args: {
+          p_at?: string
           p_body: string
           p_by?: string
           p_expires: string
@@ -2402,6 +3674,36 @@ export type Database = {
           p_signup: string
         }
         Returns: boolean
+      }
+      _err: { Args: { p_code: string; p_extra?: Json }; Returns: Json }
+      _freeze_curve: {
+        Args: { p_assignment: string; p_reason: string }
+        Returns: {
+          canvas_assignment_id: number | null
+          canvas_course_id: number
+          canvas_group_id: number | null
+          created_at: string
+          created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
+          hours_goal: number
+          id: string
+          name: string
+          points_possible: number
+          school_id: string
+          status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
+          term_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       _grant_covers: {
         Args: {
@@ -2426,13 +3728,87 @@ export type Database = {
         Returns: boolean
       }
       _has_clash: { Args: { p_signup_id: string }; Returns: boolean }
+      _import_allowed: { Args: { p_school: string }; Returns: boolean }
+      _import_blockers: { Args: { p_run: string }; Returns: Json }
+      _import_lock_due: { Args: Record<PropertyKey, never>; Returns: number }
+      _in_send_window: { Args: { p_school: string }; Returns: boolean }
+      _ip_on_network: { Args: { p_ip: unknown; p_school: string }; Returns: boolean }
+      _kiosk_unlocked: {
+        Args: { p_nonce: string; p_token: string }
+        Returns: {
+          id: string
+          last_ip: unknown
+          last_seen_at: string | null
+          name: string
+          paired_at: string
+          paired_by: string | null
+          pin_fails: number
+          pin_locked_until: string | null
+          revoked_at: string | null
+          room_id: string
+          school_id: string
+          secret: string
+          token_hash: string
+          unlock_hash: string | null
+          unlocked_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kiosk_devices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _live_shifts: {
+        Args: { p_at: string; p_room: string; p_school: string; p_shift: string }
+        Returns: {
+          account_code: string | null
+          audience: string
+          cancel_reason: string | null
+          cancelled_at: string | null
+          capacity: number
+          close_minutes_before: number
+          closed_at: string | null
+          closed_by: string | null
+          confirmed_count: number
+          created_at: string
+          ends_at: string
+          event_id: string
+          fixed_hours: number | null
+          grades: number[] | null
+          id: string
+          import_key: string | null
+          import_run_id: string | null
+          pay: string
+          position: number
+          publish_at: string | null
+          qr_enabled: boolean
+          role_name: string | null
+          room_id: string | null
+          school_id: string
+          series_id: string | null
+          starts_at: string
+          waitlist_count: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "shifts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      _next_send_at: { Args: { p_at: string; p_tz: string }; Returns: string }
+      _random_token: { Args: { p_bytes: number }; Returns: string }
       _refresh_clash: { Args: { p_signup_id: string }; Returns: undefined }
       _remove_signup: {
         Args: { p_actor: string; p_reason: string; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -2462,8 +3838,11 @@ export type Database = {
         Args: { p_actor: string; p_present: boolean; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -2489,6 +3868,68 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _role: {
+        Args: {
+          p_aud?: string
+          p_from: number
+          p_name: string
+          p_pay?: string
+          p_qty: number
+          p_to: number
+        }
+        Returns: Json
+      }
+      _room_name: { Args: { p_shift_id: string }; Returns: string }
+      _room_of_shift: { Args: { p_shift_id: string }; Returns: string }
+      _room_poster: { Args: { p_room_id: string }; Returns: string }
+      _scan_core: {
+        Args: {
+          p_at: string
+          p_device_id: string
+          p_force: boolean
+          p_method: string
+          p_person: Omit<
+            Database["public"]["Tables"]["people"]["Row"],
+            Database["public"]["Tables"]["people"]["ComputedFields"]
+          >
+          p_reasons: string[]
+          p_room: string
+          p_shift: string
+          p_ticket: string
+        }
+        Returns: Json
+      }
+      _scan_result: {
+        Args: {
+          p_from_shift?: string
+          p_person: Omit<
+            Database["public"]["Tables"]["people"]["Row"],
+            Database["public"]["Tables"]["people"]["ComputedFields"]
+          >
+          p_session: Omit<
+            Database["public"]["Tables"]["sessions"]["Row"],
+            Database["public"]["Tables"]["sessions"]["ComputedFields"]
+          >
+          p_status: string
+        }
+        Returns: Json
+      }
+      _seed_templates: { Args: { p_school: string }; Returns: undefined }
+      _send_after: { Args: { p_school: string }; Returns: string }
+      _setting_spec: {
+        Args: { p_key: string }
+        Returns: {
+          col: string
+          dflt: Json
+          hi: number
+          key: string
+          kind: string
+          lo: number
+          opts: string[]
+          storage: string
+        }[]
+      }
+      _shift_json: { Args: { p_shift_id: string }; Returns: Json }
       _sms_body: {
         Args: {
           p_end: string
@@ -2503,6 +3944,10 @@ export type Database = {
       _sms_clean: { Args: { p_max: number; p_text: string }; Returns: string }
       _sync_officer: { Args: { p_person: string }; Returns: undefined }
       _term_end: { Args: { p_school: string }; Returns: string }
+      _term_hours: { Args: { p_person: string }; Returns: number }
+      _token_hash: { Args: { p_token: string }; Returns: string }
+      _weekdays: { Args: { p_from: string; p_to: string }; Returns: number }
+      accept_leave_time: { Args: { p_session_id: string }; Returns: number }
       adjust_hours: {
         Args: { p_hours: number; p_person_id: string; p_reason: string }
         Returns: {
@@ -2512,6 +3957,8 @@ export type Database = {
           effective_at: string
           hours: number
           id: string
+          import_key: string | null
+          import_run_id: string | null
           kind: string
           pay: string
           person_id: string
@@ -2527,6 +3974,34 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "hours_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      answer_leave_time: {
+        Args: { p_at: string; p_session_id: string }
+        Returns: {
+          attention_cleared_at: string | null
+          attention_cleared_by: string | null
+          attention_reasons: string[]
+          auto_closed: boolean
+          checked_in_at: string
+          checked_out_at: string | null
+          claimed_out_at: string | null
+          created_at: string
+          device_id: string | null
+          id: string
+          method: string
+          needs_attention: boolean | null
+          person_id: string
+          scan_ticket_id: string | null
+          shift_id: string
+          signup_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "sessions"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2567,6 +4042,8 @@ export type Database = {
         }
         Returns: Json
       }
+      can: { Args: { p_cap: string; p_event?: string }; Returns: boolean }
+      can_person: { Args: { p_cap: string; p_person: string }; Returns: boolean }
       cancel_shift: {
         Args: {
           p_batch_id: string
@@ -2576,17 +4053,15 @@ export type Database = {
         }
         Returns: Json
       }
-      can: { Args: { p_cap: string; p_event?: string }; Returns: boolean }
-      can_person: {
-        Args: { p_cap: string; p_person: string }
-        Returns: boolean
-      }
       cancel_signup: {
         Args: { p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -2626,14 +4101,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
@@ -2651,14 +4129,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
@@ -2670,9 +4151,11 @@ export type Database = {
       claim_canvas_pushes: {
         Args: { p_limit?: number }
         Returns: {
+          batch_id: string
           canvas_assignment_id: number
           canvas_course_id: number
           canvas_user_id: number
+          excused: boolean
           push_id: string
           score: number
         }[]
@@ -2694,6 +4177,8 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           is_admin: boolean
           is_officer: boolean
           officer_by: string | null
@@ -2709,11 +4194,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      close_stale_sessions: {
-        Args: Record<PropertyKey, never>
-        Returns: number
+      clear_canvas_override: {
+        Args: { p_assignment: string; p_person: string }
+        Returns: undefined
       }
+      close_stale_sessions: { Args: Record<PropertyKey, never>; Returns: number }
+      confirm_canvas_batch: {
+        Args: { p_batch: string; p_current: Json; p_persons?: string[]; p_teacher: string }
+        Returns: {
+          assignment_id: string
+          before: NonNullable<Json>
+          canvas_progress_id: string | null
+          confirmed_at: string | null
+          counts: NonNullable<Json>
+          created_at: string
+          created_by: string
+          finished_at: string | null
+          id: string
+          items: NonNullable<Json>
+          school_id: string
+          send_after: string | null
+          status: string
+          target_hours: number
+          target_state: NonNullable<Json>
+          undo_of: string | null
+          undone_at: string | null
+          unlinked: NonNullable<Json>
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_push_batches"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      confirm_phone_code: { Args: { p_code: string }; Returns: undefined }
       confirm_sms_phone: { Args: { p_person_id: string }; Returns: undefined }
+      create_kiosk_pairing: { Args: { p_name: string; p_room_id: string }; Returns: Json }
       create_night: {
         Args: {
           p_batch_id: string
@@ -2730,6 +4247,14 @@ export type Database = {
       current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_school_id: { Args: Record<PropertyKey, never>; Returns: string }
       current_term_id: { Args: Record<PropertyKey, never>; Returns: string }
+      curve_points: {
+        Args: { p_hours: number; p_points?: number; p_target: number }
+        Returns: number
+      }
+      curve_score: { Args: { p_assignment: string; p_person: string }; Returns: number }
+      curve_state: { Args: { p_assignment: string }; Returns: Json }
+      curve_target: { Args: { p_assignment: string }; Returns: number }
+      decide_checkout_proposal: { Args: { p_apply: boolean; p_id: string }; Returns: undefined }
       dispute_signup: {
         Args: { p_note?: string; p_signup_id: string }
         Returns: {
@@ -2761,14 +4286,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
@@ -2786,14 +4314,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
@@ -2806,8 +4337,11 @@ export type Database = {
         Args: { p_from_signup_id: string; p_to_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -2847,6 +4381,15 @@ export type Database = {
           slot: string
         }[]
       }
+      door_scan: {
+        Args: {
+          p_item_id?: string
+          p_pass_token: string
+          p_scanned_at?: string
+          p_shift_id: string
+        }
+        Returns: Json
+      }
       door_search: {
         Args: { p_query: string; p_shift_id: string }
         Returns: {
@@ -2858,33 +4401,83 @@ export type Database = {
           slot: string
         }[]
       }
+      door_sync: { Args: { p_items: Json }; Returns: Json }
       duplicate_event: {
-        Args: {
-          p_batch_id: string
-          p_date: string
-          p_event_id: string
-          p_start?: string
-        }
+        Args: { p_batch_id: string; p_date: string; p_event_id: string; p_start?: string }
         Returns: Json
       }
+      enqueue_checkout_asks: { Args: { p_now?: string }; Returns: number }
       enqueue_reminders: { Args: { p_now?: string }; Returns: number }
-      finish_canvas_push: {
-        Args: {
-          p_error?: string
-          p_id: string
-          p_ok: boolean
-          p_pushed_score?: number
+      finish_canvas_batch: {
+        Args: { p_batch: string; p_results: Json }
+        Returns: {
+          assignment_id: string
+          before: NonNullable<Json>
+          canvas_progress_id: string | null
+          confirmed_at: string | null
+          counts: NonNullable<Json>
+          created_at: string
+          created_by: string
+          finished_at: string | null
+          id: string
+          items: NonNullable<Json>
+          school_id: string
+          send_after: string | null
+          status: string
+          target_hours: number
+          target_state: NonNullable<Json>
+          undo_of: string | null
+          undone_at: string | null
+          unlinked: NonNullable<Json>
         }
-        Returns: undefined
+        SetofOptions: {
+          from: "*"
+          to: "canvas_push_batches"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       finish_message: {
-        Args: {
-          p_error?: string
-          p_id: string
-          p_ok: boolean
-          p_provider_id?: string
-        }
+        Args: { p_error?: string; p_id: string; p_ok: boolean; p_provider_id?: string }
         Returns: undefined
+      }
+      freeze_curve: {
+        Args: { p_assignment: string; p_reason?: string }
+        Returns: {
+          canvas_assignment_id: number | null
+          canvas_course_id: number
+          canvas_group_id: number | null
+          created_at: string
+          created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
+          hours_goal: number
+          id: string
+          name: string
+          points_possible: number
+          school_id: string
+          status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
+          term_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      front_page_shifts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          open_spots: number
+          starts_at: string
+          title: string
+        }[]
       }
       generate_shifts: {
         Args: {
@@ -2932,10 +4525,49 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      hold_message: { Args: { p_error?: string; p_id: string }; Returns: undefined }
+      hours_account_codes: {
+        Args: { p_person_id?: string }
+        Returns: {
+          account_code: string
+          entry_id: string
+        }[]
+      }
+      import_apply: { Args: { p_run: string }; Returns: Json }
+      import_stage: {
+        Args: { p_decisions: Json; p_plan?: Json; p_run: string }
+        Returns: {
+          applied_at: string | null
+          created_at: string
+          created_by: string | null
+          decisions: NonNullable<Json>
+          id: string
+          kind: string
+          locked_at: string | null
+          number: number
+          plan: Json | null
+          report: Json | null
+          school_id: string
+          source_sha256: string | null
+          status: string
+          undo_reason: string | null
+          undone_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_console: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_officer: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean }
+      kiosk_check_in_name: {
+        Args: { p_nonce: string; p_person_id: string; p_token: string }
+        Returns: Json
+      }
       kiosk_code: {
         Args: { p_shift_id: string }
         Returns: {
@@ -2945,6 +4577,18 @@ export type Database = {
           server_now: string
         }[]
       }
+      kiosk_pin_is_set: { Args: Record<PropertyKey, never>; Returns: boolean }
+      kiosk_poll: { Args: { p_ip?: unknown; p_since?: string; p_token: string }; Returns: Json }
+      kiosk_set_room: {
+        Args: { p_nonce: string; p_room_id: string; p_token: string }
+        Returns: Json
+      }
+      kiosk_type_name: {
+        Args: { p_nonce: string; p_query: string; p_token: string }
+        Returns: Json
+      }
+      kiosk_unlock: { Args: { p_pin: string; p_token: string }; Returns: Json }
+      kiosk_unpair: { Args: { p_nonce: string; p_token: string }; Returns: Json }
       leaderboard: {
         Args: { p_grade?: number }
         Returns: {
@@ -2958,25 +4602,59 @@ export type Database = {
       link_canvas_user: {
         Args: {
           p_canvas_user_id: number
+          p_enrolled_at?: string
           p_method: string
           p_person_id: string
         }
         Returns: undefined
       }
+      lock_import: {
+        Args: { p_run: string }
+        Returns: {
+          applied_at: string | null
+          created_at: string
+          created_by: string | null
+          decisions: NonNullable<Json>
+          id: string
+          kind: string
+          locked_at: string | null
+          number: number
+          plan: Json | null
+          report: Json | null
+          school_id: string
+          source_sha256: string | null
+          status: string
+          undo_reason: string | null
+          undone_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "import_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       log_expired_access: { Args: Record<PropertyKey, never>; Returns: number }
       mark_canvas_assignment_created: {
-        Args: { p_canvas_assignment_id: number; p_id: string }
+        Args: { p_canvas_assignment_id: number; p_group_id?: number; p_id: string }
         Returns: {
           canvas_assignment_id: number | null
           canvas_course_id: number
+          canvas_group_id: number | null
           created_at: string
           created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
           hours_goal: number
           id: string
           name: string
           points_possible: number
           school_id: string
           status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
           term_id: string
         }
         SetofOptions: {
@@ -2986,24 +4664,38 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      message_shift: {
-        Args: { p_body: string; p_shift_id: string }
-        Returns: number
-      }
+      message_shift: { Args: { p_body: string; p_shift_id: string }; Returns: number }
       my_events: { Args: { p_cap: string }; Returns: string[] }
+      my_pass_seed: { Args: Record<PropertyKey, never>; Returns: string }
+      my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      note_canvas_progress: { Args: { p_batch: string; p_progress: string }; Returns: undefined }
+      pair_kiosk: { Args: { p_code: string; p_ip?: unknown }; Returns: Json }
       plan_canvas_assignment: {
-        Args: { p_course_id: number; p_name: string; p_term_id: string }
+        Args: {
+          p_course_id: number
+          p_due_at?: string
+          p_group_id?: number
+          p_name: string
+          p_term_id: string
+        }
         Returns: {
           canvas_assignment_id: number | null
           canvas_course_id: number
+          canvas_group_id: number | null
           created_at: string
           created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
           hours_goal: number
           id: string
           name: string
           points_possible: number
           school_id: string
           status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
           term_id: string
         }
         SetofOptions: {
@@ -3014,12 +4706,19 @@ export type Database = {
         }
       }
       poster_code: { Args: { p_shift_id: string }; Returns: string }
+      preview_canvas_batch: {
+        Args: { p_assignment: string; p_batch: string; p_canvas: Json; p_teacher: string }
+        Returns: Json
+      }
       promote_signup: {
         Args: { p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3045,13 +4744,22 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      propose_checkout: {
+        Args: { p_from: string; p_leave_at: string; p_message_id: string; p_reply: string }
+        Returns: string
+      }
+      purge_demo: { Args: { p_dry_run?: boolean }; Returns: Json }
       refresh_shift: { Args: { p_shift_id: string }; Returns: undefined }
+      release_held_messages: { Args: Record<PropertyKey, never>; Returns: number }
       remove_signup: {
         Args: { p_reason: string; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3103,8 +4811,11 @@ export type Database = {
         Args: { p_reason: string; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3156,6 +4867,32 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      restore_kiosk: {
+        Args: { p_device_id: string }
+        Returns: {
+          id: string
+          last_ip: unknown
+          last_seen_at: string | null
+          name: string
+          paired_at: string
+          paired_by: string | null
+          pin_fails: number
+          pin_locked_until: string | null
+          revoked_at: string | null
+          room_id: string
+          school_id: string
+          secret: string
+          token_hash: string
+          unlock_hash: string | null
+          unlocked_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kiosk_devices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       review_hours_request: {
         Args: { p_approve: boolean; p_note?: string; p_request_id: string }
         Returns: {
@@ -3183,8 +4920,11 @@ export type Database = {
         Args: { p_present: boolean; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3210,24 +4950,51 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      save_template: {
-        Args: { p_event_id: string; p_name: string }
-        Returns: string
-      }
-      shift_account_codes: {
-        Args: Record<PropertyKey, never>
+      revoke_access: { Args: { p_grant_ids: string[] }; Returns: number }
+      revoke_kiosk: {
+        Args: { p_device_id: string }
         Returns: {
-          account_code: string
-          shift_id: string
-        }[]
+          id: string
+          last_ip: unknown
+          last_seen_at: string | null
+          name: string
+          paired_at: string
+          paired_by: string | null
+          pin_fails: number
+          pin_locked_until: string | null
+          revoked_at: string | null
+          room_id: string
+          school_id: string
+          secret: string
+          token_hash: string
+          unlock_hash: string | null
+          unlocked_until: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "kiosk_devices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
-      hours_account_codes: {
-        Args: { p_person_id?: string }
-        Returns: {
-          account_code: string
-          entry_id: string
-        }[]
+      room_poster: { Args: { p_room_id: string }; Returns: string }
+      save_template: { Args: { p_event_id: string; p_name: string }; Returns: string }
+      scan: {
+        Args: {
+          p_auth_uid: string
+          p_device_cookie?: string
+          p_force_out?: boolean
+          p_ticket_id: string
+        }
+        Returns: Json
       }
+      scan_ticket: {
+        Args: { p_code: string; p_device_cookie?: string; p_ip?: unknown; p_ua?: string }
+        Returns: Json
+      }
+      school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
+      send_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      send_texts: { Args: Record<PropertyKey, never>; Returns: number }
       series_preview: {
         Args: { p_from: string; p_until?: string; p_weekdays: number[] }
         Returns: {
@@ -3235,8 +5002,6 @@ export type Database = {
           status: string
         }[]
       }
-      revoke_access: { Args: { p_grant_ids: string[] }; Returns: number }
-      send_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       set_admin: {
         Args: { p_confirm_name: string; p_on: boolean; p_person: string }
         Returns: {
@@ -3246,6 +5011,8 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           is_admin: boolean
           is_officer: boolean
           officer_by: string | null
@@ -3261,6 +5028,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_canvas_left: { Args: { p_left: boolean; p_person_id: string }; Returns: undefined }
+      set_canvas_override: {
+        Args: {
+          p_assignment: string
+          p_kind: string
+          p_person: string
+          p_reason: string
+          p_score: number
+        }
+        Returns: {
+          assignment_id: string
+          kind: string
+          person_id: string
+          reason: string
+          school_id: string
+          score: number | null
+          set_at: string
+          set_by: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_overrides"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_kiosk_pin: { Args: { p_pin: string }; Returns: boolean }
       set_officer: {
         Args: { p_on: boolean; p_person_id: string }
         Returns: {
@@ -3270,6 +5064,8 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          import_key: string | null
+          import_run_id: string | null
           is_admin: boolean
           is_officer: boolean
           officer_by: string | null
@@ -3289,8 +5085,11 @@ export type Database = {
         Args: { p_note: string; p_signup_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3335,12 +5134,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      shift_account_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_code: string
+          shift_id: string
+        }[]
+      }
+      sign_in_check: { Args: { p_email: string; p_ip_hash: string }; Returns: Json }
       sign_up: {
         Args: { p_request_id?: string; p_shift_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3366,10 +5176,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      sms_inbound: {
-        Args: { p_body: string; p_phone: string }
-        Returns: string
-      }
+      sms_inbound: { Args: { p_body: string; p_phone: string }; Returns: string }
       sms_opt_out: { Args: Record<PropertyKey, never>; Returns: undefined }
       sms_status: {
         Args: Record<PropertyKey, never>
@@ -3378,17 +5185,17 @@ export type Database = {
           person_id: string
         }[]
       }
+      start_phone_verify: { Args: Record<PropertyKey, never>; Returns: undefined }
+      sweep_kiosk: { Args: Record<PropertyKey, never>; Returns: undefined }
       teacher_add_signup: {
-        Args: {
-          p_override?: boolean
-          p_person_id: string
-          p_reason?: string
-          p_shift_id: string
-        }
+        Args: { p_override?: boolean; p_person_id: string; p_reason?: string; p_shift_id: string }
         Returns: {
           clash_flagged_at: string | null
+          club: string | null
           created_at: string
           id: string
+          import_key: string | null
+          import_run_id: string | null
           note: string | null
           overlap_override_by: string | null
           overlap_override_reason: string | null
@@ -3415,12 +5222,7 @@ export type Database = {
         }
       }
       teacher_set_session: {
-        Args: {
-          p_in: string
-          p_method?: string
-          p_out: string
-          p_signup_id: string
-        }
+        Args: { p_in: string; p_method?: string; p_out: string; p_signup_id: string }
         Returns: {
           attention_cleared_at: string | null
           attention_cleared_by: string | null
@@ -3428,14 +5230,17 @@ export type Database = {
           auto_closed: boolean
           checked_in_at: string
           checked_out_at: string | null
+          claimed_out_at: string | null
           created_at: string
           device_id: string | null
           id: string
           method: string
           needs_attention: boolean | null
           person_id: string
+          scan_ticket_id: string | null
           shift_id: string
           signup_id: string
+          updated_at: string
         }
         SetofOptions: {
           from: "*"
@@ -3445,12 +5250,81 @@ export type Database = {
         }
       }
       term_for: { Args: { p_at?: string; p_school: string }; Returns: string }
-      undo_batch: {
-        Args: { p_batch_id: string; p_reason: string }
-        Returns: Json
+      texts_context: {
+        Args: { p_data: string; p_text_id: string }
+        Returns: {
+          checked_in_at: string
+          ends_at: string
+          kind: string
+          message_id: string
+          person_id: string
+          phone: string
+          timezone: string
+          title: string
+        }[]
       }
-      my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
-      school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
+      texts_reply: { Args: { p_body: string; p_message_id: string }; Returns: boolean }
+      undo_batch: { Args: { p_batch_id: string; p_reason: string }; Returns: Json }
+      undo_canvas_batch: {
+        Args: { p_batch: string; p_new: string }
+        Returns: {
+          assignment_id: string
+          before: NonNullable<Json>
+          canvas_progress_id: string | null
+          confirmed_at: string | null
+          counts: NonNullable<Json>
+          created_at: string
+          created_by: string
+          finished_at: string | null
+          id: string
+          items: NonNullable<Json>
+          school_id: string
+          send_after: string | null
+          status: string
+          target_hours: number
+          target_state: NonNullable<Json>
+          undo_of: string | null
+          undone_at: string | null
+          unlinked: NonNullable<Json>
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_push_batches"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      undo_import: { Args: { p_reason: string; p_run: string }; Returns: Json }
+      undo_shift_texts: { Args: { p_shift_id: string }; Returns: number }
+      unfreeze_curve: {
+        Args: { p_assignment: string; p_reason: string }
+        Returns: {
+          canvas_assignment_id: number | null
+          canvas_course_id: number
+          canvas_group_id: number | null
+          created_at: string
+          created_by: string | null
+          due_at: string | null
+          freeze_reason: string | null
+          frozen_at: string | null
+          hours_goal: number
+          id: string
+          name: string
+          points_possible: number
+          school_id: string
+          status: string
+          target_ceiling: number
+          target_floor: number
+          target_hours: number | null
+          term_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "canvas_assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       update_school_setting: { Args: { p_key: string; p_value: Json }; Returns: Json }
       void_hours_entry: {
         Args: { p_entry_id: string; p_reason: string }
@@ -3461,6 +5335,8 @@ export type Database = {
           effective_at: string
           hours: number
           id: string
+          import_key: string | null
+          import_run_id: string | null
           kind: string
           pay: string
           person_id: string
@@ -3504,19 +5380,15 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -3531,9 +5403,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
@@ -3555,9 +5425,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
@@ -3579,9 +5447,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -3589,16 +5455,13 @@ export type Enums<
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
