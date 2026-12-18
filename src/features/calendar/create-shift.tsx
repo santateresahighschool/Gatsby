@@ -39,14 +39,13 @@ function Form() {
     capacity: 12,
     location: "",
     creditRule: "actual",
-    qr: true,
     series: "none",
     ...creating.prefill,
   });
   const [another, setAnother] = useState(false);
   const title = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
-  const valid = d.title.trim() !== "" && d.end > d.start && d.capacity >= 1;
+  const valid = d.title.trim() !== "" && d.date !== "" && Number.isInteger(d.capacity) && d.end > d.start && d.capacity >= 1;
 
   function submit() {
     if (!valid) return;
@@ -122,10 +121,6 @@ function Form() {
         />
       </div>
       <div className="flex h-14 items-center gap-5 border-t border-line px-5">
-        <label className="flex items-center gap-2 text-[13px] text-ink-2">
-          <Switch checked={d.qr} onChange={(v) => set("qr", v)} label="Check-in QR" />
-          Check-in QR
-        </label>
         <label className="ml-auto flex items-center gap-2 text-[13px] text-ink-2">
           <Switch checked={another} onChange={setAnother} label="Create another" />
           Create another
