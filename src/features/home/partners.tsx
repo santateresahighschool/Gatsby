@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { CanvasLogo } from "@/features/home/vignettes";
 
-// [file, name, width/height]. Order is the owner's (ADR 0038).
+// [file, name, width/height]. The owner's team has worked with these organizations, in the owner's order; no claim that they use Gatsby (ADR 0038).
 const LOGOS = [
   ["microsoft.svg", "Microsoft", 4.69],
   ["yc.svg", "Y Combinator", 4.88],
@@ -21,7 +21,7 @@ const LOGOS = [
   ["nepc.png", "National Education Policy Center", 3.02],
 ] as const;
 
-// Every mark gets the same visual area, so a tall crest and a long wordmark weigh the same on the wall.
+// Every mark gets about the same visual area, capped at 32px tall so squarish crests do not shout.
 const AREA = 3000;
 
 // The partner wall under the hero: official marks in one muted gray, then Canvas apart as the one integration.

@@ -10,7 +10,6 @@ const pill = "hit inline-flex items-center rounded-full font-medium transition-c
 const ink = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 
 const ART: Record<string, () => React.ReactNode> = { signups: SignupsVignette, door: DoorVignette, review: ReviewVignette, hours: HoursVignette, grades: GradesVignette, scheduling: ScheduleVignette };
-// The owner's team has worked with these organizations (owner's call, ADR 0038); names only, no claim that they use Gatsby.
 const STEPS = [
   ["signups", "Sign up"],
   ["door", "Check in"],
@@ -129,12 +128,13 @@ export function Home() {
           <Link href="/terms" className="py-3 hover:text-ink">
             Terms
           </Link>
+          {/* token-ok: popoverTarget needs a native button */}
           <button type="button" popoverTarget="why-gatsby" className="min-h-11 py-3 hover:text-ink">
             Why Gatsby?
           </button>
         </div>
       </footer>
-      <div id="why-gatsby" popover="auto" className="fixed inset-x-6 top-auto bottom-[calc(env(safe-area-inset-bottom)+72px)] m-0 ml-auto max-w-[22rem] rounded-[12px] border border-line bg-bg p-5 text-[13px] leading-5 text-ink-2 shadow-[0_12px_32px_-12px_oklch(0.2_0.01_285/0.25)] lg:right-[max(40px,calc((100vw-1120px)/2+40px))] lg:left-auto">
+      <div id="why-gatsby" popover="auto" role="note" aria-label="Why Gatsby?" className="fixed inset-x-6 top-auto bottom-[calc(env(safe-area-inset-bottom)+72px)] m-0 ml-auto max-w-[22rem] rounded-[12px] border border-line bg-bg p-5 text-[13px] leading-5 text-ink-2 shadow-[0_12px_32px_-12px_oklch(0.2_0.01_285/0.25)] lg:right-[max(40px,calc((100vw-1120px)/2+40px))] lg:left-auto">
         It&apos;s named for Jay Gatsby, who threw the best parties on Long Island and threw every one of them for Daisy. Our Daisy is{" "}
         <a href="https://ourdaisy.com" className="font-medium text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
           ourdaisy.com
