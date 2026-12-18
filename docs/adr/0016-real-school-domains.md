@@ -13,3 +13,7 @@ The seed's invented people keep their invented addresses. Domains gate only new 
 ## Why
 
 Google sign-in is live with real school accounts, and the two people who must be teachers on day one cannot be guaranteed to sign in from a school address. Matching the pre-registered email first keeps the roster as the single authority over role.
+
+## Amendment, 2026-12-18: open student sign-in
+
+Migration `20261218130000_open_students.sql`: a student-domain email that is not on the roster no longer refuses as `not_on_roster`; `claim_person()` inserts an active student with no grade, named from the Google profile. Staff-domain unknowns stay pending teachers and other domains stay `domain_not_allowed`. A student row may therefore have a null grade (`people_check` now only forbids a grade on teachers). Leaderboard visibility is unchanged.

@@ -1,61 +1,186 @@
-// The only door to data. Pages call these functions; a Supabase module replaces the bodies, not the callers.
-import { SCHOOL, VIEWER_ID, events, hoursEntries, hoursRequests, shifts, signups, students } from "./fixtures";
-import type { HoursEntry, HoursItem, KioskCode, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
-import { NOW, duration } from "@/lib/time";
+// The only door to data. Pages call these functions; they read Supabase as the signed-in person, so RLS decides what each role sees.
+import { cache } from "react";
+import { requirePerson } from "@/features/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { NOW, local } from "@/lib/time";
+import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCode, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCode, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
 
-const byStart = (a: Shift, b: Shift) => (a.date + a.start).localeCompare(b.date + b.start);
-const total = (studentId: string) =>
-  hoursEntries.filter((e) => e.studentId === studentId && !e.voidedReason).reduce((n, e) => n + e.hours, 0);
+const db = cache(createClient);
 
-function withCounts(s: Shift): ShiftWithCounts {
-  const rows = signups.filter((x) => x.shiftId === s.id);
+const ctx = cache(async () => {
+  const [person, supabase] = await Promise.all([requirePerson(), db()]);
+  const { data: school } = await supabase.from("schools").select("*").eq("id", person.school_id).single();
+  if (!school) throw new Error("school_not_found");
+  return { person, supabase, school };
+});
+
+function must<T>(r: { data: T | null; error: { message: string } | null }): T {
+  if (r.error || r.data === null) throw new Error(r.error?.message ?? "no_data");
+  return r.data;
+}
+
+const student = (p: { id: string; full_name: string; grade: number | null }): Student => ({ id: p.id, name: p.full_name, grade: p.grade as Student["grade"] });
+const byStart = (a: Shift, b: Shift) => (a.date + a.start).localeCompare(b.date + b.start);
+const num = (n: number | string | null | undefined) => Number(n ?? 0);
+
+type ShiftJoin = {
+  id: string;
+  event_id: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  qr_enabled: boolean;
+  confirmed_count: number;
+  waitlist_count: number;
+  events: { title: string; location: string; credit_rule: string; fixed_hours: number };
+};
+const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, events(title, location, credit_rule, fixed_hours)";
+
+function toShift(s: ShiftJoin, tz: string): Shift {
+  const a = local(s.starts_at, tz);
+  const b = local(s.ends_at, tz);
   return {
-    ...s,
-    filled: rows.filter((x) => x.slot === "confirmed").length,
-    waitlist: rows.filter((x) => x.slot === "waitlist").length,
-    checkedIn: rows.filter((x) => x.attendance !== "signed_up" && x.slot === "confirmed").length,
+    id: s.id,
+    eventId: s.event_id,
+    title: s.events.title,
+    date: a.date,
+    start: a.time,
+    end: b.time,
+    capacity: s.capacity,
+    location: s.events.location,
+    creditRule: s.events.credit_rule as CreditRule,
+    qr: s.qr_enabled,
   };
 }
 
-function ranked(): StudentWithHours[] {
-  const all = students.map((s) => ({ ...s, hours: total(s.id), rank: 0 }));
-  all.sort((a, b) => b.hours - a.hours);
+async function shiftRows(): Promise<{ shift: Shift; row: ShiftJoin; checkedIn: number }[]> {
+  const { supabase, school } = await ctx();
+  const [shifts, sessions] = await Promise.all([
+    supabase.from("shifts").select(SHIFT_COLS).order("starts_at"),
+    supabase.from("sessions").select("shift_id"),
+  ]);
+  const counts = new Map<string, number>();
+  for (const s of must(sessions)) counts.set(s.shift_id, (counts.get(s.shift_id) ?? 0) + 1);
+  return (must(shifts) as unknown as ShiftJoin[]).map((row) => ({ row, shift: toShift(row, school.timezone), checkedIn: counts.get(row.id) ?? 0 }));
+}
+
+const withCounts = ({ shift, row, checkedIn }: Awaited<ReturnType<typeof shiftRows>>[number]): ShiftWithCounts => ({
+  ...shift,
+  filled: row.confirmed_count,
+  waitlist: row.waitlist_count,
+  checkedIn,
+});
+
+type SignupJoin = {
+  id: string;
+  shift_id: string;
+  person_id: string;
+  slot: string;
+  seq: number;
+  review_status: string;
+  people: { id: string; full_name: string; grade: number | null };
+  sessions: { checked_in_at: string; checked_out_at: string | null; attention_reasons: string[]; attention_cleared_at: string | null; auto_closed: boolean } | null;
+  hours_entries: { hours: number; voided_at: string | null }[];
+};
+
+function attendanceOf(g: SignupJoin, shift: ShiftJoin): Attendance {
+  if (g.review_status === "present") return "present";
+  if (g.review_status === "absent") return "absent";
+  const se = g.sessions;
+  if (!se) return "signed_up";
+  if (!se.checked_out_at) return new Date(shift.ends_at).getTime() < Date.now() ? "missing_checkout" : "here";
+  return "review";
+}
+
+async function loadSignups(filter: { shiftId?: string; personId?: string }): Promise<SignupRow[]> {
+  const { supabase, school } = await ctx();
+  let q = supabase
+    .from("signups")
+    .select(`id, shift_id, person_id, slot, seq, review_status, people!signups_person_id_fkey(id, full_name, grade), shifts!inner(${SHIFT_COLS}), sessions(checked_in_at, checked_out_at, attention_reasons, attention_cleared_at, auto_closed), hours_entries(hours, voided_at)`)
+    .eq("state", "active");
+  if (filter.shiftId) q = q.eq("shift_id", filter.shiftId);
+  if (filter.personId) q = q.eq("person_id", filter.personId);
+  const rows = must(await q) as unknown as (SignupJoin & { shifts: ShiftJoin })[];
+
+  const waitPos = new Map<string, number>();
+  const seen = new Map<string, number>();
+  for (const g of [...rows].filter((r) => r.slot === "waitlist").sort((a, b) => a.seq - b.seq)) {
+    const n = (seen.get(g.shift_id) ?? 0) + 1;
+    seen.set(g.shift_id, n);
+    waitPos.set(g.id, n);
+  }
+
+  const out = rows.map((g): SignupRow => {
+    const shift = toShift(g.shifts, school.timezone);
+    const se = Array.isArray(g.sessions) ? g.sessions[0] ?? null : g.sessions;
+    const attendance = attendanceOf({ ...g, sessions: se }, g.shifts);
+    const credited = g.hours_entries.filter((h) => !h.voided_at).reduce((n, h) => n + num(h.hours), 0);
+    const flagged = se && se.attention_reasons.length > 0 && !se.attention_cleared_at;
+    return {
+      id: g.id,
+      shiftId: g.shift_id,
+      studentId: g.person_id,
+      slot: g.slot as Signup["slot"],
+      waitlistPosition: waitPos.get(g.id),
+      attendance,
+      checkedIn: se ? local(se.checked_in_at, school.timezone).time : undefined,
+      checkedOut: se?.checked_out_at ? local(se.checked_out_at, school.timezone).time : undefined,
+      credit: credited > 0 ? credited : g.shifts.events.credit_rule === "fixed" ? num(g.shifts.events.fixed_hours) : undefined,
+      flag: flagged ? (se.attention_reasons.includes("auto_closed") ? "auto_closed" : "poster") : undefined,
+      student: student(g.people),
+      shift,
+    };
+  });
+  return out.sort((a, b) => (a.shift.date + a.shift.start).localeCompare(b.shift.date + b.shift.start) || (a.slot === b.slot ? 0 : a.slot === "confirmed" ? -1 : 1));
+}
+
+async function termHours(): Promise<Map<string, number>> {
+  const { supabase } = await ctx();
+  const rows = must(await supabase.from("person_hours").select("person_id, hours"));
+  return new Map(rows.map((r) => [r.person_id!, num(r.hours)]));
+}
+
+function rank(list: Student[], hours: Map<string, number>): StudentWithHours[] {
+  const all = list.map((s) => ({ ...s, hours: hours.get(s.id) ?? 0, rank: 0 }));
+  all.sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
   return all.map((s, i) => ({ ...s, rank: i + 1 }));
 }
 
 export async function getSchool() {
-  return SCHOOL;
+  const { supabase, school } = await ctx();
+  const { data: termId } = await supabase.rpc("current_term_id");
+  const { data: term } = termId ? await supabase.from("terms").select("name").eq("id", termId).single() : { data: null };
+  return { name: school.name, term: term?.name ?? "", hoursGoal: num(school.hours_goal) };
 }
 
 export async function getViewer(): Promise<Student> {
-  return students.find((s) => s.id === VIEWER_ID)!;
+  return student((await ctx()).person);
 }
 
 export async function getShifts(): Promise<ShiftWithCounts[]> {
-  return [...shifts].sort(byStart).map(withCounts);
+  return (await shiftRows()).map(withCounts).sort(byStart);
 }
 
 export async function getShift(id: string): Promise<ShiftWithCounts | undefined> {
-  const s = shifts.find((x) => x.id === id);
-  return s && withCounts(s);
+  const found = (await shiftRows()).find((x) => x.shift.id === id);
+  return found && withCounts(found);
 }
 
 export async function getLiveShift(): Promise<ShiftWithCounts | undefined> {
-  const live = shifts.find((s) => s.date === NOW.date && s.start <= NOW.time && NOW.time < s.end);
+  const live = (await shiftRows()).find(({ shift: s }) => s.date === NOW.date && s.start <= NOW.time && NOW.time < s.end);
   return live && withCounts(live);
 }
 
-export async function getMySignups(studentId = VIEWER_ID) {
-  return signups.filter((s) => s.studentId === studentId && s.attendance !== "absent");
+export async function getMySignups(studentId?: string): Promise<Signup[]> {
+  const { person } = await ctx();
+  const rows = await loadSignups({ personId: studentId ?? person.id });
+  return rows.filter((r) => r.attendance !== "absent").map((r) => ({ id: r.id, shiftId: r.shiftId, studentId: r.studentId, slot: r.slot, waitlistPosition: r.waitlistPosition, attendance: r.attendance, checkedIn: r.checkedIn, checkedOut: r.checkedOut, credit: r.credit, flag: r.flag }));
 }
 
 export async function getSignups(shiftId?: string): Promise<SignupRow[]> {
-  return signups
-    .filter((s) => !shiftId || s.shiftId === shiftId)
-    .map((s) => ({ ...s, student: students.find((x) => x.id === s.studentId)!, shift: shifts.find((x) => x.id === s.shiftId)! }))
-    .sort((a, b) => (a.shift.date + a.shift.start).localeCompare(b.shift.date + b.shift.start) || (a.slot === b.slot ? 0 : a.slot === "confirmed" ? -1 : 1));
+  return loadSignups({ shiftId });
 }
 
 export async function getReviewQueue(): Promise<SignupRow[]> {
@@ -64,58 +189,72 @@ export async function getReviewQueue(): Promise<SignupRow[]> {
 }
 
 export async function getStudents(): Promise<StudentWithHours[]> {
-  return ranked();
+  const { supabase } = await ctx();
+  const [people, hours] = await Promise.all([
+    supabase.from("people").select("id, full_name, grade").eq("role", "student").eq("status", "active"),
+    termHours(),
+  ]);
+  return rank(must(people).map(student), hours);
+}
+
+async function ledger(personId: string): Promise<HoursEntry[]> {
+  const { supabase, school } = await ctx();
+  const rows = must(await supabase.from("hours_entries").select("*").eq("person_id", personId).order("effective_at", { ascending: false }));
+  return rows.map((e) => ({
+    id: e.id,
+    studentId: e.person_id,
+    date: local(e.effective_at, school.timezone).date,
+    label: e.reason,
+    hours: num(e.hours),
+    reason: e.kind === "shift" ? undefined : e.reason,
+    voidedReason: e.void_reason ?? undefined,
+  }));
 }
 
 export async function getStudent(id: string) {
-  const s = ranked().find((x) => x.id === id);
-  if (!s) return undefined;
-  const ledger: HoursEntry[] = hoursEntries.filter((e) => e.studentId === id).sort((a, b) => b.date.localeCompare(a.date));
-  return { ...s, ledger, goal: SCHOOL.hoursGoal, signups: await getSignups().then((r) => r.filter((x) => x.studentId === id)) };
+  const [all, entries, signups, school] = await Promise.all([getStudents(), ledger(id), loadSignups({ personId: id }), getSchool()]);
+  const found = all.find((x) => x.id === id);
+  if (!found) return undefined;
+  return { ...found, ledger: entries, goal: school.hoursGoal, signups };
 }
 
 export async function getLeaderboard() {
-  return { rows: ranked(), viewerId: VIEWER_ID, goal: SCHOOL.hoursGoal };
+  const { supabase, person } = await ctx();
+  const [rows, school] = await Promise.all([supabase.rpc("leaderboard"), getSchool()]);
+  const list: StudentWithHours[] = must(rows).map((r) => ({ id: r.person_id, name: r.full_name, grade: r.grade as Student["grade"], hours: num(r.hours), rank: Number(r.rank) }));
+  return { rows: list, viewerId: person.id, goal: school.hoursGoal };
 }
 
-export async function getMyHours(studentId = VIEWER_ID): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {
-  const open = (r: Signup) => r.studentId === studentId && r.slot === "confirmed";
-  const shiftOf = (r: Signup) => shifts.find((x) => x.id === r.shiftId)!;
+export async function getMyHours(studentId?: string): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {
+  const { supabase, person, school } = await ctx();
+  const id = studentId ?? person.id;
+  const [outcomes, requests, entries, hours, info] = await Promise.all([
+    supabase.from("my_shift_outcomes").select("*"),
+    supabase.from("hours_requests").select("*").eq("person_id", id).eq("status", "pending").is("signup_id", null),
+    ledger(id),
+    termHours(),
+    getSchool(),
+  ]);
+  const tz = school.timezone;
   const items: HoursItem[] = [
-    ...hoursRequests.filter((r) => r.studentId === studentId).map((r): HoursItem => ({ id: r.id, label: r.label, date: NOW.date, hours: r.hours, state: "waiting" })),
-    ...signups
-      .filter((r) => open(r) && (r.attendance === "review" || r.attendance === "missing_checkout"))
-      .map((r): HoursItem => ({
-        id: r.id,
-        label: shiftOf(r).title,
-        date: shiftOf(r).date,
-        hours: r.attendance === "review" ? (r.credit ?? duration(shiftOf(r).start, shiftOf(r).end)) : null,
-        state: "waiting",
+    ...must(requests).map((r): HoursItem => ({ id: r.id, label: r.description, date: local(r.created_at, tz).date, hours: num(r.hours), state: "waiting" })),
+    ...must(outcomes)
+      .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && new Date(o.starts_at!).getTime() <= Date.now())
+      .map((o): HoursItem => ({
+        id: o.signup_id!,
+        label: o.title!,
+        date: local(o.starts_at!, tz).date,
+        hours: o.outcome === "absent" ? null : o.checked_out_at ? (new Date(o.checked_out_at).getTime() - new Date(o.checked_in_at!).getTime()) / 3_600_000 : null,
+        state: o.outcome === "absent" ? "absent" : "waiting",
       })),
-    ...hoursEntries
-      .filter((e) => e.studentId === studentId && !e.voidedReason)
-      .map((e): HoursItem => ({ id: e.id, label: e.label, date: e.date, hours: e.hours, state: "credited" })),
-    ...signups
-      .filter((r) => open(r) && r.attendance === "absent")
-      .map((r): HoursItem => ({ id: r.id, label: shiftOf(r).title, date: shiftOf(r).date, hours: null, state: "absent" })),
+    ...entries.filter((e) => !e.voidedReason).map((e): HoursItem => ({ id: e.id, label: e.label, date: e.date, hours: e.hours, state: "credited" })),
   ].sort((a, b) => b.date.localeCompare(a.date));
-  return { total: total(studentId), goal: SCHOOL.hoursGoal, term: SCHOOL.term, items };
+  return { total: hours.get(id) ?? 0, goal: info.hoursGoal, term: info.term, items };
 }
 
-// Stub: the backend replaces this with a server-issued rotating code. Deterministic from a time window for now.
-const WINDOW_MS = 30_000;
+// The server owns the code. The screen shows it, counts down from secondsLeft and asks again at zero.
 export async function getKioskCode(shiftId: string): Promise<KioskCode> {
-  const now = Date.now();
-  const win = Math.floor(now / WINDOW_MS);
-  let h = win * 2654435761;
-  let s = "";
-  for (let i = 0; i < 10; i++) {
-    h = Math.imul(h ^ (h >>> 15), 2246822507) + i;
-    s += (h >>> 0).toString(36).slice(-1);
-  }
-  return { code: `${shiftId}.${s}`, secondsLeft: Math.ceil((WINDOW_MS - (now % WINDOW_MS)) / 1000) };
-}
-
-export async function getEvents() {
-  return events;
+  const { supabase } = await ctx();
+  const rows = must(await supabase.rpc("kiosk_code", { p_shift_id: shiftId }));
+  return { code: rows[0].code, secondsLeft: rows[0].seconds_left };
 }

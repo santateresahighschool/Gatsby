@@ -4,6 +4,7 @@ import { Suspense, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calendar, Inbox, ListChecks, ListFilter, Monitor, Sun, Users, type LucideIcon } from "lucide-react";
+import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/ui/kbd";
@@ -135,6 +136,11 @@ function Rail() {
           Search
           <Kbd>⌘K</Kbd>
         </button>
+        <form action={signOut}>
+          <button type="submit" className="flex h-7 w-full items-center rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
+            Sign out
+          </button>
+        </form>
       </div>
     </nav>
   );
