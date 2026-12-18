@@ -36,11 +36,11 @@ function loadGis(): Promise<Gis> {
   });
 }
 
-const DEFAULT_ORIGINS = "https://ourgatsby.com,https://www.ourgatsby.com,http://localhost:3000";
-
+// NEXT_PUBLIC_GIS_ORIGINS lists the origins Google Cloud has authorized; unset means every origin is treated as authorized.
 function originAllowed(): boolean {
-  const list = (process.env.NEXT_PUBLIC_GIS_ORIGINS ?? DEFAULT_ORIGINS).split(",").map((o) => o.trim());
-  return list.includes(window.location.origin);
+  const env = process.env.NEXT_PUBLIC_GIS_ORIGINS;
+  if (!env) return true;
+  return env.split(",").map((o) => o.trim()).includes(window.location.origin);
 }
 
 // Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.

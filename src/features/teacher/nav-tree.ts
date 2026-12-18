@@ -10,6 +10,7 @@ const root = (id: string, label: string, path: string): Route => ({
 });
 
 export const ROUTES: Route[] = [
+  { id: "roster-import", label: "Import", path: "/teacher/students/import", parent: "students", match: (p) => p === "/teacher/students/import" },
   { id: "student", label: "Student", path: "/teacher/students/[id]", parent: "students", match: (p) => /^\/teacher\/students\/[^/]+$/.test(p) },
   { id: "shift-signups", label: "Shift", path: "/teacher/signups?shift=", parent: "signups", match: (p, q) => p === "/teacher/signups" && !!q.get("shift") },
   root("today", "Today", "/teacher"),

@@ -1,8 +1,6 @@
 // Calendar files and links for a shift. Times go out as UTC instants, so every
 // calendar shows them correctly in the school's zone whatever the phone's setting.
 
-export const SCHOOL_TZ = "America/Los_Angeles";
-
 export type CalendarShift = {
   uid: string;
   title: string;
@@ -30,7 +28,7 @@ function offsetMinutes(at: Date, tz: string) {
 }
 
 // School wall time ("2026-12-18", "15:00") to the instant it names in the zone.
-export function zonedToDate(date: string, time: string, tz = SCHOOL_TZ) {
+export function zonedToDate(date: string, time: string, tz: string) {
   const [y, mo, d] = date.split("-").map(Number);
   const [h, mi] = time.split(":").map(Number);
   const wall = Date.UTC(y, mo - 1, d, h, mi);
@@ -91,12 +89,12 @@ export function buildIcs(s: CalendarShift, now = new Date()) {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
-export function googleCalendarUrl(s: CalendarShift) {
+export function googleCalendarUrl(s: CalendarShift, tz: string) {
   const q = new URLSearchParams({
     action: "TEMPLATE",
     text: s.title,
     dates: `${stamp(s.startsAt)}/${stamp(s.endsAt)}`,
-    ctz: SCHOOL_TZ,
+    ctz: tz,
   });
   if (s.location) q.set("location", s.location);
   return `https://calendar.google.com/calendar/render?${q}`;

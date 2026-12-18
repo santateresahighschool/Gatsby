@@ -79,6 +79,29 @@ Each rule is one line a builder follows and a reviewer checks. The tag says how 
 23. Budgets hold on the year fixture: teacher layout payload under 30 KB, server time under 300ms per route, no unscoped query. [ci]
 24. Client state is split, with entities in the cache and chrome (dialogs, palette, selection) in the view or a chrome context, never one provider. [review]
 
+## Run locally
+
+Every worktree's `.env.local` is a copy of the one in `~/gatsby` and points at the production database, so `npm run dev` with it reads and writes real student data. Never run the app, a script or a test against it; point a local run at a local Supabase first.
+
+1. `supabase init` in the worktree if it has no `supabase/config.toml` (it is not committed), and give it a unique `project_id` and ports outside 54321 to 54329 so it cannot collide with another worktree's stack. Set `[auth] site_url` to the dev server's address and keep `[auth.email] otp_length = 6`.
+2. `supabase start`, then `supabase db reset`, which applies every migration in filename order and then `supabase/seed.sql`. A reset that fails with a duplicate `schema_migrations_pkey` means two migration files share a version; rename the newer one to the next free timestamp in its range.
+3. Write a `.env.local` for the local run with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `supabase status`, and `SUPABASE_SERVICE_ROLE_KEY` likewise; leave out `SUPABASE_DB_PASSWORD`, `TEXTBELT_KEY`, `CANVAS_TOKEN` and `RESEND_API_KEY`, so no text, grade or email can leave the machine.
+4. `npm run dev -- -p <port>` and sign in with the email code: the local mail catcher (Inbucket or Mailpit, the `[local_smtp]` port in `config.toml`) shows the six-digit code. If the default email shows only a link, add a `[auth.email.template.magic_link]` whose body prints `{{ .Token }}`.
+5. The seeded school accepts `students.sths.example` and `students.esuhsd.org` for students and `sths.example` and `esuhsd.org` for staff, so a roster email from the seed signs in as its role. Use only made-up addresses at those domains; nothing is ever sent from a local run.
+
+## Prod migrations and deploy
+
+Vercel is not connected to git, so a merge to main changes nothing live until someone applies its migrations and deploys by hand, in this order.
+
+1. Pull main into the deploy checkout with `git -C ~/gatsby pull --ff-only`.
+2. List what prod lacks by diffing the filename versions in `supabase/migrations` against `select version from supabase_migrations.schema_migrations` on prod.
+3. Apply each missing migration in filename order, one transaction each, with `psql` against `host=db.$SUPABASE_PROJECT_REF.supabase.co port=5432 dbname=postgres user=postgres sslmode=require`, `PGPASSWORD` set from `SUPABASE_DB_PASSWORD` in `~/gatsby/.env.local`, and `-v ON_ERROR_STOP=1 -q -1 -f <file>`. Never print the password or the env file.
+4. Record each one with `insert into supabase_migrations.schema_migrations (version, name) values ('<timestamp>', '<rest of filename without .sql>')`, then rerun the diff from step 2 and confirm it is empty.
+5. Deploy with `vercel deploy --prod --yes` from `~/gatsby`, and confirm with `vercel inspect https://ourgatsby.com` that the deployment is Ready.
+6. Live-check `/` and `/sign-in` (200), `/kiosk` (redirects to sign-in when signed out) and `/c/000000` (answers, no 5xx) on https://ourgatsby.com.
+
+SQL tests run only on a scratch container (`supabase/tests/run-sql.sh` on a spare port), never against prod. A migration that touches cron, grants or RLS is applied before the deploy that depends on it, and a deploy whose migrations failed is not run.
+
 ## Workflow
 
 - One branch and one PR per piece of work, squash-merged, and main stays green.

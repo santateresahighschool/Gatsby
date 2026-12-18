@@ -2,8 +2,11 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { Attendance, CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { NOW, addDays, duration, weekdayShort } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { addDays, dayShort, duration, weekdayShort } from "@/lib/time";
+import { createShifts as saveShifts, undoShifts } from "@/features/calendar/actions";
 import { toast } from "@/ui/toast";
+import { write } from "@/lib/write";
 
 export type Series = "none" | "weekly" | "tuth";
 export type Draft = {
@@ -14,7 +17,6 @@ export type Draft = {
   capacity: number;
   location: string;
   creditRule: CreditRule;
-  qr: boolean;
   series: Series;
 };
 export type StudentRow = StudentWithHours & { goal: number };
@@ -91,7 +93,9 @@ export function TeacherProvider({
   students: StudentWithHours[];
   children: React.ReactNode;
 }) {
+  const clock = useSchoolClock();
   const [made, setMade] = useState<Shift[]>([]);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()); // made shifts an Undo took back, even once the base data carries them
   const [signups, setSignups] = useState(baseSignups);
   const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
   const [patches, setPatches] = useState<Record<string, StudentPatch>>({});
@@ -103,7 +107,8 @@ export function TeacherProvider({
   const counter = useRef(0);
 
   const shifts = useMemo<ShiftWithCounts[]>(() => {
-    const all: Shift[] = [...baseShifts, ...made].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const have = new Set(baseShifts.map((s) => s.id));
+    const all: Shift[] = [...baseShifts, ...made.filter((s) => !have.has(s.id))].filter((s) => !hidden.has(s.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     return all.map((s) => {
       const rows = signups.filter((x) => x.shiftId === s.id);
       return {
@@ -113,7 +118,7 @@ export function TeacherProvider({
         checkedIn: rows.filter((x) => x.attendance !== "signed_up" && x.slot === "confirmed").length,
       };
     });
-  }, [baseShifts, made, signups]);
+  }, [baseShifts, made, hidden, signups]);
 
   const students = useMemo<StudentRow[]>(() => {
     const all = baseStudents.map((s) => {
@@ -212,30 +217,61 @@ export function TeacherProvider({
   );
 
   const createShifts = useCallback((d: Draft) => {
-    const fresh: Shift[] = expand(d).map((date) => ({
+    const title = d.title.trim();
+    // `mine` is what this write put on screen; a save swaps its temporary ids for the real ones, so Undo and Redo keep finding them.
+    let mine: Shift[] = expand(d).map((date) => ({
       id: `sh-new-${++counter.current}`,
-      eventId: "ev-new",
-      title: d.title.trim(),
+      eventId: "",
+      title,
       date,
       start: d.start,
       end: d.end,
       capacity: d.capacity,
       location: d.location,
       creditRule: d.creditRule,
-      qr: d.qr,
+      qr: true,
     }));
-    const ids = new Set(fresh.map((s) => s.id));
-    setMade((cur) => [...cur, ...fresh]);
-    toast(fresh.length === 1 ? `Created ${d.title.trim()}` : `Created ${fresh.length} shifts`, () =>
-      setMade((cur) => cur.filter((s) => !ids.has(s.id))),
-    );
+    const dates = mine.map((s) => s.date);
+    const first = mine[0].id;
+    let batch = "";
+    void write({
+      label: mine.length === 1 ? `Created ${title}` : `Created ${mine.length} shifts`,
+      key: `shifts:${first}:create`,
+      fail: mine.length === 1 ? `Could not create ${title}` : `Could not create ${mine.length} shifts`,
+      apply: () => {
+        const back = new Set(mine.map((s) => s.id));
+        setHidden((cur) => new Set([...cur].filter((x) => !back.has(x))));
+        setMade((cur) => {
+          const have = new Set(cur.map((s) => s.id));
+          return [...cur, ...mine.filter((s) => !have.has(s.id))];
+        });
+      },
+      revert: () => {
+        const gone = new Set(mine.map((s) => s.id));
+        setHidden((cur) => new Set([...cur, ...gone]));
+        setMade((cur) => cur.filter((s) => !gone.has(s.id)));
+      },
+      commit: async (id) => {
+        batch = id;
+        const r = await saveShifts(id, { title, dates, start: d.start, end: d.end, capacity: d.capacity, location: d.location, creditRule: d.creditRule });
+        if (!r.ok) return r;
+        if (r.shiftIds.length === mine.length) {
+          const next = new Map(mine.map((s, i) => [s.id, { ...s, id: r.shiftIds[i], eventId: r.eventId }]));
+          setMade((cur) => cur.map((s) => next.get(s.id) ?? s));
+          mine = mine.map((s) => next.get(s.id)!);
+        }
+        if (r.noSchoolDates.length) toast.info(`Heads up: ${r.noSchoolDates.map(dayShort).join(", ")} ${r.noSchoolDates.length === 1 ? "is a no-school day" : "are no-school days"}.`);
+        return { ok: true };
+      },
+      undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),
+    });
   }, []);
 
   const addLedger = useCallback((studentId: string, delta: number, reason: string) => {
     const entry: HoursEntry = {
       id: `h-${studentId}-adj-${++counter.current}`,
       studentId,
-      date: NOW.date,
+      date: clock.now().date,
       label: "Teacher adjustment",
       hours: delta,
       reason,
@@ -244,7 +280,7 @@ export function TeacherProvider({
     toast("Hours updated", () =>
       setExtra((cur) => ({ ...cur, [studentId]: (cur[studentId] ?? []).filter((e) => e.id !== entry.id) })),
     );
-  }, []);
+  }, [clock]);
 
   const patchStudent = useCallback(
     (id: string, patch: StudentPatch, label: string) => {

@@ -7,7 +7,8 @@ import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
-import { NOW, dayShort, range } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { dayShort, range } from "@/lib/time";
 import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
@@ -25,15 +26,16 @@ function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
 export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
   const { shifts, openCreate } = useTeacher();
   const router = useRouter();
+  const now = useSchoolClock().now();
   const [shut, setShut] = useState<Record<string, boolean>>({});
 
-  const today = shifts.filter((s) => s.date === NOW.date);
+  const today = shifts.filter((s) => s.date === now.date);
   const groups: Group[] = [
-    { id: "live", label: "Live now", glyph: "live", rows: today.filter((s) => s.start <= NOW.time && NOW.time < s.end) },
-    { id: "later", label: "Later", glyph: "open", rows: today.filter((s) => s.start > NOW.time) },
-    { id: "done", label: "Done", glyph: "done", rows: today.filter((s) => s.end <= NOW.time) },
+    { id: "live", label: "Live now", glyph: "live", rows: today.filter((s) => s.start <= now.time && now.time < s.end) },
+    { id: "later", label: "Later", glyph: "open", rows: today.filter((s) => s.start > now.time) },
+    { id: "done", label: "Done", glyph: "done", rows: today.filter((s) => s.end <= now.time) },
   ];
-  const next = shifts.find((s) => s.date > NOW.date);
+  const next = shifts.find((s) => s.date > now.date);
   const shown = groups.filter((g) => g.rows.length);
   const flat = shown.filter((g) => !shut[g.id]).flatMap((g) => g.rows.map((s) => s.id));
   const nav = useListNav(flat);
@@ -59,7 +61,7 @@ export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
               count={String(g.rows.length)}
               open={!shut[g.id]}
               onToggle={() => setShut((p) => ({ ...p, [g.id]: !p[g.id] }))}
-              onAdd={() => openCreate({ date: NOW.date })}
+              onAdd={() => openCreate({ date: now.date })}
             />
             {!shut[g.id] &&
               g.rows.map((s) => (

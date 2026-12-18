@@ -20,6 +20,8 @@ const PAGES = [
   { label: "Switch school", href: "/schools", keys: [] },
 ];
 
+const INVITE = ["Invite students", "Invite staff", "Pending members"];
+
 export function Palette() {
   const t = useTeacher();
   return (
@@ -60,9 +62,20 @@ function Body() {
           ))}
         </Command.Group>
 
+        <Command.Group heading="Invite">
+          {INVITE.map((l) => (
+            <Item key={l} value={`invite ${l}`} onSelect={run(() => router.push("/teacher/settings#invite"))}>
+              {l}
+            </Item>
+          ))}
+        </Command.Group>
+
         <Command.Group heading="Create">
           <Item value="new shift create" onSelect={run(() => t.openCreate())} keys={["C"]}>
             New shift
+          </Item>
+          <Item value="import roster students csv paste" onSelect={run(() => router.push("/teacher/students/import"))}>
+            Import roster
           </Item>
           {kiosk && (
             <Item value="open kiosk" onSelect={run(() => router.push("/kiosk"))}>

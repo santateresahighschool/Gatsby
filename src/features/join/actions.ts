@@ -1,0 +1,25 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { approveMember, declineMember, joinWithLink as join, requeueMember, rotateJoinLink } from "@/db/join";
+import type { JoinKind } from "@/db/types";
+import { homeFor } from "@/features/auth/session";
+import type { Result } from "@/lib/write";
+import { words } from "./errors";
+
+const res = (r: { ok: boolean; code?: string }): Result => (r.ok ? { ok: true } : { ok: false, error: words(r.code ?? "") });
+
+export async function joinWithLink(token: string, grade: number | null): Promise<Result> {
+  const r = await join(String(token ?? ""), grade);
+  if (!r.ok) return res(r);
+  redirect(r.status === "active" ? homeFor(r.home) : "/not-on-roster?why=pending");
+}
+
+export async function rotateLink(kind: JoinKind): Promise<Result & { token?: string }> {
+  const r = await rotateJoinLink(kind);
+  return r.ok ? { ok: true, token: r.token } : res(r);
+}
+
+export const approve = async (id: string): Promise<Result> => res(await approveMember(id));
+export const decline = async (id: string): Promise<Result> => res(await declineMember(id));
+export const requeue = async (id: string): Promise<Result> => res(await requeueMember(id));

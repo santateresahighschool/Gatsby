@@ -7,6 +7,9 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/ui/button";
 import { Switch } from "@/ui/switch";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
+import { InviteSection } from "@/features/join/invite-section";
+import type { JoinLink, PendingMember } from "@/db/types";
+import { useSchoolClock } from "@/lib/school-clock";
 import { formatValue } from "./format";
 import { OFF_NOTE, SETTINGS, featureKey, isFeatureOn, type FeatureId, type Json, type SettingEntry } from "./registry";
 import { useSetting, useWriter } from "./use-flags";
@@ -82,6 +85,7 @@ function Row({
   register: (id: string, api: RowApi | null) => void;
 }) {
   const { set } = useWriter();
+  const { tz } = useSchoolClock();
   const value = useSetting(entry.id);
   const gate = useSetting(entry.dependsOn ? featureKey(entry.dependsOn) : entry.id);
   const dimmed = !!entry.dependsOn && !isFeatureOn(gate);
@@ -130,7 +134,7 @@ function Row({
         {c.type === "select" && (
           <Segmented items={c.options.map((o) => ({ id: o.value, label: o.label }))} value={String(value)} onChange={(v) => void set(entry.id, v)} />
         )}
-        {c.type === "readonly" && <span className="text-ink-2">{formatValue(entry.id, value)}</span>}
+        {c.type === "readonly" && <span className="text-ink-2">{entry.id === "school.timezone" ? tz : formatValue(entry.id, value)}</span>}
       </div>
     </div>
   );
@@ -169,7 +173,7 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   );
 }
 
-export function SettingsView({ usage }: { usage: SettingsUsage }) {
+export function SettingsView({ usage, links, pending }: { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[] }) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
   const apis = useRef(new Map<string, RowApi>());
@@ -261,6 +265,7 @@ export function SettingsView({ usage }: { usage: SettingsUsage }) {
       <ViewHeader crumbs={["Settings"]} />
       <div onKeyDown={onKeyDown} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:pt-4">
+          <InviteSection links={links} pending={pending} />
           <Unused usage={usage} />
           {groups.map((g) => (
             <section key={g.section} className="mb-8">

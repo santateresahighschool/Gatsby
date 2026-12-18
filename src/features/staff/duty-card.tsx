@@ -4,14 +4,16 @@ import type { Duty } from "@/db/duties";
 import { Button } from "@/ui/button";
 import { Glyph } from "@/ui/glyph";
 import { cn } from "@/lib/cn";
-import { dayLabel, range } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { range } from "@/lib/time";
 
 // The one duty that matters most: the next one, with its place and time and the way out.
 export function NextCard({ d, onDrop, onOpen }: { d: Duty; onDrop: () => void; onOpen: () => void }) {
+  const sc = useSchoolClock();
   return (
     <section className="mt-4 rounded-sheet bg-panel px-5 pt-4 pb-5">
       <button onClick={onOpen} className="block w-full text-left active:opacity-60">
-        <p className="font-medium text-ink-3">{dayLabel(d.date)}</p>
+        <p className="font-medium text-ink-3">{sc.dayLabel(d.date)}</p>
         <h2 className="display mt-2 text-[22px] leading-[30px]">{d.role}</h2>
         {d.title !== d.role && <p className="text-ink-2">{d.title}</p>}
         <p className="num mt-3 text-[17px] font-medium">{range(d.start, d.end)}</p>
