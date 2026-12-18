@@ -1,12 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { ScanLine } from "lucide-react";
 import { ViewTransition } from "react";
 import { signOut } from "@/features/auth/actions";
 import { isFeatureOn } from "@/features/settings/registry";
 import { useSetting } from "@/features/settings/use-flags";
-import { RailBrand, RailRow } from "@/ui/rail";
+import { cn } from "@/lib/cn";
+import { RailRow } from "@/ui/rail";
+import { Mark } from "@/ui/wordmark";
 import { TabBar, tabs } from "./tab-bar";
 
 // The student frame. On a phone it is one centered column with the floating tab bar; from 900px up it is the console's frame:
@@ -17,12 +20,17 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
   return (
     <div className="student flex h-dvh bg-panel max-[899px]:mx-auto max-[899px]:max-w-[430px] max-[899px]:bg-bg">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
-        <RailBrand name={school} />
+        <Link href="/shifts" className="flex flex-col gap-2 px-2 pt-3 pb-2">
+          <Mark className="h-7 text-ink" />
+          <span className="truncate text-[13px] text-ink-2">{school}</span>
+        </Link>
         <nav aria-label="Sections" className="mt-2 flex flex-col gap-0.5">
-          {tabs.filter((n) => board || n.href !== "/leaderboard").map(({ href, label, Icon }) => (
-            <RailRow key={href} href={href} icon={Icon} active={path.startsWith(href)}>
-              {label}
-            </RailRow>
+          {tabs.filter((n) => board || loading || n.href !== "/leaderboard").map(({ href, label, Icon }) => (
+            <div key={href} className={cn(loading && href === "/leaderboard" && "invisible")}>
+              <RailRow href={href} icon={Icon} active={path.startsWith(href)}>
+                {label}
+              </RailRow>
+            </div>
           ))}
           {canScan && (
             <RailRow href="/check-in" icon={ScanLine}>

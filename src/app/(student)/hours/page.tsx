@@ -13,7 +13,7 @@ export default async function Page() {
     const open = shifts
       .filter((s) => !isPast(s.date, s.end, tz) && !taken.has(s.id) && s.capacity - s.filled > 0)
       .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
-    if (open) next = { id: open.id, title: open.title, when: `${weekdayShort(open.date)} ${clock(open.start)}` };
+    if (open) next = { id: open.id, title: open.title, when: `${weekdayShort(open.date)} ${clock(open.start, true)}` };
   }
   return <HoursView {...mine} next={next} />;
 }

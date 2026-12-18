@@ -5,7 +5,7 @@ import { Spinner, useDelayed } from "./feedback";
 
 type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ink" | "quiet" | "outline";
-  size?: "sm" | "md" | "lg" | "pill";
+  size?: "sm" | "md" | "lg" | "sheet" | "pill";
   pending?: boolean; // busy: disabled at once, the spinner replaces the label only after 200ms
 };
 
@@ -20,6 +20,8 @@ const sizes = {
   sm: "h-7 rounded-control px-2.5 text-[13px] gap-1.5",
   md: "h-9 rounded-control px-3 text-[13px] gap-2",
   lg: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full",
+  // Full-width and tall inside a phone sheet, a normal 36px button inside the desktop dialog.
+  sheet: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full min-[900px]:h-9 min-[900px]:w-auto min-[900px]:rounded-control min-[900px]:px-4 min-[900px]:text-[13px] min-[900px]:gap-2",
   pill: "hit h-10 rounded-full px-5 text-base gap-2 w-full",
 };
 
