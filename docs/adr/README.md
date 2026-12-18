@@ -11,3 +11,4 @@
 - [0009 Gatsby lives on the school's own accounts](0009-own-accounts-for-hosting.md)
 - [0010 Design system built from Linear's principles, not its pixels](0010-design-system-from-linear-principles.md)
 - [0011 Visual-first skeleton, and the teacher flows that matter most](0011-visual-first-skeleton-and-pham-flows.md)
+- [0014 Reminders go by text, and the leaderboard is visible only inside the roster](0014-reminders-by-text-and-leaderboard-visibility.md)
