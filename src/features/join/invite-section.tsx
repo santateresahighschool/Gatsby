@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import type { JoinKind, JoinLink, PendingMember } from "@/db/types";
+import { toast, write } from "@/lib/write";
+import { Button } from "@/ui/button";
+import { approve, decline, requeue, rotateLink } from "./actions";
+
+const ROWS: { kind: JoinKind; label: string }[] = [
+  { kind: "student", label: "Students" },
+  { kind: "staff", label: "Staff" },
+];
+const row = "flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] md:min-h-9 md:text-[13px]";
+
+function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: string; token: string | undefined; onToken: (t: string) => void }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function copy() {
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/join/${token}`);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not copy. Try again.");
+    }
+  }
+
+  async function rotate() {
+    setBusy(true);
+    const r = await rotateLink(kind);
+    setBusy(false);
+    setSure(false);
+    if (r.ok && r.token) {
+      onToken(r.token);
+      toast.success("New link. The old one is dead.");
+    } else if (!r.ok) toast.error(r.error);
+  }
+
+  return (
+    <div className={row}>
+      <span>{label}</span>
+      <div className="flex items-center gap-1">
+        {sure ? (
+          <>
+            <Button variant="ink" pending={busy} onClick={() => void rotate()}>
+              Replace
+            </Button>
+            <Button onClick={() => setSure(false)}>Cancel</Button>
+          </>
+        ) : (
+          <>
+            <Button disabled={!token} onClick={() => void copy()}>
+              Copy
+            </Button>
+            <Button disabled={!token} onClick={() => setSure(true)}>
+              Rotate
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Waiting({ person, onGone, onBack }: { person: PendingMember; onGone: () => void; onBack: () => void }) {
+  function answer(verb: "Approved" | "Declined", commit: (id: string) => ReturnType<typeof approve>) {
+    void write({
+      label: `${verb} ${person.name}`,
+      key: `member:${person.id}`,
+      fail: `Could not answer ${person.name}`,
+      apply: onGone,
+      revert: onBack,
+      commit: () => commit(person.id),
+      undoCommit: () => requeue(person.id),
+    });
+  }
+  return (
+    <div className={row}>
+      <span className="min-w-0 truncate">
+        {person.name}
+        <span className="ml-2 text-[12px] text-ink-3">{person.role === "student" ? `Grade ${person.grade ?? "?"}` : "Staff"}</span>
+      </span>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button onClick={() => answer("Declined", decline)}>Decline</Button>
+        <Button variant="ink" onClick={() => answer("Approved", approve)}>
+          Approve
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function InviteSection({ links, pending }: { links: JoinLink[]; pending: PendingMember[] }) {
+  const [tokens, setTokens] = useState<Record<string, string>>(() => Object.fromEntries(links.map((l) => [l.kind, l.token])));
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const shown = pending.filter((p) => !gone.has(p.id));
+  const mark = (id: string, on: boolean) =>
+    setGone((g) => {
+      const n = new Set(g);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+
+  return (
+    <section id="invite" className="mb-8 scroll-mt-8">
+      <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">Invite</h2>
+      <div className="divide-y divide-line">
+        {ROWS.map((r) => (
+          <LinkRow key={r.kind} {...r} token={tokens[r.kind]} onToken={(t) => setTokens((s) => ({ ...s, [r.kind]: t }))} />
+        ))}
+      </div>
+      <h2 className="mt-5 mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">Waiting for approval</h2>
+      {shown.length ? (
+        <div className="divide-y divide-line">
+          {shown.map((p) => (
+            <Waiting key={p.id} person={p} onGone={() => mark(p.id, true)} onBack={() => mark(p.id, false)} />
+          ))}
+        </div>
+      ) : (
+        <p className={`${row} text-ink-3`}>No one is waiting.</p>
+      )}
+    </section>
+  );
+}

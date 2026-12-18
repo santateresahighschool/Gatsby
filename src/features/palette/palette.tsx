@@ -20,6 +20,8 @@ const PAGES = [
   { label: "Switch school", href: "/schools", keys: [] },
 ];
 
+const INVITE = ["Invite students", "Invite staff", "Pending members"];
+
 export function Palette() {
   const t = useTeacher();
   return (
@@ -56,6 +58,14 @@ function Body() {
           {PAGES.map((p) => (
             <Item key={p.href} value={`go ${p.label}`} onSelect={run(() => router.push(p.href))} keys={p.keys}>
               {p.label}
+            </Item>
+          ))}
+        </Command.Group>
+
+        <Command.Group heading="Invite">
+          {INVITE.map((l) => (
+            <Item key={l} value={`invite ${l}`} onSelect={run(() => router.push("/teacher/settings#invite"))}>
+              {l}
             </Item>
           ))}
         </Command.Group>

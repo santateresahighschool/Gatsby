@@ -62,6 +62,8 @@ export function cleanNext(next: string | null | undefined): string | null {
 // Honors `next` only when the person's role may open it; `home` is where their role belongs.
 export function safeNext(next: string | null | undefined, home: string): string {
   const path = cleanNext(next);
+  // A join link survives sign-in whatever the roster says, because opening it is how someone gets on the roster.
+  if (path && /^\/join\/[A-Za-z0-9_-]+$/.test(path)) return path;
   if (!path || home.startsWith("/not-on-roster")) return home;
   if (home !== "/teacher" && /^\/(teacher|kiosk)(\/|\?|$)/.test(path)) return home;
   return path;
