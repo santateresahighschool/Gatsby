@@ -5,8 +5,8 @@ import { sheet, Stage } from "./vignette-parts";
 import s from "./vignettes.module.css";
 
 // Canvas by Instructure's own logo, used with Instructure's permission.
-export function CanvasLogo({ height = 20, className }: { height?: number; className?: string }) {
-  return <Image src="/home/logos/canvas.png" alt="Canvas by Instructure" width={Math.round(height * 3.41)} height={height} className={cn("w-auto", className)} style={{ height }} />;
+export function CanvasLogo({ height, className }: { height?: number; className?: string }) {
+  return <Image src="/home/logos/canvas.svg" alt="Canvas" width={2332} height={592} unoptimized className={cn("w-auto", className)} style={height ? { height } : undefined} />;
 }
 
 const SESSIONS = [
@@ -119,7 +119,6 @@ export function FreeVignette() {
     <Stage>
       <div className={cn(sheet, "inset-3 flex flex-col justify-center px-5")}>
         <span className="text-[28px] leading-8 font-semibold tracking-[-0.02em]">$0</span>
-        <span className="text-ink-2">for every student</span>
         <div className={cn(s.loop, "mt-4 grid grid-cols-4 gap-2")}>
           {[9, 10, 11, 12].map((g) => (
             <span key={g} className="relative flex flex-col items-center gap-1 rounded-[8px] bg-panel py-2">

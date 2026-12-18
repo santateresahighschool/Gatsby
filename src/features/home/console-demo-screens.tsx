@@ -5,7 +5,7 @@ import { clock, dayShort, duration, hours } from "@/lib/time";
 
 export type Decisions = Record<string, "present" | "absent">;
 
-const hit = "hit grid h-8 place-items-center rounded-[8px] px-3 text-[13px] font-medium transition-colors";
+const hit = "hit grid h-11 md:h-8 place-items-center rounded-[8px] px-3 text-[13px] font-medium transition-colors";
 
 export function ReviewScreen({ signups, decided, onDecide }: { signups: SignupRow[]; decided: Decisions; onDecide: (id: string, v: "present" | "absent" | undefined) => void }) {
   return (
@@ -25,7 +25,7 @@ export function ReviewScreen({ signups, decided, onDecide }: { signups: SignupRo
               <span className="flex items-center gap-2">
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", v === "present" ? "bg-ok/12 text-ok" : "bg-bad/10 text-bad")}>{v === "present" ? "Present" : "Absent"}</span>
                 {/* token-ok: undo is a plain button in a preview */}
-                <button type="button" onClick={() => onDecide(r.id, undefined)} className="hit px-2 text-ink-2 hover:text-ink">
+                <button type="button" onClick={() => onDecide(r.id, undefined)} className="hit h-11 px-2 text-ink-2 hover:text-ink md:h-auto">
                   Undo
                 </button>
               </span>

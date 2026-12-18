@@ -1,12 +1,11 @@
 import Image from "next/image";
-import styles from "./partners.module.css";
 
 // [file, name, width/height]. The owner's team has worked with these organizations, in the owner's order; no claim that they use Gatsby (ADR 0038). Canvas is an integration and sits in the wall with Instructure's permission.
 const LOGOS = [
   ["microsoft.svg", "Microsoft", 4.69],
   ["yc.svg", "Y Combinator", 4.88],
   ["harvard.svg", "Harvard University", 3.64],
-  ["canvas.png", "Canvas by Instructure", 3.41],
+  ["canvas.svg", "Canvas by Instructure", 3.94],
   ["stanford.svg", "Stanford University", 4.77],
   ["mit.svg", "MIT", 1.78],
   ["berkeley.svg", "UC Berkeley", 3.67],
@@ -25,36 +24,25 @@ const LOGOS = [
 // Every mark gets about the same visual area, capped at 36px tall so squarish crests do not shout.
 const AREA = 3600;
 
-function Row({ hidden }: { hidden?: boolean }) {
-  return (
-    <ul aria-hidden={hidden} className="flex shrink-0 items-center">
-      {LOGOS.map(([file, name, ratio]) => {
-        const h = Math.min(36, Math.round(Math.sqrt(AREA / ratio)));
-        const w = Math.round(h * ratio);
-        return (
-          <li key={file} className="mr-16 flex h-12 items-center lg:mr-24">
-            <Image src={`/home/logos/${file}`} alt={hidden ? "" : name} width={w} height={h} unoptimized style={{ width: w }} className="h-auto max-w-none saturate-[1.3]" />
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-// The wall under the hero: official marks in color on one endless belt that drifts left to right, two copies of the row so the loop has no seam. Reduced motion pauses it.
+// The wall under the hero: official marks with a little of their color, one static centered wall that wraps into centered rows at every width.
 export function Partners() {
   return (
     <section aria-labelledby="partners" className="mt-16 lg:mt-20">
       <h2 id="partners" className="sr-only">
         Organizations we have worked with
       </h2>
-      <div className={styles.wall}>
-        <div className={styles.belt}>
-          <Row />
-          <Row hidden />
-        </div>
-      </div>
-      <p className="mt-8 text-[15px] text-ink-2">and everything your student body runs on</p>
+      <ul className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-center gap-x-12 gap-y-6 lg:gap-x-16 lg:gap-y-8">
+        {LOGOS.map(([file, name, ratio]) => {
+          const h = Math.min(36, Math.round(Math.sqrt(AREA / ratio)));
+          const w = Math.round(h * ratio);
+          return (
+            <li key={file} className="flex h-12 items-center">
+              <Image src={`/home/logos/${file}`} alt={name} width={w} height={h} unoptimized style={{ width: w }} className="h-auto max-w-none saturate-[0.5]" />
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-8 text-center text-[15px] text-ink-2">and everything your student body runs on</p>
     </section>
   );
 }

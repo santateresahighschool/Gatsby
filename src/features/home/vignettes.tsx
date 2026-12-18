@@ -45,19 +45,6 @@ export function SignupsVignette() {
   );
 }
 
-export function TextsVignette() {
-  return (
-    <Stage>
-      <div className={cn(sheet, "top-3 left-[70px] flex h-[172px] w-[160px] flex-col rounded-[20px] border-[3px] border-ink/85 px-3 pt-2")}>
-        <span className="mx-auto h-1 w-8 rounded-full bg-ink/15" />
-        <span className="mt-3 text-center text-[11px] text-ink-3">Gatsby</span>
-        <span className="mt-2 max-w-[116px] rounded-[12px] bg-panel px-3 py-1.5 leading-[15px] text-ink-2">Library tutoring today, 3:00 in the library.</span>
-        <span className={cn(s.bubble, "mt-2 max-w-[124px] rounded-[12px] bg-ink px-3 py-1.5 leading-[15px] text-bg")}>Concessions tomorrow, 5:00 in the gym lobby.</span>
-      </div>
-    </Stage>
-  );
-}
-
 export function DoorVignette() {
   return (
     <Stage>

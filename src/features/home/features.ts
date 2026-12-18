@@ -57,7 +57,7 @@ export const FEATURES: Feature[] = [
   },
   {
     id: "grades",
-    title: "Grades go to Canvas.",
+    title: "Grades go to",
     body: "Gatsby turns each student's hours into points and writes them into the ASB course in Canvas, so the grade nobody wanted to type is already there.",
     steps: [
       "Hours add up over the term as students scan in and out.",
