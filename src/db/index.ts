@@ -259,3 +259,4 @@ export async function getKioskCode(shiftId: string): Promise<KioskCode> {
   return { code: rows[0].code, secondsLeft: rows[0].seconds_left };
 }
 export * from "./roles";
+export * from "./kiosk";

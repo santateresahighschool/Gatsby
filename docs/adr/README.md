@@ -21,6 +21,7 @@
 - [0019 Canvas writes behind a confirmed batch, and the median curve](0019-canvas-writes-and-curve.md)
 - [0020 Texts go through Textbelt](0020-texts-via-textbelt.md)
 - [0021 Staff and scoped admin: access is grants, and is_teacher() means admin](0021-staff-and-scoped-admin.md)
+- [0023 Kiosk devices, QR check-in and the door](0023-kiosk-devices.md)
 - [0024 SignUpGenius import, with one sanctioned exception to the append-only ledger](0024-signupgenius-import.md)
 - [0025 Settings registry, smart search and the WASD keymap](0025-settings-smart-search-keymap.md)
 - [0026 Console for students and staff: roles, templates, series, stipends and cancelled shifts](0026-console-for-students-and-staff.md)
