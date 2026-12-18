@@ -1,0 +1,366 @@
+<!doctype html>
+<!-- Throwaway prototype for DESIGN.md. Screens: #phone, #kiosk, #teacher. avoid-ai-design-ignore: T1 C1 (Inter and violet are brief choices, ADR 0010) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gatsby prototype</title>
+<link rel="preconnect" href="https://rsms.me/">
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<style>
+:root{
+  --bg:oklch(0.995 0.002 85);--panel:oklch(0.978 0.003 85);--line:oklch(0.925 0.004 85);
+  --ink:oklch(0.22 0.01 285);--ink-2:oklch(0.50 0.01 285);--ink-3:oklch(0.66 0.008 285);
+  --accent:oklch(0.50 0.13 290);--accent-wash:oklch(0.965 0.02 290);
+  --ok:oklch(0.58 0.12 155);--warn:oklch(0.70 0.13 75);--bad:oklch(0.56 0.17 25);
+  --ease:cubic-bezier(0.23,1,0.32,1);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums}
+.display{font-family:InterDisplay,Inter,sans-serif;letter-spacing:-0.015em;font-weight:600}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.screen{display:none;height:100%}
+.screen.on{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- phone ---------- */
+#phone{max-width:430px;margin:0 auto;position:relative;overflow:hidden;font-size:16px}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.signin{justify-content:space-between;padding:96px 28px calc(40px + env(safe-area-inset-bottom))}
+.wordmark{font-size:15px;font-weight:600;letter-spacing:0.02em}
+.signin h1{font-size:32px;line-height:1.15;margin-top:20px}
+.signin p{color:var(--ink-2);margin-top:12px;line-height:1.5}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;height:52px;width:100%;border:1px solid var(--line);border-radius:12px;font-weight:500;background:#fff}
+.gbtn:active{transform:scale(0.98)}
+.signin small{display:block;text-align:center;color:var(--ink-3);font-size:13px;margin-top:14px}
+.top{padding:56px 20px 8px}
+.top h1{font-size:28px}
+.top .sub{color:var(--ink-2);font-size:15px;margin-top:4px}
+.scroll{flex:1;overflow:auto;padding:0 20px 120px;overscroll-behavior:contain}
+.day{font-size:13px;color:var(--ink-3);margin:24px 0 4px;font-weight:500}
+.shift{display:flex;align-items:center;gap:14px;min-height:72px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.shift .t{flex:1}
+.shift .n{font-weight:500}
+.shift .m{color:var(--ink-2);font-size:14px;margin-top:2px}
+.pill{font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.pill.mine{color:var(--accent)}
+.pill.full{color:var(--warn)}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--line);background:color-mix(in oklch,var(--bg) 85%,transparent);backdrop-filter:blur(16px);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;height:60px;font-size:12px;color:var(--ink-3);font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tabs button.on{color:var(--ink)}
+.tabs svg{width:22px;height:22px}
+.scrim{position:absolute;inset:0;background:oklch(0.2 0.01 285 / 0.25);opacity:0;pointer-events:none;transition:opacity 200ms var(--ease)}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:12px 12px 0 0;padding:12px 24px calc(24px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform 200ms var(--ease)}
+.drawer.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 20px}
+.drawer h2{font-size:24px}
+.facts{margin:20px 0 24px;display:grid;grid-template-columns:auto 1fr;gap:10px 20px;font-size:15px}
+.facts dt{color:var(--ink-3)}
+.cta{height:52px;width:100%;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:500}
+.cta.accent{background:var(--accent)}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:var(--ink);color:var(--bg);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;font-size:15px;opacity:0;transform:translateY(8px);transition:all 200ms var(--ease);pointer-events:none}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast button{color:oklch(0.8 0.08 290);font-weight:500}
+.big{font-size:64px;line-height:1;margin-top:28px}
+.big span{font-size:20px;color:var(--ink-3);font-weight:500}
+.bar{height:6px;border-radius:3px;background:var(--line);margin:16px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:62%}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid var(--line)}
+.row .m{color:var(--ink-2);font-size:14px}
+.rank{width:28px;color:var(--ink-3);font-weight:500}
+.row.me{background:var(--accent-wash);margin:0 -20px;padding:0 20px;border-color:transparent}
+.seg{display:flex;gap:4px;background:var(--panel);border-radius:10px;padding:3px;margin-top:16px}
+.seg button{flex:1;height:34px;border-radius:8px;font-size:14px;color:var(--ink-2);font-weight:500}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px oklch(0 0 0 / 0.06)}
+.done{background:var(--accent);color:#fff;justify-content:center;align-items:center;text-align:center;padding:24px}
+.done .ck{width:72px;height:72px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;transform:scale(0.6);opacity:0;transition:all 260ms var(--ease)}
+.done.on .ck{transform:none;opacity:1}
+.done h1{font-size:30px;margin-top:28px}
+.done p{opacity:0.85;margin-top:8px;font-size:17px}
+.done .tot{margin-top:40px;font-size:15px;opacity:0.85}
+.done button{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:24px;right:24px;height:52px;border-radius:12px;background:rgb(255 255 255 / 0.16);color:#fff;font-weight:500}
+
+/* ---------- kiosk ---------- */
+#kiosk{background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:40px}
+#kiosk.on{display:flex}
+#kiosk .head{text-align:center}
+#kiosk h1{font-size:40px}
+#kiosk .when{color:var(--ink-2);font-size:20px;margin-top:8px}
+#qr{height:56vh;aspect-ratio:1;padding:20px;border:1px solid var(--line);border-radius:16px;background:#fff}
+#qr svg{width:100%;height:100%}
+.ring{height:3px;width:min(56vh,600px);background:var(--line);border-radius:2px;overflow:hidden}
+.ring i{display:block;height:100%;background:var(--ink-3);animation:tick 30s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.count{font-size:22px;color:var(--ink-2)}
+.count b{color:var(--ink);font-weight:600}
+.feed{display:flex;gap:10px;min-height:36px}
+.feed span{font-size:15px;padding:8px 14px;border-radius:18px;background:var(--accent-wash);color:var(--accent);font-weight:500;animation:in 240ms var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.fallback{color:var(--ink-3);font-size:15px}
+
+/* ---------- teacher ---------- */
+#teacher{font-size:13px;line-height:20px}
+#teacher.on{display:grid;grid-template-columns:224px 1fr}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.side .ws{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;font-weight:600;margin-bottom:12px}
+.side .ws i{width:18px;height:18px;border-radius:5px;background:var(--ink);display:block}
+.side a{height:28px;display:flex;align-items:center;padding:0 8px;border-radius:6px;color:var(--ink-2);text-decoration:none;font-weight:500;justify-content:space-between}
+.side a.on{background:oklch(0.94 0.004 85);color:var(--ink)}
+.side .grp{color:var(--ink-3);font-size:12px;padding:16px 8px 4px;font-weight:500}
+.side kbd,.k{font:500 11px Inter;color:var(--ink-3);border:1px solid var(--line);border-radius:4px;padding:0 5px;line-height:16px;background:var(--bg)}
+.main{display:flex;flex-direction:column;min-width:0;position:relative;overflow:hidden}
+.hdr{height:44px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 16px}
+.hdr .ttl{font-weight:600;margin-right:8px}
+.viewsw{display:flex;gap:2px}
+.viewsw button{height:26px;padding:0 10px;border-radius:6px;color:var(--ink-2);font-weight:500}
+.viewsw button.on{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sp{flex:1}
+.ghost{height:26px;padding:0 10px;border-radius:6px;color:var(--ink-2);font-weight:500;display:flex;align-items:center;gap:6px}
+.ghost:hover{background:var(--panel)}
+.filters{height:40px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 16px}
+.chip{height:24px;display:flex;align-items:center;border:1px solid var(--line);border-radius:6px;font-size:12px;overflow:hidden}
+.chip span{padding:0 8px;height:100%;display:flex;align-items:center}
+.chip span+span{border-left:1px solid var(--line);color:var(--ink-2)}
+.chip b{font-weight:500}
+.tbl{flex:1;overflow:auto}
+.ghead{height:36px;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);font-weight:500;position:sticky;top:0}
+.ghead .c{color:var(--ink-3)}
+.r{height:36px;display:grid;grid-template-columns:28px 1.4fr 70px 1fr 110px 90px 80px;align-items:center;padding:0 16px;border-bottom:1px solid var(--line);cursor:default}
+.r:hover{background:oklch(0.985 0.003 85)}
+.r.cur{box-shadow:inset 2px 0 0 var(--accent);background:oklch(0.982 0.004 85)}
+.r.sel{background:var(--accent-wash)}
+.r .cb{width:14px;height:14px;border:1px solid var(--ink-3);border-radius:4px;opacity:0;display:grid;place-items:center}
+.r:hover .cb,.r.sel .cb,.anysel .r .cb{opacity:1}
+.r.sel .cb{background:var(--accent);border-color:var(--accent)}
+.r .nm{font-weight:500}
+.r .dim{color:var(--ink-2)}
+.st{display:flex;align-items:center;gap:6px}
+.st i{width:7px;height:7px;border-radius:50%;display:block}
+.bulk{position:absolute;left:50%;bottom:20px;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:10px;height:40px;display:flex;align-items:center;gap:4px;padding:0 6px 0 14px;transition:all 160ms var(--ease)}
+.bulk.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.bulk button{height:28px;padding:0 10px;border-radius:6px;color:var(--bg);display:flex;gap:6px;align-items:center}
+.bulk button:hover{background:rgb(255 255 255 / 0.1)}
+.bulk .k{background:transparent;border-color:rgb(255 255 255 / 0.25);color:rgb(255 255 255 / 0.6)}
+.peek{position:absolute;top:0;right:0;bottom:0;width:400px;background:var(--bg);border-left:1px solid var(--line);transform:translateX(100%);transition:transform 180ms var(--ease);padding:20px 24px;box-shadow:-8px 0 24px oklch(0 0 0 / 0.04)}
+.peek.on{transform:none}
+.peek h2{font-size:20px}
+.peek .meta{color:var(--ink-2);margin-top:2px}
+.peek dl{display:grid;grid-template-columns:110px 1fr;gap:10px;margin:24px 0}
+.peek dt{color:var(--ink-3)}
+.log{border-top:1px solid var(--line);padding-top:16px;color:var(--ink-2);display:flex;flex-direction:column;gap:10px}
+.pal{position:absolute;inset:0;background:oklch(0.2 0.01 285 / 0.12);display:none;justify-content:center;padding-top:14vh}
+.pal.on{display:flex}
+.pal .box{width:560px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 16px 48px oklch(0 0 0 / 0.12);overflow:hidden;height:fit-content}
+.pal input{width:100%;height:48px;border:0;border-bottom:1px solid var(--line);padding:0 16px;font:inherit;font-size:15px;outline:none;background:transparent}
+.pal .it{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.pal .it.on{background:var(--panel)}
+.pal .ctx{font-size:12px;color:var(--ink-3);padding:10px 16px 4px}
+.ttoast{position:absolute;right:20px;bottom:20px;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 14px;display:flex;gap:16px;opacity:0;transition:opacity 160ms;pointer-events:none}
+.ttoast.on{opacity:1;pointer-events:auto}
+.ttoast button{color:oklch(0.8 0.08 290);font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- ============ PHONE ============ -->
+<div id="phone" class="screen">
+  <section class="view signin on" data-v="signin">
+    <div>
+      <div class="wordmark">Gatsby</div>
+      <h1 class="display">Santa Teresa ASB</h1>
+      <p>Sign up for shifts, check in when you arrive, and watch your hours add up.</p>
+    </div>
+    <div>
+      <button class="gbtn" id="google"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.8c-.5 3-2.4 5.6-5.2 7.3v6h8.4c4.9-4.5 6-11 6-16.9z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-8.4-6c-2.3 1.5-5 2.4-6.2 2.4-5.9 0-10.9-4-12.7-9.3H2.6v6.2C6.2 41 14.4 46 24 46z"/><path fill="#FBBC05" d="M11.3 27.7c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2v-6.2H2.6C.9 16.5 0 19.9 0 23.5s.9 7 2.6 10.4z"/><path fill="#EA4335" d="M24 10c3.3 0 6.2 1.1 8.6 3.4l6.4-6.4C35 3.4 30 1 24 1 14.4 1 6.2 6 2.6 13.1l8.7 6.2C13.1 14 18.1 10 24 10z"/></svg>Continue with Google</button>
+      <small>Use your @students.esuhsd.org account</small>
+    </div>
+  </section>
+
+  <section class="view" data-v="shifts">
+    <div class="top"><h1 class="display">Shifts</h1><div class="sub">4 open this week</div></div>
+    <div class="scroll">
+      <div class="day">Today, Thu Dec 17</div>
+      <button class="shift" data-open="help"><div class="t"><div class="n">After-school help</div><div class="m num">3:00 – 4:30 · Room 204</div></div><span class="pill mine">You're in</span></button>
+      <div class="day">Fri Dec 18</div>
+      <button class="shift" data-open="toy"><div class="t"><div class="n">Toy drive sorting</div><div class="m num">12:30 – 1:15 · Gym lobby</div></div><span class="pill num">5 left</span></button>
+      <button class="shift"><div class="t"><div class="n">Winter rally setup</div><div class="m num">6:45 – 8:00 AM · Main gym</div></div><span class="pill full">Waitlist</span></button>
+      <div class="day">Sat Dec 19</div>
+      <button class="shift"><div class="t"><div class="n">Holiday food bank</div><div class="m num">9:00 – 12:00 · Off campus</div></div><span class="pill num">11 left</span></button>
+    </div>
+    <div class="scrim" id="scrim"></div>
+    <div class="drawer" id="drawer">
+      <div class="grab"></div>
+      <h2 class="display">Toy drive sorting</h2>
+      <dl class="facts num"><dt>When</dt><dd>Fri Dec 18, 12:30 – 1:15</dd><dt>Where</dt><dd>Gym lobby</dd><dt>Credit</dt><dd>Actual time, up to 0.75 h</dd><dt>Spots</dt><dd>5 of 12 left</dd></dl>
+      <button class="cta" id="signup">Sign up</button>
+    </div>
+    <div class="toast" id="toast"><span>You're in for Fri 12:30</span><button>Undo</button></div>
+  </section>
+
+  <section class="view" data-v="hours">
+    <div class="top"><h1 class="display">Hours</h1></div>
+    <div class="scroll">
+      <div class="big display num">24.5<span> / 40 h</span></div>
+      <div class="bar"><i></i></div>
+      <div class="sub num" style="color:var(--ink-2);font-size:14px">On pace · 15.5 h to go by May 29</div>
+      <div class="day">Recent</div>
+      <div class="row"><div><div>After-school help</div><div class="m num">Tue Dec 15 · 3:04 – 4:31</div></div><b class="num">1.5</b></div>
+      <div class="row"><div><div>Canned food count</div><div class="m num">Sat Dec 12</div></div><b class="num">3.0</b></div>
+      <div class="row"><div><div>Request: library tutoring</div><div class="m">Waiting on Mr. Pham</div></div><span class="pill full num">2.0</span></div>
+    </div>
+  </section>
+
+  <section class="view" data-v="board">
+    <div class="top"><h1 class="display">Leaderboard</h1>
+      <div class="seg"><button class="on">Grade 11</button><button>School</button><button>Classes</button></div></div>
+    <div class="scroll">
+      <div class="row"><div style="display:flex"><span class="rank num">1</span>Maya R.</div><b class="num">48.0</b></div>
+      <div class="row"><div style="display:flex"><span class="rank num">2</span>Daniel O.</div><b class="num">41.5</b></div>
+      <div class="row"><div style="display:flex"><span class="rank num">3</span>Priya S.</div><b class="num">33.0</b></div>
+      <div class="row me"><div style="display:flex"><span class="rank num">9</span>You</div><b class="num">24.5</b></div>
+      <div class="row"><div style="display:flex"><span class="rank num">10</span>Leo T.</div><b class="num">23.0</b></div>
+    </div>
+  </section>
+
+  <section class="view done" data-v="done">
+    <div class="ck"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 class="display" id="doneT">Checked in</h1>
+    <p class="num" id="doneS">After-school help · 3:02 PM</p>
+    <div class="tot num" id="doneTot">Scan again when you leave</div>
+    <div aria-live="polite" class="sr" style="position:absolute;left:-9999px" id="live"></div>
+    <button id="doneBtn">Done</button>
+  </section>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button class="on" data-tab="shifts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Shifts</button>
+    <button data-tab="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Hours</button>
+    <button data-tab="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 20V11M12 20V5M18 20v-6"/></svg>Leaderboard</button>
+  </nav>
+</div>
+
+<!-- ============ KIOSK ============ -->
+<div id="kiosk" class="screen">
+  <div class="head"><h1 class="display">After-school help</h1><div class="when num">Thu Dec 17 · 3:00 – 4:30 · Room 204</div></div>
+  <div id="qr"></div>
+  <div class="ring"><i></i></div>
+  <div class="count num"><b id="kc">12</b> here now · 3 checked out</div>
+  <div class="feed" id="feed"></div>
+  <div class="fallback">No phone? Type your name <span class="k">N</span></div>
+</div>
+
+<!-- ============ TEACHER ============ -->
+<div id="teacher" class="screen">
+  <aside class="side">
+    <div class="ws"><i></i>Santa Teresa ASB</div>
+    <a href="#">Today <kbd>G T</kbd></a>
+    <a href="#">Triage <span class="num" style="color:var(--ink-3)">7</span></a>
+    <a href="#" class="on">Signups</a>
+    <a href="#">Events</a>
+    <a href="#">Students</a>
+    <a href="#">Hours</a>
+    <div class="grp">Views</div>
+    <a href="#">Behind pace</a>
+    <a href="#">Missing check-out</a>
+    <a href="#">This week's rally crew</a>
+  </aside>
+  <div class="main" id="main">
+    <div class="hdr">
+      <span class="ttl">Signups</span>
+      <div class="viewsw"><button class="on">Table</button><button>Board</button><button>Calendar</button></div>
+      <span class="sp"></span>
+      <button class="ghost">Filter <span class="k">F</span></button>
+      <button class="ghost">Display</button>
+      <button class="ghost" id="palBtn">Search <span class="k">⌘K</span></button>
+    </div>
+    <div class="filters">
+      <div class="chip"><span>Event</span><span><b>is After-school help</b></span></div>
+      <div class="chip"><span>Date</span><span><b>this week</b></span></div>
+      <button class="ghost" style="height:24px;font-size:12px">+ Filter</button>
+      <span class="sp"></span><span style="color:var(--ink-3);font-size:12px">Grouped by shift · 3 views</span>
+    </div>
+    <div class="tbl" id="tbl"></div>
+    <div class="bulk" id="bulk"><span class="num" id="selN">0 selected</span>
+      <button data-act="present">Mark present <span class="k">A</span></button>
+      <button>Move shift <span class="k">M</span></button>
+      <button>Message</button>
+      <button>Remove</button>
+    </div>
+    <div class="peek" id="peek"></div>
+    <div class="ttoast" id="ttoast"><span id="ttxt"></span><button>Undo <span class="k" style="border-color:rgb(255 255 255/.25)">⌘Z</span></button></div>
+    <div class="pal" id="pal"><div class="box">
+      <input placeholder="Type a command or search…" id="palIn">
+      <div class="ctx num" id="palCtx">3 signups selected</div>
+      <div class="it on">Mark present<span class="k">A</span></div>
+      <div class="it">Mark absent</div>
+      <div class="it">Move to another shift<span class="k">M</span></div>
+      <div class="it">Message selected students</div>
+      <div class="it">Export to CSV</div>
+      <div class="ctx">Create</div>
+      <div class="it">New shift<span class="k">C</span></div>
+      <div class="it">Draft event from text…</div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function route(){const h=(location.hash||'#phone').slice(1);$$('.screen').forEach(s=>s.classList.toggle('on',s.id===h));}
+addEventListener('hashchange',route);route();
+
+/* phone */
+function go(v){$$('#phone .view').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$('#tabs').hidden=(v==='signin'||v==='done');$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===v));}
+$('#google').onclick=()=>go('shifts');
+$$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+const openD=on=>{$('#drawer').classList.toggle('on',on);$('#scrim').classList.toggle('on',on)};
+$('[data-open=toy]').onclick=()=>openD(true);
+$('#scrim').onclick=()=>openD(false);
+$('#signup').onclick=()=>{openD(false);const p=$('[data-open=toy] .pill');p.textContent="You're in";p.className='pill mine';$('#toast').classList.add('on');setTimeout(()=>$('#toast').classList.remove('on'),2600)};
+let scans=0;
+window.scan=()=>{scans++;go('done');requestAnimationFrame(()=>$('.done').classList.add('on'));
+  if(scans===1){$('#doneT').textContent='Checked in';$('#doneS').textContent='After-school help · 3:02 PM';$('#doneTot').textContent='Scan again when you leave'}
+  else{$('#doneT').textContent='Checked out';$('#doneS').textContent='1 h 28 m logged · 4:30 PM';$('#doneTot').textContent='26.0 of 40 hours'}
+  $('#live').textContent=$('#doneT').textContent+'. '+$('#doneS').textContent;};
+$('#doneBtn').onclick=()=>{$('.done').classList.remove('on');go('hours')};
+
+/* kiosk: deterministic fake code that re-rolls each cycle */
+function code(seed){let s=seed,r=()=>(s=(s*16807)%2147483647)/2147483647,n=29,c='';
+  const finder=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="none" stroke="currentColor"/><rect x="${x+2}" y="${y+2}" width="3" height="3"/>`;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const inF=(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);if(!inF&&r()>0.52)c+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+  return `<svg viewBox="-1 -1 31 31" fill="oklch(0.22 0.01 285)" style="color:oklch(0.22 0.01 285)" shape-rendering="crispEdges"><g stroke-width="1" transform="translate(.5 .5)">${finder(0,0)}${finder(n-7,0)}${finder(0,n-7)}</g>${c}</svg>`}
+let seed=7;$('#qr').innerHTML=code(seed);setInterval(()=>{$('#qr').innerHTML=code(++seed)},30000);
+window.arrive=name=>{const k=$('#kc');k.textContent=+k.textContent+1;const s=document.createElement('span');s.textContent=name+' checked in';$('#feed').prepend(s);while($('#feed').children.length>3)$('#feed').lastChild.remove()};
+
+/* teacher */
+const groups=[
+ {t:'Mon Dec 14 · 3:00 – 4:30',rows:[['Maya Rodriguez',11,'3:01 – 4:30','Checked out','ok','1.5'],['Daniel Okafor',11,'3:06 – 4:29','Checked out','ok','1.4'],['Priya Shah',12,'3:00 – —','Missing check-out','warn','—']]},
+ {t:'Thu Dec 17 · 3:00 – 4:30',rows:[['Leo Tran',10,'3:02 –','Here now','accent','—'],['Ava Kim',9,'3:04 –','Here now','accent','—'],['Noah Patel',12,'—','Signed up','ink-3','—'],['Sofia Lopez',10,'—','Signed up','ink-3','—'],['Ethan Nguyen',11,'—','Waitlist #1','warn','—']]}];
+let flat=[];
+$('#tbl').innerHTML=groups.map(g=>`<div class="ghead">${g.t}<span class="c num">${g.rows.length}</span></div>`+g.rows.map(r=>{flat.push(r);return `<div class="r" data-i="${flat.length-1}"><span class="cb"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="nm">${r[0]}</span><span class="dim num">Gr ${r[1]}</span><span class="dim num">${r[2]}</span><span class="st"><i style="background:var(--${r[4]})"></i>${r[3]}</span><span class="dim num" style="text-align:right">${r[5]} h</span><span></span></div>`}).join('')).join('');
+const rows=$$('.r');let cur=0;const sel=new Set();
+function paint(){rows.forEach((r,i)=>{r.classList.toggle('cur',i===cur);r.classList.toggle('sel',sel.has(i))});$('#main').classList.toggle('anysel',sel.size>0);$('#bulk').classList.toggle('on',sel.size>0);$('#selN').textContent=sel.size+' selected';$('#palCtx').textContent=sel.size?sel.size+' signups selected':'Signups';}
+function peek(on){const p=$('#peek');if(on){const r=flat[cur];p.innerHTML=`<h2 class="display">${r[0]}</h2><div class="meta num">Grade ${r[1]} · 24.5 of 40 h · on pace</div><dl class="num"><dt>Shift</dt><dd>After-school help</dd><dt>Status</dt><dd>${r[3]}</dd><dt>Time</dt><dd>${r[2]}</dd><dt>Credit</dt><dd>Actual time, max 1.5 h</dd><dt>Device</dt><dd>iPhone · bound 3:02 PM</dd></dl><div class="log"><div>Signed up Dec 10, 8:14 PM</div><div>Checked in by scan, 3:02 PM</div></div>`}p.classList.toggle('on',on)}
+function toast(t){$('#ttxt').textContent=t;$('#ttoast').classList.add('on');setTimeout(()=>$('#ttoast').classList.remove('on'),2600)}
+function present(){const ix=sel.size?[...sel]:[cur];ix.forEach(i=>{const r=rows[i].querySelector('.st');r.innerHTML='<i style="background:var(--ok)"></i>Present'});toast(ix.length+' marked present');sel.clear();paint()}
+$('[data-act=present]').onclick=present;
+rows.forEach((r,i)=>r.onclick=e=>{cur=i;if(e.shiftKey||e.target.closest('.cb')){sel.has(i)?sel.delete(i):sel.add(i)}paint()});
+$('#palBtn').onclick=()=>{$('#pal').classList.add('on');$('#palIn').focus()};
+addEventListener('keydown',e=>{if(location.hash!=='#teacher')return;
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();$('#pal').classList.toggle('on');$('#palIn').focus();return}
+  if($('#pal').classList.contains('on')){if(e.key==='Escape')$('#pal').classList.remove('on');if(e.key==='Enter'){$('#pal').classList.remove('on');present()}return}
+  const k=e.key.toLowerCase();
+  if(k==='j'){cur=Math.min(rows.length-1,cur+1);peek($('#peek').classList.contains('on'))}
+  else if(k==='k'){cur=Math.max(0,cur-1);peek($('#peek').classList.contains('on'))}
+  else if(k==='x'){sel.has(cur)?sel.delete(cur):sel.add(cur)}
+  else if(k===' '){e.preventDefault();peek(!$('#peek').classList.contains('on'))}
+  else if(k==='a')present();
+  else if(k==='escape'){if($('#peek').classList.contains('on'))peek(false);else sel.clear()}
+  paint()});
+paint();
+</script>
+</body>
+</html>

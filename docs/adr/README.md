@@ -9,3 +9,5 @@
 - [0007 Design direction: light, calm, Linear-grade](0007-design-direction.md)
 - [0008 AI drafts events, the teacher confirms](0008-ai-drafts-events-teacher-confirms.md)
 - [0009 Gatsby lives on the school's own accounts](0009-own-accounts-for-hosting.md)
+- [0010 Design system built from Linear's principles, not its pixels](0010-design-system-from-linear-principles.md)
+- [0011 Visual-first skeleton, and the teacher flows that matter most](0011-visual-first-skeleton-and-pham-flows.md)
