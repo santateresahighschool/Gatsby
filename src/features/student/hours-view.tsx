@@ -93,7 +93,8 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
   return (
     <>
       <Header title="Hours" />
-      <div className="px-5">
+      <div className="px-5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] min-[900px]:items-start min-[900px]:gap-x-24">
+        <div>
         <button
           type="button"
           onClick={() => setClock((c) => !c)}
@@ -120,7 +121,9 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
         )}
 
         <RemindToggle />
+        </div>
 
+        <div className="min-[900px]:pt-8">
         <h2 className="mt-4 mb-1 font-medium text-ink-3">{term}</h2>
         {current.length === 0 && (
           <Link href="/shifts" className="flex min-h-12 items-center text-ink-2">
@@ -151,6 +154,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
             Request hours
           </button>
         )}
+        </div>
       </div>
 
       <Sheet open={open} onOpenChange={setOpen} title="Request hours" className={FLUSH_SHEET}>

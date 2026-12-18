@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/ui/button";
 import { ThreadArc } from "@/ui/wordmark";
 import { sendCode } from "./actions";
-import { looksLikeEmail, normalizeEmail, suggestEmail } from "./email";
+import { looksLikeEmail, normalizeEmail, offShape, suggestEmail } from "./email";
 import { useBusy } from "./use-busy";
 
 const LAST = "gatsby:last-email";
@@ -34,9 +34,11 @@ export function EmailForm({
   autoFocus,
   onSent,
   domains,
+  shapes,
 }: {
   initial: string;
   domains: string[];
+  shapes: Record<string, string>;
   autoFocus?: boolean;
   onSent: (email: string) => void;
 }) {
@@ -131,6 +133,8 @@ export function EmailForm({
             Did you mean{" "}
             <span className="font-medium text-ink">{suggestion}</span>?
           </button>
+        ) : valid && offShape(email, shapes) ? (
+          <p className="text-base text-ink-2">That doesn&apos;t look like a student address. Check it for a typo.</p>
         ) : remembered ? (
           <button
             type="button"

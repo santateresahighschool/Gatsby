@@ -12,11 +12,14 @@ export async function listSchoolChoices(): Promise<SchoolChoice[]> {
   return data ?? [];
 }
 
-// Every school email domain, student ones first, for the sign-in form's typo fixer.
-export async function listSignInDomains(): Promise<string[]> {
+// Every school email domain, student ones first, for the sign-in form's typo fixer, plus each student domain's address shape.
+export async function listSignInDomains(): Promise<{ domains: string[]; shapes: Record<string, string> }> {
   const supabase = await createClient();
-  const { data, error } = await untypedRpc<{ domain: string }[]>(supabase as never, "sign_in_domains");
+  const { data, error } = await untypedRpc<{ domain: string; shape: string | null }[]>(supabase as never, "sign_in_domains");
   // A missing list only turns the typo fixer off; sign-in itself never depends on it.
-  if (error) return [];
-  return (data ?? []).map((d) => d.domain);
+  const rows = error ? [] : (data ?? []);
+  return {
+    domains: rows.map((d) => d.domain),
+    shapes: Object.fromEntries(rows.flatMap((d) => (d.shape ? [[d.domain, d.shape]] : []))),
+  };
 }
