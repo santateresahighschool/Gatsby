@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CodeForm } from "./code-form";
 import { EmailForm } from "./email-form";
+import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
 import { usePick } from "./pick";
@@ -44,7 +45,7 @@ export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: 
           history.replaceState(null, "", url({ step: "code", email: sent }));
         }}
       />
-      <GoogleRedirect next={destination} />
+      <GoogleButton fallback={<GoogleRedirect next={destination} />} />
     </div>
   );
 }

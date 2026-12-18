@@ -1,0 +1,126 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { signInWithIdToken } from "./id-token";
+import { makeNonce } from "./nonce";
+
+const SRC = "https://accounts.google.com/gsi/client";
+const GIVE_UP_MS = 3000;
+
+type Credential = { credential: string };
+type Gis = {
+  accounts: {
+    id: {
+      initialize: (config: { client_id: string; callback: (r: Credential) => void; nonce: string; use_fedcm_for_prompt: boolean }) => void;
+      renderButton: (el: HTMLElement, options: Record<string, string | number>) => void;
+    };
+  };
+};
+declare global {
+  interface Window {
+    google?: Gis;
+  }
+}
+
+function loadGis(): Promise<Gis> {
+  return new Promise((resolve, reject) => {
+    if (window.google) return resolve(window.google);
+    const script = document.createElement("script");
+    script.src = SRC;
+    script.async = true;
+    script.onload = () => (window.google ? resolve(window.google) : reject(new Error("gis")));
+    script.onerror = () => reject(new Error("gis"));
+    document.head.append(script);
+  });
+}
+
+const DEFAULT_ORIGINS = "https://ourgatsby.com,https://www.ourgatsby.com,http://localhost:3000";
+
+function originAllowed(): boolean {
+  const list = (process.env.NEXT_PUBLIC_GIS_ORIGINS ?? DEFAULT_ORIGINS).split(",").map((o) => o.trim());
+  return list.includes(window.location.origin);
+}
+
+// Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.
+export function GoogleButton({ fallback }: { fallback: ReactNode }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const [state, setState] = useState<"loading" | "ready" | "failed">(
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "loading" : "failed",
+  );
+
+  useEffect(() => {
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    const el = slot.current;
+    if (!clientId || !el) return;
+    let live = true;
+    let failed = false;
+    const fail = () => {
+      failed = true;
+      if (live) setState("failed");
+    };
+    const timer = setTimeout(() => {
+      if (live) fail();
+    }, GIVE_UP_MS);
+
+    // Every attempt gets its own nonce: each credential is used once, so the button is armed again after each one.
+    async function arm(gis: Gis) {
+      const nonce = await makeNonce();
+      if (!live || failed) return;
+      gis.accounts.id.initialize({
+        client_id: clientId!,
+        nonce: nonce.hashed,
+        use_fedcm_for_prompt: true,
+        callback: async ({ credential }) => {
+          try {
+            const { to } = await signInWithIdToken(credential, nonce.raw);
+            router.replace(to);
+          } catch {
+            router.replace("/not-on-roster?why=error");
+          } finally {
+            if (live) arm(gis).catch(() => {});
+          }
+        },
+      });
+      gis.accounts.id.renderButton(el!, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+        width: Math.min(400, el!.clientWidth),
+      });
+    }
+
+    Promise.resolve()
+      .then(() => {
+        if (!originAllowed()) throw new Error("origin");
+        return loadGis();
+      })
+      .then(async (gis) => {
+        if (!live || failed) return;
+        await arm(gis);
+        if (!live || failed) return;
+        clearTimeout(timer);
+        setState("ready");
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        fail();
+      });
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [router]);
+
+  if (state === "failed") return fallback;
+  return (
+    <>
+      <div ref={slot} className="flex h-[52px] w-full items-center justify-center" />
+      <noscript>{fallback}</noscript>
+    </>
+  );
+}
