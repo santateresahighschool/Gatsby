@@ -1,0 +1,113 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { renderSVG } from "uqr";
+import { toast } from "@/lib/write";
+import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
+import { Glyph } from "@/ui/glyph";
+import { Kbd } from "@/ui/kbd";
+import { useTeacher } from "./store";
+
+// What the checklist reads from the database that the console store does not hold.
+export type Setup = { staff: number; waiting: number; studentToken?: string; staffToken?: string };
+
+// Every step's done state is a count of real rows: students and shifts from the console store, staff from the page's read.
+export function setupDone(setup: Setup, students: number, shifts: number) {
+  return { students: students > 0, staff: setup.staff > 1, shift: shifts > 0 };
+}
+
+const link = (token: string) => `${window.location.origin}/join/${token}`;
+
+async function copy(token: string | undefined) {
+  if (!token) return;
+  try {
+    await navigator.clipboard.writeText(link(token));
+    toast.success("Link copied");
+  } catch {
+    toast.error("Could not copy. Try again.");
+  }
+}
+
+const btn = "max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]";
+
+function Step({ done, label, children }: { done: boolean; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-8 items-center gap-3 py-1 pr-3 pl-8 max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:pl-5 max-[899px]:text-[16px]">
+      <Glyph state={done ? "done" : "open"} />
+      <span className="min-w-0 flex-1 truncate font-medium">
+        {label}
+        <span className="sr-only">{done ? ", done" : ", to do"}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1">{children}</span>
+    </div>
+  );
+}
+
+function QrDialog({ token, onClose }: { token: string; onClose: () => void }) {
+  const svg = useMemo(() => renderSVG(link(token), { border: 0, ecc: "M" }), [token]);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="Student link" sheet>
+      <div className="flex flex-col items-center gap-5 p-8">
+        <div role="img" aria-label="Student link QR" className="size-56 text-ink [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <Button variant="ink" onClick={() => void copy(token)} className={btn}>
+          Copy link
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
+export function SetupChecklist({ setup }: { setup: Setup }) {
+  const { students, shifts, openCreate } = useTeacher();
+  const router = useRouter();
+  const [qr, setQr] = useState(false);
+  const done = setupDone(setup, students.length, shifts.length);
+  const left = Object.values(done).filter((d) => !d).length;
+  if (!left) return null;
+
+  return (
+    <section aria-label="Set up">
+      <div className="flex h-8 items-center justify-between bg-panel pr-3 pl-3 text-[13px] max-[899px]:h-12 max-[899px]:text-[16px]">
+        <span className="font-medium">Set up</span>
+        <span className="num text-ink-3">{3 - left}/3</span>
+      </div>
+      <Step done={done.students} label="Add students">
+        {!done.students && (
+          <>
+            <Button variant="outline" onClick={() => router.push("/teacher/students/import")} className={btn}>
+              Import roster
+            </Button>
+            <Button variant="outline" disabled={!setup.studentToken} onClick={() => setQr(true)} className={btn}>
+              Share link
+            </Button>
+          </>
+        )}
+      </Step>
+      <Step done={done.staff} label="Invite staff">
+        {!done.staff && (
+          <>
+            {setup.waiting > 0 && (
+              <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
+                Approve {setup.waiting}
+              </Button>
+            )}
+            <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken)} className={btn}>
+              Copy link
+            </Button>
+          </>
+        )}
+      </Step>
+      <Step done={done.shift} label="First shift">
+        {!done.shift && (
+          <Button variant="outline" onClick={() => openCreate()} className={btn}>
+            New shift
+            <Kbd className="max-[899px]:hidden">C</Kbd>
+          </Button>
+        )}
+      </Step>
+      {qr && setup.studentToken && <QrDialog token={setup.studentToken} onClose={() => setQr(false)} />}
+    </section>
+  );
+}

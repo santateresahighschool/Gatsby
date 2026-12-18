@@ -56,3 +56,18 @@ const member = (fn: "approve_member" | "decline_member" | "requeue_member") => a
 export const approveMember = member("approve_member");
 export const declineMember = member("decline_member");
 export const requeueMember = member("requeue_member");
+
+// What the first-run checklist reads that the console store does not already hold: staff who joined (active, beyond the
+// admin who made the school) and staff waiting for approval. Two head counts, no rows.
+export async function getStaffSetup(): Promise<{ staff: number; waiting: number }> {
+  const supabase = await createClient();
+  const school = (await getMe())?.school?.id;
+  if (!school) return { staff: 0, waiting: 0 };
+  const count = async (status: string) => {
+    const { count: n, error } = await supabase.from("people").select("id", { count: "exact", head: true }).eq("school_id", school).eq("role", "staff").eq("status", status);
+    if (error) throw new Error("staff count failed");
+    return n ?? 0;
+  };
+  const [staff, waiting] = await Promise.all([count("active"), count("pending")]);
+  return { staff, waiting };
+}

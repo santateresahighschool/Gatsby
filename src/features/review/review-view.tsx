@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
@@ -90,7 +91,15 @@ export function ReviewView() {
 }
 
 function Caught() {
-  return <p className="m-auto text-[13px] text-ink-3">All caught up.</p>;
+  const router = useRouter();
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 text-[13px] text-ink-3 max-[899px]:text-[15px]">
+      <p>All caught up.</p>
+      <Button variant="outline" onClick={() => router.push("/teacher")} className="max-[899px]:h-11 max-[899px]:px-4">
+        Today
+      </Button>
+    </div>
+  );
 }
 
 function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onDecide: (to: Decision) => void }) {

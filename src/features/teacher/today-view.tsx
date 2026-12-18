@@ -13,6 +13,7 @@ import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
 import { useHotkeys } from "./use-hotkeys";
+import { SetupChecklist, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
 
 type Group = { id: "live" | "later" | "done"; label: string; glyph: GlyphState; rows: ShiftWithCounts[] };
@@ -23,7 +24,7 @@ function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
   return s.filled >= s.capacity ? "full" : s.filled > 0 ? "filling" : "open";
 }
 
-export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
+export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?: Setup } = {}) {
   const { shifts, openCreate } = useTeacher();
   const router = useRouter();
   const now = useSchoolClock().now();
@@ -52,7 +53,13 @@ export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
       <ViewHeader crumbs={["Today"]} />
       {alerts}
       <div className="scroll-y flex-1">
-        {shown.length === 0 && <Empty>{next ? `No shifts today. Next: ${next.title}, ${dayShort(next.date)} ${range(next.start, next.end)}${next.location ? `, ${next.location}` : ""}. Press C.` : "No shifts today. Press C."}</Empty>}
+        {/* With no shifts at all the checklist's own New shift step speaks, so the empty line stays quiet. */}
+        {setup && <SetupChecklist setup={setup} />}
+        {shown.length === 0 && !(setup && shifts.length === 0) && (
+          <Empty action="New shift" k="C" onAction={() => openCreate({ date: now.date })}>
+            {next ? `No shifts today. Next: ${next.title}, ${dayShort(next.date)} ${range(next.start, next.end)}${next.location ? `, ${next.location}` : ""}.` : "No shifts today."}
+          </Empty>
+        )}
         {shown.map((g) => (
           <section key={g.id}>
             <GroupHeader

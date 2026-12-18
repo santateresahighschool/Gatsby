@@ -37,7 +37,7 @@ async function shrink(file: Blob): Promise<string> {
 const plural = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
 
 export function PaperView({ initialLeft }: { initialLeft: number | null }) {
-  const { shifts, signups, students } = useTeacher();
+  const { shifts, signups, students, openCreate } = useTeacher();
   const clock = useSchoolClock();
   const past = useMemo(
     () => {
@@ -153,7 +153,7 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
 
       <div className="scroll-y flex flex-1 flex-col">
         {past.length === 0 ? (
-          <Empty>No shift has started yet.</Empty>
+          <Empty action="New shift" k="C" onAction={() => openCreate()}>No shift has started yet.</Empty>
         ) : !photo ? (
           out ? (
             <Empty>30 of 30 used this month. Scans come back on the 1st.</Empty>
