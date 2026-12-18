@@ -1,43 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/ui/button";
 import { ThreadArc } from "@/ui/wordmark";
 import { useBusy } from "@/features/auth/use-busy";
 import { startSchool } from "./actions";
+import { TimezoneField, field } from "./timezone-field";
 
-const field = "h-10 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
+const label = "px-4 text-[13px] text-ink-2";
 
-// The seven US zones a school is in (area, city, label); anywhere else opens the browser's full list.
-const COMMON: [string, string][] = (
-  [["America", "Los_Angeles", "Pacific"], ["America", "Denver", "Mountain"], ["America", "Phoenix", "Arizona"], ["America", "Chicago", "Central"],
-    ["America", "New_York", "Eastern"], ["America", "Anchorage", "Alaska"], ["Pacific", "Honolulu", "Hawaii"]] as const
-).map(([area, city, label]) => [`${area}/${city}`, label]);
-const OTHER = "other";
-
-// Two fields and one tick. The browser's own zone is preselected once the form mounts.
-export function StartForm() {
+// Two labeled fields and one tick that names the school and its email domain.
+export function StartForm({ domain }: { domain: string }) {
   const [name, setName] = useState("");
-  const [choice, setChoice] = useState("");
-  const [zone, setZone] = useState("");
-  const [zones, setZones] = useState<string[]>([]);
+  const [picked, setPicked] = useState("");
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
-
-  useEffect(() => {
-    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const all = Intl.supportedValuesOf("timeZone");
-    queueMicrotask(() => {
-      setZones(all.includes(here) ? all : [here, ...all]);
-      setZone(here);
-      setChoice(COMMON.some(([z]) => z === here) ? here : OTHER);
-    });
-  }, []);
-
-  const picked = choice === OTHER ? zone : choice;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,29 +34,23 @@ export function StartForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-      <input autoFocus name="school" autoComplete="organization" placeholder="School name" aria-label="School name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} />
-      <select name="timezone" aria-label="Timezone" value={choice} onChange={(e) => setChoice(e.target.value)} className={field}>
-        {COMMON.map(([z, label]) => (
-          <option key={z} value={z}>
-            {label}
-          </option>
-        ))}
-        <option value={OTHER}>Other</option>
-      </select>
-      {choice === OTHER && (
-        <select name="timezone-other" aria-label="Other timezone" value={zone} onChange={(e) => setZone(e.target.value)} className={field}>
-          {zones.map((z) => (
-            <option key={z} value={z}>
-              {z.replaceAll("_", " ")}
-            </option>
-          ))}
-        </select>
-      )}
+    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="start-school" className={label}>
+          School name
+        </label>
+        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="start-timezone" className={label}>
+          Time zone
+        </label>
+        <TimezoneField id="start-timezone" value={picked} onChange={setPicked} />
+      </div>
       <label className="flex items-start gap-3 py-1 text-base text-ink-2">
         <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
         <span>
-          A teacher or administrator at this school approves using Gatsby.{" "}
+          A teacher or administrator at <span className="text-ink">{name.trim() || "this school"}</span> approves using Gatsby for people with <span className="text-ink">@{domain}</span> addresses.{" "}
           <Link href="/terms" target="_blank" className="underline underline-offset-2">
             Terms
           </Link>

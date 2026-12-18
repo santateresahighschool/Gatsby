@@ -5,3 +5,4 @@ node_modules
 .vercel
 *.tsbuildinfo
 supabase/.temp
+supabase/.branches

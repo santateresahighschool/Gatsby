@@ -1,0 +1,97 @@
+"use client";
+
+import { useState } from "react";
+import type { SchoolProfile } from "@/db/types";
+import { cn } from "@/lib/cn";
+import { write } from "@/lib/write";
+import { TimezoneField } from "@/features/schools/timezone-field";
+import { saveSchoolProfile } from "./actions";
+
+type Saved = { name: string; timezone: string };
+
+const row = "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-1 text-[15px] md:min-h-9 md:text-[13px]";
+const input = "h-11 w-full rounded-control border border-line bg-bg px-2 text-[16px] text-ink outline-none focus:border-accent md:h-8 md:text-[13px]";
+const clean = (s: string) => s.trim().replace(/\s+/g, " ");
+
+// The school's own facts (ADR 0054): name and time zone save through update_school_profile with Undo; the email
+// domains decide who may join, so only an operator changes them (ADR 0039) and they show read-only here.
+export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boolean }) {
+  const [saved, setSaved] = useState<Saved>({ name: school.name, timezone: school.timezone });
+  const [name, setName] = useState(school.name);
+
+  function save(next: Saved) {
+    const old = saved;
+    if (next.name === old.name && next.timezone === old.timezone) return;
+    const commit = (v: Saved) => () => saveSchoolProfile(v.name, v.timezone);
+    void write({
+      label: next.name !== old.name ? `Renamed the school to ${next.name}` : "Changed the time zone",
+      key: "school:profile",
+      fail: "Could not save the school",
+      apply: () => {
+        setSaved(next);
+        setName(next.name);
+      },
+      revert: () => {
+        setSaved(old);
+        setName(old.name);
+      },
+      commit: commit(next),
+      undoCommit: commit(old),
+    });
+  }
+
+  function saveName() {
+    const next = clean(name);
+    setName(next || saved.name);
+    if (!next) return;
+    save({ ...saved, name: next });
+  }
+
+  const domains = (list: string[]) => <span className="min-w-0 truncate text-ink-2">{list.length ? list.join(", ") : "None"}</span>;
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">School</h2>
+      <div className="divide-y divide-line">
+        <div className={row}>
+          <label htmlFor="school-name">Name</label>
+          <div className="w-64 max-w-[60%] shrink-0">
+            <input
+              id="school-name"
+              value={name}
+              maxLength={80}
+              autoComplete="off"
+              onChange={(e) => setName(e.target.value)}
+              onBlur={saveName}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                if (e.key === "Escape") setName(saved.name);
+              }}
+              className={input}
+            />
+          </div>
+        </div>
+        <div
+          id="school.timezone"
+          data-setting-row="school.timezone"
+          data-section="School"
+          tabIndex={0}
+          className={cn(row, "transition-colors hover:bg-panel focus:bg-panel", lit && "bg-wash hover:bg-wash focus:bg-wash")}
+        >
+          <label htmlFor="school-timezone">Time zone</label>
+          <div className="flex w-64 max-w-[60%] shrink-0 flex-col gap-2">
+            <TimezoneField id="school-timezone" value={saved.timezone} onChange={(tz) => save({ ...saved, timezone: tz })} className={input} />
+          </div>
+        </div>
+        <div className={row}>
+          <span className="shrink-0">Staff emails</span>
+          {domains(school.staffDomains)}
+        </div>
+        <div className={row}>
+          <span className="shrink-0">Student emails</span>
+          {domains(school.studentDomains)}
+        </div>
+      </div>
+    </section>
+  );
+}
