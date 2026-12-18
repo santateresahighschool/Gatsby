@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // API routes answer for themselves (401 or a cron secret), and the service worker must load without a session.
   // The home page and the legal pages are public: Google's brand review and every first-time visitor read them signed out.
-  const open = pathname === "/" || pathname === "/privacy" || pathname === "/terms" || pathname === "/sw.js" || pathname.startsWith("/auth/") || pathname.startsWith("/api/");
+  const open = pathname === "/" || pathname === "/privacy" || pathname === "/terms" || pathname === "/sw.js" || pathname.startsWith("/auth/") || pathname.startsWith("/api/") || (process.env.NODE_ENV !== "production" && pathname.startsWith("/dev/"));
   if (!data?.claims && !open) {
     // A page opened while signed out comes back to it after sign-in.
     const target = new URL("/", request.url);
