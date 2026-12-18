@@ -28,7 +28,6 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
         if (!alive) return s.getTracks().forEach((t) => t.stop());
         stream.current = s;
         video.current!.srcObject = s;
-        setState("live");
       })
       .catch(() => alive && setState("off"));
     return () => {
@@ -39,7 +38,7 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
 
   function capture() {
     const v = video.current;
-    if (!v || !v.videoWidth) return;
+    if (!stream.current || !v?.videoWidth) return;
     const c = document.createElement("canvas");
     c.width = v.videoWidth;
     c.height = v.videoHeight;
@@ -57,7 +56,7 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
 
   return (
     <div className="m-auto flex w-full max-w-[640px] flex-col gap-3 p-4">
-      <video ref={video} autoPlay playsInline muted aria-label="Camera" className="aspect-[4/3] w-full rounded-control bg-panel object-cover" />
+      <video ref={video} autoPlay playsInline muted onPlaying={() => setState("live")} aria-label="Camera" className="aspect-[4/3] w-full rounded-control bg-panel object-cover" />
       <div className="flex items-center justify-between gap-3 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
         <span className="num text-[12px] text-ink-3 max-[899px]:text-center">{note}</span>
         <div className="flex items-center gap-2 max-[899px]:flex-col-reverse max-[899px]:items-stretch">

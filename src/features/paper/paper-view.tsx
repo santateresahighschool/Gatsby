@@ -54,7 +54,6 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const batch = useRef<string | null>(null);
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
 
@@ -67,7 +66,6 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
     setRows([]);
     setDone(false);
     setPhase({ kind: "idle" });
-    batch.current = null;
   }
 
   async function scan(f: Blob | undefined) {
@@ -102,6 +100,7 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
     if (phase.kind !== "draft" || !chosen.length || done) return;
     const scanId = phase.scanId;
     const payload = chosen.map((r) => ({ personId: r.personId!, hours: r.hours }));
+    let batch: string | null = null;
     const label = `Credited ${plural(payload.length)}`;
     void write({
       label,
@@ -110,13 +109,13 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
       apply: () => setDone(true),
       revert: () => setDone(false),
       commit: async (id) => {
-        batch.current = id;
+        batch = id;
         const r = await confirmSheet(id, scanId, payload);
         if (!r.ok) return r;
         if (r.skipped > 0) toast.info(`${r.skipped} skipped: ${r.why}.`);
         return { ok: true };
       },
-      undoCommit: async () => (batch.current ? undoSheet(batch.current) : { ok: true }),
+      undoCommit: async () => (batch ? undoSheet(batch) : { ok: true }),
     });
   }
 

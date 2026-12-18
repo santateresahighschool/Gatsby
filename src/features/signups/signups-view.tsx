@@ -212,7 +212,6 @@ export function SignupsView() {
                   shut={shut}
                   onToggle={(id) => setShut((p) => ({ ...p, [id]: !p[id] }))}
                   onAdd={onAdd}
-                  onRest={(ids) => t.mark(ids, "absent")}
                   current={nav.current}
                   selected={selected}
                   onPick={pick}

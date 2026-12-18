@@ -3,11 +3,9 @@
 import { Tick } from "@/ui/tick";
 import type { ShiftWithCounts, SignupRow } from "@/db/types";
 import { Glyph } from "@/ui/glyph";
-import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, hours, isLive, isPast, range } from "@/lib/time";
 import { GroupHeader } from "@/features/teacher/group";
-import { GradeChip } from "@/ui/grade-chip";
 import { statusOf } from "./status";
 
 export type Cols = { grade: boolean; io: boolean; hours: boolean };
@@ -38,20 +36,6 @@ export function Checkbox({ on, onClick, visible }: { on: boolean; onClick: (e: R
   );
 }
 
-const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-
-// A check-in 5 or more minutes after the shift began reads as "+14 min" in amber, the raw time on hover.
-function Arrival({ at, start }: { at: string; start: string }) {
-  const late = mins(at) - mins(start);
-  return late >= 5 ? (
-    <span title={clock(at)} className="text-warn">
-      +{late} min
-    </span>
-  ) : (
-    <>{clock(at)}</>
-  );
-}
-
 function template(c: Cols) {
   return ["28px", "minmax(160px,1fr)", c.grade && "56px", c.io && "132px", "132px", c.hours && "64px"].filter(Boolean).join(" ");
 }
@@ -62,7 +46,6 @@ export function SignupTable({
   shut,
   onToggle,
   onAdd,
-  onRest,
   ...row
 }: RowProps & {
   groups: Group[];
@@ -70,12 +53,11 @@ export function SignupTable({
   shut: Record<string, boolean>;
   onToggle: (id: string) => void;
   onAdd: (s: ShiftWithCounts) => void;
-  onRest: (ids: string[]) => void;
 }) {
   const grid = template(cols);
   return (
     <div>
-      <div style={{ "--cols": grid } as React.CSSProperties} className="sticky top-0 z-20 grid h-7 items-center gap-3 border-b border-line bg-bg px-4 text-[12px] text-ink-3 min-[900px]:[grid-template-columns:var(--cols)] max-[899px]:hidden">
+      <div style={{ "--cols": grid } as React.CSSProperties} className="grid h-7 items-center gap-3 border-b border-line px-4 text-[12px] text-ink-3 min-[900px]:[grid-template-columns:var(--cols)] max-[899px]:hidden">
         <span />
         <span>Name</span>
         {cols.grade && <span>Grade</span>}
@@ -96,36 +78,11 @@ export function SignupTable({
               onToggle={() => onToggle(shift.id)}
               onAdd={() => onAdd(shift)}
               addLabel={`New shift like ${shift.title}`}
-              onCopy={() => copyNames(rows.map((r) => r.student.name))}
-              sticky
             />
             {!shut[shift.id] && rows.map((r) => <Row key={r.id} r={r} grid={grid} cols={cols} {...row} />)}
-            {!shut[shift.id] && state === "done" && <Rest rows={rows} onRest={onRest} />}
           </section>
         );
       })}
-    </div>
-  );
-}
-
-async function copyNames(names: string[]) {
-  try {
-    await navigator.clipboard.writeText(names.join("\n"));
-    toast(`Copied ${names.length} ${names.length === 1 ? "name" : "names"}`);
-  } catch {
-    toast("Could not copy");
-  }
-}
-
-// After a shift ends, whoever never checked in can be marked absent in one go (undoable).
-function Rest({ rows, onRest }: { rows: SignupRow[]; onRest: (ids: string[]) => void }) {
-  const open = rows.filter((r) => r.slot === "confirmed" && r.attendance === "signed_up").map((r) => r.id);
-  if (!open.length) return null;
-  return (
-    <div className="flex h-8 items-center px-4">
-      <button onClick={() => onRest(open)} className="-ml-2 h-7 rounded-control px-2 text-[12px] text-ink-2 hover:bg-panel hover:text-ink">
-        Mark rest absent <span className="num text-ink-3">{open.length}</span>
-      </button>
     </div>
   );
 }
@@ -149,7 +106,7 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
       <span className="max-[899px]:row-span-2 max-[899px]:self-center">
         <Checkbox on={on} visible={selected.size > 0} onClick={(e) => (e.stopPropagation(), onCheck(r.id, e.shiftKey))} />
       </span>
-      <span className="truncate font-medium max-[899px]:col-start-2 max-[899px]:row-start-1">{r.student.name}<GradeChip grade={r.student.grade} className="ml-2 min-[900px]:hidden" /></span>
+      <span className="truncate font-medium max-[899px]:col-start-2 max-[899px]:row-start-1">{r.student.name}</span>
       {cols.grade && <span className="num text-ink-2 max-[899px]:hidden">{r.student.grade}</span>}
       {cols.io && (
         <span className="num text-ink-2 max-[899px]:col-start-3 max-[899px]:row-start-2 max-[899px]:text-right max-[899px]:text-[14px]">
@@ -157,7 +114,7 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
             <span className="text-ink-3 max-[899px]:hidden">—</span>
           ) : (
             <>
-              {r.checkedIn ? <Arrival at={r.checkedIn} start={r.shift.start} /> : <span className="text-ink-3">—</span>}
+              {r.checkedIn ? clock(r.checkedIn) : <span className="text-ink-3">—</span>}
               <span className="px-1 text-ink-3">–</span>
               {r.checkedOut ? clock(r.checkedOut) : <span className="text-ink-3">—</span>}
             </>

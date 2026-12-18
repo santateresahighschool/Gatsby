@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
-import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
-import { NOW, dayShort, range } from "@/lib/time";
+import { NOW, range } from "@/lib/time";
 import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
@@ -33,7 +32,6 @@ export function TodayView() {
     { id: "later", label: "Later", glyph: "open", rows: today.filter((s) => s.start > NOW.time) },
     { id: "done", label: "Done", glyph: "done", rows: today.filter((s) => s.end <= NOW.time) },
   ];
-  const next = shifts.find((s) => s.date > NOW.date);
   const shown = groups.filter((g) => g.rows.length);
   const flat = shown.filter((g) => !shut[g.id]).flatMap((g) => g.rows.map((s) => s.id));
   const nav = useListNav(flat);
@@ -49,7 +47,7 @@ export function TodayView() {
     <>
       <ViewHeader crumbs={["Today"]} />
       <div className="scroll-y flex-1">
-        {shown.length === 0 && <Empty>{next ? `No shifts today. Next: ${next.title}, ${dayShort(next.date)} ${range(next.start, next.end)}${next.location ? `, ${next.location}` : ""}. Press C.` : "No shifts today. Press C."}</Empty>}
+        {shown.length === 0 && <Empty>No shifts today. Press C.</Empty>}
         {shown.map((g) => (
           <section key={g.id}>
             <GroupHeader
@@ -66,38 +64,30 @@ export function TodayView() {
                   key={s.id}
                   data-row={s.id}
                   onMouseDown={() => nav.setCurrent(s.id)}
-                  className="group/row relative grid h-8 grid-cols-[16px_136px_minmax(0,1.3fr)_minmax(0,1fr)_88px_64px_48px] items-center gap-3 px-4 hover:bg-panel max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[16px_minmax(0,1fr)_auto] max-[899px]:gap-x-3 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
+                  className="group/row relative flex h-9 items-center gap-3 px-4 hover:bg-panel"
                 >
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />
-                  <span className="num truncate text-ink-3 max-[899px]:col-start-2 max-[899px]:row-start-2 max-[899px]:text-[14px]">
-                    {range(s.start, s.end)}
-                    <span className="min-[900px]:hidden">{s.location && `  ${s.location}`}</span>
-                  </span>
-                  <Link href={`/teacher/signups?shift=${s.id}&view=all`} className="truncate font-medium after:absolute after:inset-0 max-[899px]:col-start-2 max-[899px]:row-start-1">
+                  <span className="num w-36 shrink-0 text-ink-3">{range(s.start, s.end)}</span>
+                  <Link href={`/teacher/signups?shift=${s.id}&view=all`} className="truncate font-medium after:absolute after:inset-0">
                     {s.title}
                   </Link>
-                  <span className="truncate text-ink-3 max-[899px]:hidden">{s.location}</span>
-                  <span className="flex justify-end max-[899px]:hidden">
-                    {nav.current === s.id && g.id !== "live" ? (
-                      <Kbd>↵</Kbd>
-                    ) : (
-                      g.id !== "done" && (
-                        <Link
-                          href={`/kiosk/${s.id}`}
-                          className={cn(
-                            "relative z-10 rounded-control px-2 text-[12px] text-ink-2 hover:bg-line hover:text-ink",
-                            g.id === "live" ? "opacity-100" : "opacity-0 group-hover/row:opacity-100",
-                          )}
-                        >
-                          Open kiosk
-                        </Link>
-                      )
+                  <span className="truncate text-ink-3">{s.location}</span>
+                  <span className="ml-auto flex items-center gap-4">
+                    {g.id !== "done" && (
+                      <Link
+                        href={`/kiosk/${s.id}`}
+                        className={cn(
+                          "relative z-10 rounded-control px-2 text-[12px] text-ink-2 hover:bg-line hover:text-ink",
+                          g.id === "live" ? "opacity-100" : "opacity-0 group-hover/row:opacity-100",
+                        )}
+                      >
+                        Open kiosk
+                      </Link>
                     )}
-                  </span>
-                  <span className="num text-right text-ink-2 max-[899px]:hidden">{g.id === "live" ? `${s.checkedIn} here` : ""}</span>
-                  <span className="num text-right text-ink-2 max-[899px]:col-start-3 max-[899px]:row-span-2 max-[899px]:row-start-1 max-[899px]:self-center">
-                    {s.filled}/{s.capacity}
+                    <span className="num w-12 text-right text-ink-2">
+                      {s.filled}/{s.capacity}
+                    </span>
                   </span>
                 </div>
               ))}

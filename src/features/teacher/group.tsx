@@ -12,8 +12,6 @@ export function GroupHeader({
   onToggle,
   onAdd,
   addLabel,
-  onCopy,
-  sticky,
 }: {
   glyph?: GlyphState;
   label: string;
@@ -23,11 +21,9 @@ export function GroupHeader({
   onToggle: () => void;
   onAdd?: () => void;
   addLabel?: string;
-  onCopy?: () => void;
-  sticky?: boolean;
 }) {
   return (
-    <div className={cn("group/head flex h-8 items-center bg-panel pr-3 pl-3 max-[899px]:h-auto max-[899px]:min-h-12 max-[899px]:py-1", sticky && "sticky top-7 z-10 max-[899px]:top-0")}>
+    <div className="group/head flex h-8 items-center bg-panel pr-3 pl-3 max-[899px]:h-auto max-[899px]:min-h-12 max-[899px]:py-1">
       <button onClick={onToggle} aria-expanded={open} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left max-[899px]:min-h-10 max-[899px]:flex-wrap max-[899px]:gap-y-0">
         <ChevronDown
           size={14}
@@ -39,14 +35,6 @@ export function GroupHeader({
         {meta && <span className="truncate text-[13px] text-ink-3 max-[899px]:order-last max-[899px]:basis-full max-[899px]:pl-[46px] max-[899px]:text-[14px]">{meta}</span>}
         <span className="num text-[13px] text-ink-3 max-[899px]:text-[14px]">{count}</span>
       </button>
-      {onCopy && (
-        <button
-          onClick={onCopy}
-          className="mr-1 h-6 rounded-control px-2 text-[12px] text-ink-3 opacity-0 hover:bg-line hover:text-ink focus-visible:opacity-100 group-hover/head:opacity-100 max-[899px]:hidden"
-        >
-          Copy names
-        </button>
-      )}
       {onAdd && (
         <button
           aria-label={addLabel ?? "New shift"}

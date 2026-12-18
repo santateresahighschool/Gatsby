@@ -4,7 +4,6 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { Glyph } from "@/ui/glyph";
-import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, duration, hours, range } from "@/lib/time";
 import { PropertyRow } from "@/features/teacher/property";
@@ -59,10 +58,10 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
               >
                 {st.label}
               </PropertyRow>
-              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", prefill: row.shift.start, onSave: setTime("checkedIn", "Check-in") }}>
+              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", onSave: setTime("checkedIn", "Check-in") }}>
                 {row.checkedIn && <span className="num">{clock(row.checkedIn, true)}</span>}
               </PropertyRow>
-              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", prefill: row.shift.end, onSave: setTime("checkedOut", "Check-out") }}>
+              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", onSave: setTime("checkedOut", "Check-out") }}>
                 {row.checkedOut && <span className="num">{clock(row.checkedOut, true)}</span>}
               </PropertyRow>
               <PropertyRow
@@ -71,11 +70,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
                 edit={{
                   kind: "number",
                   current: row.credit === undefined ? "" : String(row.credit),
-                  onSave: (v) => {
-                    const n = Number(v);
-                    if (v !== "" && !(Number.isFinite(n) && n >= 0)) return toast("Hours look like 1.5 or 1:30");
-                    t.update([row.id], () => ({ credit: v === "" ? undefined : n }), `Hours set to ${v === "" ? "none" : hours(n)}`);
-                  },
+                  onSave: (v) => t.update([row.id], () => ({ credit: v === "" ? undefined : Number(v) }), `Hours set to ${v === "" ? "none" : hours(Number(v))}`),
                 }}
               >
                 {row.credit !== undefined && <span className="num">{hours(row.credit)}</span>}
