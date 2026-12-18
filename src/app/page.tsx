@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "Gatsby runs sign-ups, QR check-in and volunteer hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.",
 };
 
-type Params = { next?: string; step?: string; email?: string };
+type Params = { next?: string; step?: string; email?: string; google?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   const { data } = await supabase.auth.getClaims();
   if (data?.claims) redirect(safeNext(next, await claimAndRoute()));
   // Sign-in used to live on this page, so its old links (?step=code, ?next=) still land on the form.
-  if (params.next || params.step || params.email) {
+  if (params.next || params.step || params.email || params.google) {
     const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === "string"));
     redirect(`/sign-in?${q}`);
   }
