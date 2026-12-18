@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useRef } from "react";
+import { Suspense, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, Inbox, ListChecks, ListFilter, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/ui/kbd";
+import { Sheet } from "@/ui/drawer";
 import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
@@ -86,8 +87,9 @@ function Frame({ children }: { children: React.ReactNode }) {
   });
 
   return (
-    <div className="teacher flex h-dvh bg-panel text-ink">
-      <aside className="flex w-56 shrink-0 flex-col px-2 pt-2 pb-2">
+    <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
+      <div className="flex min-h-0 flex-1">
+      <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
         <div className="flex h-9 items-center gap-2 px-2 text-[13px] font-medium">
           <span className="size-4 rounded-[4px] bg-ink" />
           {t.clubName}
@@ -96,9 +98,13 @@ function Frame({ children }: { children: React.ReactNode }) {
           <Rail />
         </Suspense>
       </aside>
-      <main className="relative my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-menu border border-line bg-bg">
+      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-bg max-[899px]:pt-[env(safe-area-inset-top)] min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line">
         {children}
       </main>
+      </div>
+      <Suspense fallback={null}>
+        <TabBar />
+      </Suspense>
       <CreateShift />
       <Palette />
       <ShortcutSheet open={t.helpOpen} onOpenChange={t.setHelpOpen} />
@@ -178,5 +184,52 @@ function Row({
       <span className="flex-1 truncate">{children}</span>
       {!!badge && <span className="num rounded-full bg-black/[0.06] px-1.5 text-[11px] leading-4 text-ink-2">{badge}</span>}
     </Link>
+  );
+}
+
+const TABS: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/teacher", label: "Today", icon: Sun },
+  { href: "/teacher/review", label: "Review", icon: Inbox },
+  { href: "/teacher/signups", label: "Signups", icon: ListChecks },
+  { href: "/teacher/calendar", label: "Calendar", icon: Calendar },
+];
+
+// Phones and small tablets get a bottom tab bar in the thumb zone; the rest lives behind More.
+function TabBar() {
+  const t = useTeacher();
+  const pathname = usePathname();
+  const kiosk = useFlag("kiosk");
+  const [more, setMore] = useState(false);
+  const on = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
+  const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/settings");
+  const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 active:scale-[0.98]";
+  const link = "flex h-12 items-center gap-3 rounded-control px-2 text-[16px] text-ink";
+  return (
+    <>
+      <nav aria-label="Sections" className="flex shrink-0 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] min-[900px]:hidden">
+        {TABS.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} aria-current={on(href) ? "page" : undefined} className={cn(tab, on(href) && "text-ink")}>
+            <Icon size={20} strokeWidth={1.5} />
+            {label}
+            {href === "/teacher/review" && !!t.reviewCount && <span className="num absolute top-1.5 left-1/2 ml-2 rounded-full bg-black/[0.08] px-1.5 text-[11px] leading-4 text-ink-2">{t.reviewCount}</span>}
+          </Link>
+        ))}
+        <button onClick={() => setMore(true)} aria-label="More" className={cn(tab, inMore && "text-ink")}>
+          <Ellipsis size={20} strokeWidth={1.5} />
+          More
+        </button>
+      </nav>
+      <Sheet open={more} onOpenChange={setMore} title="More">
+        <div className="flex flex-col" onClick={() => setMore(false)}>
+          <Link href="/teacher/students" className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
+          <Link href="/teacher/signups?view=missing" className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
+          <Link href="/teacher/settings" className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
+          {kiosk && <Link href="/kiosk" className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
+          <form action={signOut}>
+            <button type="submit" className={cn(link, "w-full text-ink-2")}>Sign out</button>
+          </form>
+        </div>
+      </Sheet>
+    </>
   );
 }

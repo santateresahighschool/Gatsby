@@ -10,7 +10,7 @@ import { useTeacher } from "@/features/teacher/store";
 
 export type BatchKind = "hours" | "shift" | "text";
 
-const field = "h-9 w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent";
+const field = "h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent";
 
 // Three tiny dialogs behind the action bar; each is one field or one list.
 export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind | null; rows: SignupRow[]; onClose: () => void; onDone: () => void }) {
@@ -29,7 +29,7 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
   const upcoming = t.shifts.filter((s) => !isPast(s.date, s.end));
 
   return (
-    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Add hours" : kind === "shift" ? "Add to shift" : "Text"} top="30vh" className="w-[360px]">
+    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Add hours" : kind === "shift" ? "Add to shift" : "Text"} sheet top="30vh" className="w-[360px]">
       {kind === "hours" && (
         <form
           className="flex gap-2 p-3"
