@@ -7,53 +7,87 @@ import { Dialog } from "@/ui/dialog";
 import { Kbd } from "@/ui/kbd";
 import { Button } from "@/ui/button";
 import type { KioskCode } from "@/db";
-import { refreshKioskCode } from "./actions";
+import { checkInByName, refreshKiosk } from "./actions";
 
 const WINDOW_MS = 30_000;
 const REFRESH_MS = 5_000;
 
-type Props = { shiftId: string; initial: KioskCode; title: string; when: string; here: number; out: number; pending: string[] };
+type Person = { id: string; name: string };
+type Props = { shiftId: string; origin: string; initial: KioskCode; title: string; when: string; here: number; out: number; pending: Person[]; demo?: boolean };
 
-export function KioskView({ shiftId, initial, title, when, here: h0, out, pending }: Props) {
+// A refused name check-in, in the student's words; the database's code is the key.
+const REFUSED: Record<string, string> = {
+  outside_window: "Check-in isn't open for this shift right now.",
+  shift_not_today: "Check-in isn't open for this shift right now.",
+  already_checked_in: "You're already checked in.",
+  not_signed_up: "You're not signed up for this shift. Ask a teacher.",
+  waitlisted_cannot_attend: "You're on the waitlist. Ask a teacher.",
+};
+
+export function KioskView({ shiftId, origin, initial, title, when, here: h0, out: o0, pending, demo = false }: Props) {
   const router = useRouter();
   const [kiosk, setKiosk] = useState(initial);
   const [here, setHere] = useState(h0);
+  const [out, setOut] = useState(o0);
   const [feed, setFeed] = useState<string[]>([]);
   const [queue, setQueue] = useState(pending);
+  const [notice, setNotice] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
   const [pin, setPin] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // The server owns the code; the screen only asks for the current one.
+  const live = !demo;
+  const queued = useRef(pending);
   useEffect(() => {
-    const id = setInterval(() => refreshKioskCode(shiftId).then(setKiosk, () => {}), REFRESH_MS);
+    queued.current = queue;
+  }, [queue]);
+
+  // The server owns the code and the counts; the screen only asks for the current ones.
+  const refresh = useCallback(() => {
+    if (!live) return;
+    refreshKiosk(shiftId).then((r) => {
+      setKiosk(r.kiosk);
+      setHere(r.here);
+      setOut(r.out);
+      const still = new Set(r.pending.map((p) => p.id));
+      const arrived = queued.current.filter((p) => !still.has(p.id)).map((p) => p.name);
+      if (arrived.length) setFeed((f) => [...arrived, ...f.filter((n) => !arrived.includes(n))].slice(0, 3));
+      setQueue(r.pending);
+    }, () => {});
+  }, [live, shiftId]);
+
+  useEffect(() => {
+    const id = setInterval(refresh, REFRESH_MS);
     return () => clearInterval(id);
-  }, [shiftId]);
+  }, [refresh]);
 
   useEffect(() => {
-    const id = setTimeout(() => refreshKioskCode(shiftId).then(setKiosk, () => {}), kiosk.secondsLeft * 1000 + 150);
+    const id = setTimeout(refresh, kiosk.secondsLeft * 1000 + 150);
     return () => clearTimeout(id);
-  }, [shiftId, kiosk]);
-
-  const arrive = useCallback((name: string) => {
-    setQueue((q) => q.filter((n) => n !== name));
-    setHere((n) => n + 1);
-    setFeed((f) => [name, ...f].slice(0, 3));
-  }, []);
+  }, [refresh, kiosk]);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setQueue((q) => {
-        if (q.length === 0) return q;
-        const [first, ...rest] = q;
-        setHere((n) => n + 1);
-        setFeed((f) => [first, ...f].slice(0, 3));
-        return rest;
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(id);
+  }, [notice]);
+
+  const arrive = useCallback(
+    (p: Person) => {
+      setQueue((q) => q.filter((x) => x.id !== p.id));
+      setHere((n) => n + 1);
+      setFeed((f) => [p.name, ...f.filter((n) => n !== p.name)].slice(0, 3));
+      if (!live) return;
+      checkInByName(shiftId, p.id).then((r) => {
+        if (r.ok) return;
+        setQueue((q) => (q.some((x) => x.id === p.id) ? q : [...q, p]));
+        setHere((n) => n - 1);
+        setFeed((f) => f.filter((n) => n !== p.name));
+        setNotice(REFUSED[r.error] ?? "That didn't go through. Ask a teacher.");
       });
-    }, 12_000);
-    return () => clearInterval(id);
-  }, []);
+    },
+    [live, shiftId],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -67,8 +101,8 @@ export function KioskView({ shiftId, initial, title, when, here: h0, out, pendin
     return () => removeEventListener("keydown", onKey);
   }, [typing, pin]);
 
-  const svg = useMemo(() => renderSVG(`https://gatsby.app/c/${kiosk.code}`, { border: 0, ecc: "M" }), [kiosk.code]);
-  const matches = queue.filter((n) => n.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
+  const svg = useMemo(() => renderSVG(`${origin}/c/${kiosk.code}`, { border: 0, ecc: "M" }), [origin, kiosk.code]);
+  const matches = queue.filter((p) => p.name.toLowerCase().includes(query.toLowerCase())).slice(0, 5);
 
   return (
     <div className="flex h-dvh flex-col items-center justify-between px-10 py-10 text-center">
@@ -102,7 +136,11 @@ export function KioskView({ shiftId, initial, title, when, here: h0, out, pendin
           <b className="font-semibold text-ink">{here}</b> here now · {out} checked out
         </p>
         <div className="flex h-9 gap-2.5">
-          {feed.map((n) => (
+          {notice ? (
+            <span role="status" className="rise rounded-full bg-panel px-4 py-2 text-[15px] leading-none font-medium text-bad">
+              {notice}
+            </span>
+          ) : feed.map((n) => (
             <span key={n} className="rise rounded-full bg-wash px-3.5 py-2 text-[15px] leading-none font-medium text-accent">
               {n} checked in
             </span>
@@ -122,17 +160,17 @@ export function KioskView({ shiftId, initial, title, when, here: h0, out, pendin
           className="h-14 w-full rounded-t-sheet border-b border-line bg-transparent px-5 text-[18px] outline-none placeholder:text-ink-3"
         />
         <div className="p-2">
-          {matches.map((n) => (
+          {matches.map((p) => (
             <button
-              key={n}
+              key={p.id}
               onClick={() => {
-                arrive(n);
+                arrive(p);
                 setTyping(false);
                 setQuery("");
               }}
               className="flex h-12 w-full items-center rounded-menu px-3 text-left text-[16px] hover:bg-panel"
             >
-              {n}
+              {p.name}
             </button>
           ))}
           {matches.length === 0 && <p className="px-3 py-3 text-ink-3">No match. Ask a teacher.</p>}

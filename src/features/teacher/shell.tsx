@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Mark } from "@/ui/wordmark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -155,6 +155,14 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
           </span>
           <span className="truncate">{t.clubName}</span>
         </div>
+        <button
+          onClick={() => t.setPaletteOpen(true)}
+          className="mt-1 flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
+        >
+          <Search size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
+          <span className="flex-1 text-left">Search</span>
+          <Kbd>⌘K</Kbd>
+        </button>
         <Suspense fallback={<div className="flex-1" />}>
           <Rail />
         </Suspense>
@@ -188,7 +196,7 @@ function Rail() {
   };
 
   return (
-    <nav className="mt-3 flex flex-1 flex-col gap-0.5">
+    <nav className="mt-2 flex flex-1 flex-col gap-0.5">
       <Row href="/teacher" icon={Sun} active={is("/teacher")}>Today</Row>
       <Row href="/teacher/review" icon={Inbox} active={is("/teacher/review")} badge={t.reviewCount}>Review</Row>
       <Row href="/teacher/signups" icon={ListChecks} active={is("/teacher/signups")}>Signups</Row>
@@ -204,13 +212,6 @@ function Rail() {
         <SyncStatus />
         <Row href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</Row>
         {kiosk && <Row href="/kiosk" icon={Monitor}>Kiosk</Row>}
-        <button
-          onClick={() => t.setPaletteOpen(true)}
-          className="flex h-7 items-center justify-between rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
-        >
-          Search
-          <Kbd>⌘K</Kbd>
-        </button>
         <form action={signOut}>
           <button type="submit" className="flex h-7 w-full items-center rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
             Sign out

@@ -1,28 +1,40 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { connection } from "next/server";
-import { getKioskCode, getShift, getSignups } from "@/db";
+import { getKioskCode, getShift } from "@/db";
 import { requireTeacher } from "@/features/auth/session";
 import { KioskView } from "@/features/kiosk/kiosk-view";
+import { kioskCounts } from "@/features/kiosk/state";
 import { dayShort, range } from "@/lib/time";
 
 export const metadata = { title: "Kiosk" };
+
+// The QR points at wherever this screen is served, unless NEXT_PUBLIC_SITE_URL pins it.
+async function siteOrigin() {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "ourgatsby.com";
+  return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
+}
 
 export default async function Page({ params }: { params: Promise<{ shiftId: string }> }) {
   await connection();
   await requireTeacher();
   const { shiftId } = await params;
-  const [shift, rows, kiosk] = await Promise.all([getShift(shiftId), getSignups(shiftId), getKioskCode(shiftId)]);
+  // The code is asked for alongside the shift, but a bad id is a 404 before kiosk_code's shift_not_found can surface.
+  const code = getKioskCode(shiftId);
+  code.catch(() => {});
+  const [shift, counts, origin] = await Promise.all([getShift(shiftId), kioskCounts(shiftId), siteOrigin()]);
   if (!shift) notFound();
-  const confirmed = rows.filter((r) => r.slot === "confirmed");
+  const kiosk = await code;
   return (
     <KioskView
       shiftId={shiftId}
+      origin={origin}
       initial={kiosk}
       title={shift.title}
       when={`${dayShort(shift.date)} · ${range(shift.start, shift.end)} · ${shift.location}`}
-      here={confirmed.filter((r) => r.attendance === "here").length}
-      out={confirmed.filter((r) => ["review", "present"].includes(r.attendance)).length}
-      pending={confirmed.filter((r) => r.attendance === "signed_up").map((r) => r.student.name)}
+      {...counts}
     />
   );
 }

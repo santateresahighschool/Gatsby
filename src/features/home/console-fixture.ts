@@ -119,10 +119,12 @@ export function consoleFixture() {
 
 export const kioskFixture = {
   shiftId: "sh-0",
+  origin: "https://ourgatsby.com",
+  demo: true,
   initial: { code: "GTSB-7Q4K-2M9X", secondsLeft: 30 },
   title: "Basketball concessions",
   when: "Today until 5:30",
   here: 4,
   out: 0,
-  pending: [] as string[],
+  pending: [] as { id: string; name: string }[],
 };

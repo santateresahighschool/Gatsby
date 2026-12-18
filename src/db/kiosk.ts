@@ -74,3 +74,7 @@ export const doorSync = (items: DoorItem[]) =>
   asUser<"door_sync", (Outcome<ScanResult> & { id: string })[]>("door_sync", { p_items: items });
 export const answerLeaveTime = (sessionId: string, at: string) => asUser<"answer_leave_time", Database["public"]["Tables"]["sessions"]["Row"]>("answer_leave_time", { p_session_id: sessionId, p_at: at });
 export const acceptLeaveTime = (sessionId: string) => asUser<"accept_leave_time", number>("accept_leave_time", { p_session_id: sessionId });
+
+// ---- the teacher running the kiosk screen ----
+// Raises the database's own code (outside_window, already_checked_in, not_signed_up, shift_not_today) as the message.
+export const doorCheckIn = (shiftId: string, personId: string) => asUser<"door_check_in", Database["public"]["Tables"]["sessions"]["Row"]>("door_check_in", { p_shift_id: shiftId, p_person_id: personId });
