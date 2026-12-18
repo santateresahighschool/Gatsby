@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getSchool, getStudent } from "@/db";
+import { getStudent } from "@/db";
 import { StudentDetail } from "@/features/students/student-detail";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -11,6 +11,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const s = await getStudent(id);
   if (!s) notFound();
-  const { term } = await getSchool();
-  return <StudentDetail id={s.id} name={s.name} term={term} ledger={s.ledger} />;
+  return <StudentDetail id={s.id} name={s.name} term={s.term} ledger={s.ledger} />;
 }

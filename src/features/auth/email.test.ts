@@ -12,19 +12,25 @@ test("emails are trimmed, lowercased and lose a trailing dot", () => {
   assert.equal(normalizeEmail("  JSmith@Students.ESUHSD.org. "), "jsmith@students.esuhsd.org");
 });
 
+const D = ["students.esuhsd.org", "esuhsd.org"];
+
 test("domain slips and bare usernames get a suggestion", () => {
-  assert.equal(suggestEmail("jsmith@student.esuhsd.org"), "jsmith@students.esuhsd.org");
-  assert.equal(suggestEmail("jsmith@students.esusd.org"), "jsmith@students.esuhsd.org");
-  assert.equal(suggestEmail("jsmith@esuhsd.com"), "jsmith@esuhsd.org");
-  assert.equal(suggestEmail("jsmith@gmail.con"), "jsmith@gmail.com");
-  assert.equal(suggestEmail("jsmith"), "jsmith@students.esuhsd.org");
+  assert.equal(suggestEmail("jsmith@student.esuhsd.org", D), "jsmith@students.esuhsd.org");
+  assert.equal(suggestEmail("jsmith@students.esusd.org", D), "jsmith@students.esuhsd.org");
+  assert.equal(suggestEmail("jsmith@esuhsd.com", D), "jsmith@esuhsd.org");
+  assert.equal(suggestEmail("jsmith@gmail.con", D), "jsmith@gmail.com");
+  assert.equal(suggestEmail("jsmith", D), "jsmith@students.esuhsd.org");
 });
 
 test("correct and unrelated addresses get no suggestion", () => {
-  assert.equal(suggestEmail("jsmith@students.esuhsd.org"), null);
-  assert.equal(suggestEmail("coach@esuhsd.org"), null);
-  assert.equal(suggestEmail("someone@gmail.com"), null);
-  assert.equal(suggestEmail(""), null);
+  assert.equal(suggestEmail("jsmith@students.esuhsd.org", D), null);
+  assert.equal(suggestEmail("coach@esuhsd.org", D), null);
+  assert.equal(suggestEmail("someone@gmail.com", D), null);
+  assert.equal(suggestEmail("", D), null);
+});
+
+test("with no school domains a bare username gets no suggestion", () => {
+  assert.equal(suggestEmail("jsmith", []), null);
 });
 
 test("next must be a same-origin path", () => {

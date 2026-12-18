@@ -1,8 +1,5 @@
 // Pure helpers for the email sign-in, shared by the browser and the server actions.
 
-export const STUDENT_DOMAIN = "students.esuhsd.org";
-export const STAFF_DOMAIN = "esuhsd.org";
-
 export const normalizeEmail = (raw: string) => raw.trim().toLowerCase().replace(/\.+$/, "");
 
 // "Your code is 482 913" and "482-913" both become "482913", capped at six digits.
@@ -22,18 +19,18 @@ function distance(a: string, b: string) {
   return prev[b.length];
 }
 
-// A corrected address when the typed one is a likely slip, otherwise null.
-export function suggestEmail(raw: string): string | null {
+// A corrected address when the typed one is a likely slip, otherwise null. `domains` come from the schools table, student ones first.
+export function suggestEmail(raw: string, domains: readonly string[]): string | null {
   const value = normalizeEmail(raw);
   if (!value) return null;
-  if (!value.includes("@")) return /^[a-z0-9._+-]+$/.test(value) ? `${value}@${STUDENT_DOMAIN}` : null;
+  if (!value.includes("@")) return domains[0] && /^[a-z0-9._+-]+$/.test(value) ? `${value}@${domains[0]}` : null;
   const at = value.lastIndexOf("@");
   const local = value.slice(0, at);
   const domain = value.slice(at + 1);
   if (!local || !domain) return null;
-  if (domain === STUDENT_DOMAIN || domain === STAFF_DOMAIN) return null;
+  if (domains.includes(domain)) return null;
   if (domain.endsWith(".con")) return `${local}@${domain.slice(0, -1)}m`;
-  for (const target of [STUDENT_DOMAIN, STAFF_DOMAIN]) {
+  for (const target of domains) {
     const stem = (d: string) => d.slice(0, d.lastIndexOf("."));
     if (distance(domain, target) <= 2 || distance(stem(domain), stem(target)) <= 2) return `${local}@${target}`;
   }

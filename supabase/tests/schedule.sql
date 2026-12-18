@@ -451,8 +451,10 @@ select pg_temp.eq('promote: the student is in, and a quiet edit queues no promot
           || '/' || (select count(*) from public.outbound_messages where shift_id = {P1} and kind = 'promoted')$q$, 'confirmed/0');
 select pg_temp.as_('t1');
 select pg_temp.errs('promote: a batch that promoted cannot be undone', $q$select public.undo_schedule_batch({k1})$q$, 'promoted');
+-- Inside one transaction every batch shares now(), so the list's tiebreak is the random id: ask for the maximum
+-- page so the batch under test is never cut off by the default limit of 20.
 select pg_temp.eq('promote: history carries the count so no Undo is offered',
-  $q$select promoted::text from public.schedule_history() where batch_id = {k1}$q$, '1');
+  $q$select promoted::text from public.schedule_history(100) where batch_id = {k1}$q$, '1');
 
 select pg_temp.put('k2', gen_random_uuid());
 select pg_temp.val($q$select public.edit_shifts({k2}, jsonb_build_array(pg_temp.item('P2', null, '{"capacity":2}')))::text$q$);
