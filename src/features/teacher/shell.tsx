@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calendar, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
@@ -14,7 +14,9 @@ import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
 import { TeacherProvider, useTeacher } from "./store";
-import { closeTopLayer, useHotkeys } from "./use-hotkeys";
+import { NavTracker, useBack } from "./nav";
+import { SwipeBack } from "./swipe-back";
+import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
 
 type Props = {
   clubName: string;
@@ -28,8 +30,23 @@ type Props = {
 export function TeacherShell({ children, ...data }: Props) {
   return (
     <TeacherProvider {...data}>
-      <Frame>{children}</Frame>
+      <Nav>{children}</Nav>
     </TeacherProvider>
+  );
+}
+
+// Every console screen has a way back: the header arrow, Esc, and an edge swipe in the installed app.
+function Nav({ children }: { children: React.ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+  const { isRoot, back } = useBack();
+  return (
+    <>
+      <NavTracker />
+      <SwipeBack target={main} />
+      <Frame main={main} onBack={isRoot ? undefined : back}>
+        {children}
+      </Frame>
+    </>
   );
 }
 
@@ -42,10 +59,9 @@ const GO: Record<string, string> = {
   ",": "/teacher/settings",
 };
 
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({ children, main, onBack }: { children: React.ReactNode; main: React.RefObject<HTMLElement | null>; onBack?: () => void }) {
   const t = useTeacher();
   const router = useRouter();
-  const pathname = usePathname();
   const pending = useRef<number | null>(null);
 
   const go = (key: string) => (e: KeyboardEvent) => {
@@ -82,9 +98,20 @@ function Frame({ children }: { children: React.ReactNode }) {
     },
     escape: () => {
       if (closeTopLayer()) return;
-      if (/^\/teacher\/students\/.+/.test(pathname)) router.push("/teacher/students");
+      onBack?.();
     },
   });
+
+  // Esc in a field lets go of the field first, so the next Esc can close a layer or go back.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const f = document.activeElement;
+      if (e.key !== "Escape" || e.isComposing || layerOpen() || !(f instanceof HTMLElement)) return;
+      if (f.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(f.tagName)) f.blur();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
@@ -98,7 +125,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           <Rail />
         </Suspense>
       </aside>
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-bg max-[899px]:pt-[env(safe-area-inset-top)] min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line">
+      <main ref={main} className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-bg max-[899px]:pt-[env(safe-area-inset-top)] min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line">
         {children}
       </main>
       </div>

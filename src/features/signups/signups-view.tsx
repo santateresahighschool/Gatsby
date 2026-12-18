@@ -147,7 +147,7 @@ export function SignupsView() {
   return (
     <>
       <ViewHeader
-        crumbs={shiftFilter ? ["Signups", shiftFilter.title] : ["Signups"]}
+        crumbs={shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
         filters={
           <Popover
             trigger={(open, toggle) => (

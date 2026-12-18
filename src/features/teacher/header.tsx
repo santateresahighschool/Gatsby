@@ -1,35 +1,63 @@
 "use client";
 
-import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
+import { useBack } from "./nav";
 import { Popover } from "./popover";
 import { useTeacher } from "./store";
 import { Tip } from "./tip";
 
 // The same 44px bar on every view: crumbs left, filters beside them, display and the one primary action on the right.
+export type Crumb = string | { label: string; href?: string };
+
 export function ViewHeader({
   crumbs,
   filters,
   display,
   switcher,
 }: {
-  crumbs: string[];
+  crumbs: Crumb[];
   filters?: React.ReactNode;
   display?: React.ReactNode;
   switcher?: React.ReactNode;
 }) {
-  const { clubName, openCreate } = useTeacher();
-  const trail = [clubName, ...crumbs];
+  const { openCreate } = useTeacher();
+  const { target, isRoot, back } = useBack();
+  const trail = crumbs.map((c) => (typeof c === "string" ? { label: c } : c));
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:gap-y-1 max-[899px]:py-2">
+      {!isRoot && target && (
+        <button
+          onClick={back}
+          aria-label={`Back to ${target.label}`}
+          className="-ml-2 flex h-11 min-w-11 shrink-0 items-center gap-0.5 rounded-control pr-1 text-[17px] text-ink-2 active:bg-black/[0.04] min-[900px]:hidden"
+        >
+          <ChevronLeft size={24} strokeWidth={1.5} className="shrink-0" />
+          <span className="max-w-[9rem] truncate">{target.label}</span>
+        </button>
+      )}
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px] max-[899px]:text-[17px] max-[899px]:font-semibold">
-        {trail.map((c, i) => (
-          <span key={c + i} className={cn("min-w-0 items-center gap-1", i === trail.length - 1 ? "flex" : "flex max-[899px]:hidden")}>
-            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
-            <span className={cn("truncate", i === trail.length - 1 ? "font-medium" : "text-ink-2")}>{c}</span>
-          </span>
-        ))}
+        {trail.map((c, i) => {
+          const last = i === trail.length - 1;
+          return (
+            <span key={c.label + i} className={cn("min-w-0 items-center gap-1", last ? "flex" : "flex max-[899px]:hidden")}>
+              {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
+              {last ? (
+                <span data-view-title tabIndex={-1} aria-current="page" className="truncate font-medium outline-none">
+                  {c.label}
+                </span>
+              ) : c.href ? (
+                <Link href={c.href} className="truncate rounded-[4px] text-ink-2 hover:text-ink">
+                  {c.label}
+                </Link>
+              ) : (
+                <span className="truncate text-ink-2">{c.label}</span>
+              )}
+            </span>
+          );
+        })}
       </nav>
       <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:flex-wrap empty:hidden">{filters}</div>
       <div className="ml-auto flex items-center gap-2">
