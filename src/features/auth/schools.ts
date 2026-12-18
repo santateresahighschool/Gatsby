@@ -20,3 +20,10 @@ export async function listSignInDomains(): Promise<string[]> {
   if (error) return [];
   return (data ?? []).map((d) => d.domain);
 }
+
+// True for a personal mailbox (gmail.com and the like), which can sign in from a roster but never start a school.
+export async function isWebmailEmail(email: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await untypedRpc<boolean>(supabase as never, "is_webmail_domain", { p_domain: email.split("@").pop() ?? "" });
+  return data !== false;
+}

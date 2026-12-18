@@ -39,6 +39,7 @@
 - [0038 Front page features as a Linear-style grid of built vignettes](0038-front-page-feature-vignettes.md)
 - [0039 Membership and the active school, and school domains only an operator can change](0039-membership-and-domain-lock.md)
 - [0040 Gatsby is ASB management for any school](0040-asb-management-platform.md) (item 1, the ledger, superseded by 0045)
+- [0041 Self-serve: anyone with a school email starts a school, and the path to a working second school](0041-self-serve.md)
 - [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
 - [0045 Daisy owns club money and RPOs, Gatsby does not own the ledger, and Gatsby stays free for now](0045-daisy-owns-club-money-gatsby-stays-free.md)
 - [0046 Front page says ASB, done](0046-front-page-says-asb-done.md)

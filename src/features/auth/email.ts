@@ -48,6 +48,7 @@ export function cleanNext(next: string | null | undefined): string | null {
 // Honors `next` only when the person's role may open it; `home` is where their role belongs.
 export function safeNext(next: string | null | undefined, home: string): string {
   const path = cleanNext(next);
+  if (path === "/start") return path;
   if (!path || home.startsWith("/not-on-roster")) return home;
   if (home !== "/teacher" && /^\/(teacher|kiosk)(\/|\?|$)/.test(path)) return home;
   return path;
