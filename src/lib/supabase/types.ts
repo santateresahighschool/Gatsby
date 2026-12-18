@@ -4950,6 +4950,7 @@ export type Database = {
         Args: { p_batch_id: string; p_shift_ids: string[] }
         Returns: Json
       }
+      delete_person: { Args: { p_dry_run?: boolean; p_id: string }; Returns: Json }
       dispute_signup: {
         Args: { p_note?: string; p_signup_id: string }
         Returns: {
@@ -5441,6 +5442,7 @@ export type Database = {
           waitlist_count: number
         }[]
       }
+      offboard_school: { Args: { p_dry_run?: boolean; p_id: string }; Returns: Json }
       pair_kiosk: { Args: { p_code: string; p_ip?: unknown }; Returns: Json }
       paper_confirm: {
         Args: { p_batch_id: string; p_rows: Json; p_scan_id: string }
@@ -6159,6 +6161,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      sweep_retention: { Args: Record<PropertyKey, never>; Returns: Json }
       teacher_add_signup: {
         Args: {
           p_override?: boolean

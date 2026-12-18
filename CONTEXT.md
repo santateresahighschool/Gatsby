@@ -16,7 +16,7 @@
 - Account: one pot of student-body money, such as general fund or a class account.
 - Purchase request: an officer's ask to spend from an account, which the advisor approves or denies with a reason. Decided, never edited or deleted.
 - Student: a roster member who signs in with a school Google account.
-- Roster: the list of students a school recognizes, with grade. Signing in with an unknown email is refused politely.
+- Roster: the list of students a school recognizes, with name, email and grade (a phone number is kept only if the student opts in to reminders). Signing in with an unknown email is refused politely.
 - Event: what a teacher plans, such as "Homecoming setup" or "After-school help". An event has one or more shifts.
 - Series: the repeat rule that generates shifts for an event (every Tue and Thu, all semester).
 - Shift: one dated block of time with a capacity. Students sign up for shifts, never for events.
