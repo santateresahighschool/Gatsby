@@ -10,7 +10,7 @@ School volunteering runs on two broken halves. Sign-up sheets (signup.com, SignU
 
 ## Goal
 
-A completely done ASB management platform for any school: the one place an ASB advisor and the student leadership team (ASB, student council, a leadership class) run their year, from events, shifts, check-in and hours to purchase requests and the student-body ledger, meetings and minutes, officer roles, elections and club charters (ADR 0040). It should feel like the Linear team built it: calm, fast, full of whitespace, keyboard-first on a laptop and properly native on a phone.
+A completely done ASB management platform for any school: the one place an ASB advisor and the student leadership team (ASB, student council, a leadership class) run their year, from events, shifts, check-in and hours to meetings and minutes, officer roles, elections and club charters (ADR 0040), with club money and purchase requests left to Daisy (ADR 0045). It should feel like the Linear team built it: calm, fast, full of whitespace, keyboard-first on a laptop and properly native on a phone.
 
 The pilot is the Santa Teresa High School ASB. If it runs that student body's year, it goes to the other clubs at that school, then the district, then any school with a student body.
 
@@ -22,7 +22,7 @@ Gatsby sells an outcome, ASB management done, to the advisor who runs a student 
 
 - Student: signs in with Google and does exactly three things, which are sign up, check hours and see the leaderboard. Nothing else earns a place on their screen.
 - Officer: a student on the leadership team who holds grants, and reaches only the console tools those grants open; the console is not the student surface, so rule 1 still holds.
-- Advisor: the staff admin who runs the student body, approves its money and certifies its votes.
+- Advisor: the staff admin who runs the student body, certifies its votes and approves its club paperwork.
 - Teacher: creates and runs events, takes attendance, approves hours and exports for grading. Every core teacher flow is overbuilt and every edge case is handled.
 
 ## Hard rules
