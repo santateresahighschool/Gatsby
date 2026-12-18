@@ -43,6 +43,7 @@ test("a body with a link never reaches the network", async () => {
     called = true;
     return new Response("{}");
   }) as unknown as typeof fetch;
-  await assert.rejects(sendText({ ...base, body: "see ourgatsby.com", fetch: spy }), /text_has_url/);
+  const r = await sendText({ ...base, body: "see ourgatsby.com", fetch: spy });
+  assert.deepEqual(r, { kind: "rejected", error: "text_has_url" });
   assert.equal(called, false);
 });

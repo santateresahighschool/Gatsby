@@ -11,9 +11,15 @@ type Args = { key: string; phone: string; body: string; webhookData: string; rep
 
 // One text through Textbelt. Form-encoded, because multipart is rejected. Out of quota is its own outcome so the caller can hold the message instead of burning a retry.
 export async function sendText(a: Args): Promise<Sent> {
+  let message: string;
+  try {
+    message = textBody(a.body);
+  } catch (e) {
+    return { kind: "rejected", error: e instanceof Error ? e.message : "bad_body" };
+  }
   const form = new URLSearchParams({
     phone: a.phone,
-    message: textBody(a.body),
+    message,
     key: a.dryRun ? `${a.key}_test` : a.key,
     sender: "Gatsby",
     replyWebhookUrl: a.replyWebhookUrl,

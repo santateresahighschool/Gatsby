@@ -7,9 +7,20 @@
 alter table public.outbound_messages drop constraint if exists outbound_messages_status_check;
 alter table public.outbound_messages add constraint outbound_messages_status_check
   check (status in ('queued', 'sending', 'sent', 'failed', 'canceled', 'held'));
-alter table public.outbound_messages drop constraint if exists outbound_messages_kind_check;
-alter table public.outbound_messages add constraint outbound_messages_kind_check
-  check (kind in ('reminder', 'promoted', 'shift_changed', 'shift_note', 'checkout_ask', 'checkout_reply', 'code', 'reply'));
+-- Extend the allowed kinds in place (exact constraint name only), so kinds added by other migrations survive in either apply order.
+do $$
+declare d text; v text[];
+begin
+  select pg_get_constraintdef(oid) into d from pg_constraint
+   where conrelid = 'public.outbound_messages'::regclass and conname = 'outbound_messages_kind_check';
+  select array_agg(distinct x) into v from unnest(array_cat(
+    coalesce((select array_agg(m[1]) from regexp_matches(coalesce(d, ''), '''([a-z_0-9]+)''::text', 'g') m), '{}'),
+    array['reminder', 'promoted', 'shift_changed', 'shift_note', 'checkout_ask', 'checkout_reply', 'code', 'reply'])) x;
+  alter table public.outbound_messages drop constraint if exists outbound_messages_kind_check;
+  -- An ARRAY[...] literal, so the next re-run can read the kinds back out of the stored definition.
+  execute 'alter table public.outbound_messages add constraint outbound_messages_kind_check check (kind = any (array['
+    || (select string_agg(quote_literal(x), ', ' order by x) from unnest(v) x) || ']))';
+end $$;
 
 update public.outbound_messages set body = left('Gatsby: ' || body, 160) where body not like 'Gatsby:%';
 alter table public.outbound_messages drop constraint if exists outbound_messages_body_check;
@@ -19,6 +30,7 @@ alter table public.outbound_messages add constraint outbound_body_rules check (
   and body !~* '(https?:|www\.|//|\m[a-z0-9-]+\.(com|org|net|edu|gov|us|io|app|co|ly|me|dev)\M)') not valid;
 
 -- Sends wait six seconds in the outbox so Undo can pull them back.
+alter table public.outbound_messages add column if not exists claimed_at timestamptz;
 alter table public.outbound_messages alter column send_after set default now() + interval '6 seconds';
 create unique index if not exists outbound_one_ask on public.outbound_messages (signup_id)
   where kind = 'checkout_ask' and status <> 'canceled';
@@ -299,7 +311,15 @@ create or replace function public.claim_messages(p_limit integer default 50, p_n
 returns table (id uuid, phone text, body text)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
+declare v_off uuid[] := '{}';
 begin
+  -- The school-level texts switch (school_settings migration). Dynamic, so this creates cleanly before that function exists.
+  if to_regprocedure('public.school_setting(uuid,text)') is not null then
+    execute 'select coalesce(array_agg(sc.id), ''{}'') from public.schools sc where public.school_setting(sc.id, ''feature.texts'') is distinct from ''true''::jsonb' into v_off;
+  end if;
+  -- A batch that crashed mid-send leaves rows in sending; after 15 minutes they go back to the queue.
+  update public.outbound_messages m set status = 'queued'
+   where m.status = 'sending' and m.claimed_at < p_now - interval '15 minutes';
   update public.outbound_messages m set status = 'canceled', error = 'expired'
    where m.status in ('queued', 'held') and m.expires_at is not null and m.expires_at <= p_now;
   update public.outbound_messages m set status = 'canceled', error = 'ineligible'
@@ -314,13 +334,13 @@ begin
     select m.id from public.outbound_messages m
       join public.person_sms s on s.person_id = m.person_id
       join public.schools sc on sc.id = m.school_id
-     where m.status = 'queued' and m.send_after <= p_now
+     where m.status = 'queued' and m.send_after <= p_now and m.school_id <> all (v_off)
        and (s.phone_confirmed_at is not null or m.kind = 'code')
        and extract(hour from p_now at time zone sc.timezone) between 8 and 20
      order by m.send_after
      limit p_limit
        for update of m skip locked)
-  update public.outbound_messages m set status = 'sending', attempts = m.attempts + 1
+  update public.outbound_messages m set status = 'sending', attempts = m.attempts + 1, claimed_at = p_now
     from c
    where m.id = c.id
   returning m.id, (select s.phone from public.person_sms s where s.person_id = m.person_id), m.body;

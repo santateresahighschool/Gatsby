@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inSendWindow } from "@/features/texts/rules";
-import { sendText } from "@/features/texts/textbelt";
+import { sendText, type Sent } from "@/features/texts/textbelt";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const REPLY_URL = process.env.TEXTS_REPLY_URL ?? "https://ourgatsby.com/api/texts/reply";
@@ -34,7 +34,9 @@ export async function POST(req: Request) {
       await db.rpc("hold_message", { p_id: m.id });
       continue;
     }
-    const r = await sendText({ key, phone: m.phone, body: m.body, webhookData: m.id, replyWebhookUrl: REPLY_URL, dryRun: process.env.TEXTBELT_DRY_RUN === "1" });
+    const r = await sendText({ key, phone: m.phone, body: m.body, webhookData: m.id, replyWebhookUrl: REPLY_URL, dryRun: process.env.TEXTBELT_DRY_RUN === "1" }).catch(
+      (e): Sent => ({ kind: "rejected", error: e instanceof Error ? e.message : "send_failed" }),
+    );
     if (r.kind === "sent") {
       sent++;
       await db.rpc("finish_message", { p_id: m.id, p_ok: true, p_provider_id: r.textId });
