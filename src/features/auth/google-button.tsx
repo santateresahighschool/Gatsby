@@ -35,7 +35,14 @@ function loadGis(): Promise<Gis> {
   });
 }
 
-// Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load.
+const DEFAULT_ORIGINS = "https://ourgatsby.com,https://www.ourgatsby.com,http://localhost:3000";
+
+function originAllowed(): boolean {
+  const list = (process.env.NEXT_PUBLIC_GIS_ORIGINS ?? DEFAULT_ORIGINS).split(",").map((o) => o.trim());
+  return list.includes(window.location.origin);
+}
+
+// Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.
 export function GoogleButton({ fallback }: { fallback: ReactNode }) {
   const slot = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -48,35 +55,61 @@ export function GoogleButton({ fallback }: { fallback: ReactNode }) {
     const el = slot.current;
     if (!clientId || !el) return;
     let live = true;
-    const timer = setTimeout(() => live && setState((s) => (s === "ready" ? s : "failed")), GIVE_UP_MS);
-    (async () => {
-      try {
-        const [gis, nonce] = await Promise.all([loadGis(), makeNonce()]);
-        if (!live) return;
-        gis.accounts.id.initialize({
-          client_id: clientId,
-          nonce: nonce.hashed,
-          use_fedcm_for_prompt: true,
-          callback: async ({ credential }) => {
+    let failed = false;
+    const fail = () => {
+      failed = true;
+      if (live) setState("failed");
+    };
+    const timer = setTimeout(() => {
+      if (live) fail();
+    }, GIVE_UP_MS);
+
+    // Every attempt gets its own nonce: each credential is used once, so the button is armed again after each one.
+    async function arm(gis: Gis) {
+      const nonce = await makeNonce();
+      if (!live || failed) return;
+      gis.accounts.id.initialize({
+        client_id: clientId!,
+        nonce: nonce.hashed,
+        use_fedcm_for_prompt: true,
+        callback: async ({ credential }) => {
+          try {
             const { to } = await signInWithIdToken(credential, nonce.raw);
             router.replace(to);
-          },
-        });
-        gis.accounts.id.renderButton(el, {
-          type: "standard",
-          theme: "outline",
-          size: "large",
-          text: "continue_with",
-          shape: "rectangular",
-          logo_alignment: "left",
-          width: Math.min(400, el.clientWidth),
-        });
+          } catch {
+            router.replace("/not-on-roster?why=error");
+          } finally {
+            if (live) arm(gis).catch(() => {});
+          }
+        },
+      });
+      gis.accounts.id.renderButton(el!, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        logo_alignment: "left",
+        width: Math.min(400, el!.clientWidth),
+      });
+    }
+
+    Promise.resolve()
+      .then(() => {
+        if (!originAllowed()) throw new Error("origin");
+        return loadGis();
+      })
+      .then(async (gis) => {
+        if (!live || failed) return;
+        await arm(gis);
+        if (!live || failed) return;
         clearTimeout(timer);
         setState("ready");
-      } catch {
-        if (live) setState("failed");
-      }
-    })();
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        fail();
+      });
     return () => {
       live = false;
       clearTimeout(timer);
