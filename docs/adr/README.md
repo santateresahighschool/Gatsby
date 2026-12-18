@@ -14,3 +14,4 @@
 - [0012 Canvas hours sync: Gatsby manages the hours assignments with Mr. Pham's personal token, no writes yet](0012-canvas-hours-sync.md)
 - [0013 Baseline schema: what Postgres guarantees](0013-baseline-schema.md)
 - [0014 Reminders go by text, and the leaderboard is visible only inside the roster](0014-reminders-by-text-and-leaderboard-visibility.md)
+- [0016 Real school domains, and a pre-registered email wins before the domain check](0016-real-school-domains.md)

@@ -36,7 +36,7 @@ declare
   g record; v_in timestamptz; v_out timestamptz; v_auto boolean;
 begin
   insert into public.schools (slug, name, timezone, student_domains, staff_domains, hours_goal, bell_schedule, no_school_dates, branding)
-  values ('sths', 'Santa Teresa High School', tz, array['students.sths.example'], array['sths.example'], 40,
+  values ('sths', 'Santa Teresa High School', tz, array['students.esuhsd.org'], array['esuhsd.org'], 40,
           '[{"name":"Period 1","start":"08:30","end":"09:25"},{"name":"Period 2","start":"09:30","end":"10:25"},{"name":"Brunch","start":"10:25","end":"10:40"},{"name":"Period 3","start":"10:45","end":"11:40"},{"name":"Lunch","start":"11:40","end":"12:20"},{"name":"Period 4","start":"12:25","end":"13:20"},{"name":"Period 5","start":"13:25","end":"14:20"},{"name":"Period 6","start":"14:25","end":"15:20"}]',
           array[today + 13, today + 14], '{"wordmark":"GATSBY","accent":"violet"}')
   returning id into sc;
