@@ -43,13 +43,19 @@ export function ReviewView() {
   const decide = (to: Decision) => {
     const row = queue[0];
     if (!row) return;
-    const undo = store.mark([row.id], to, true);
-    const entry: Entry = { id: row.id, undo };
+    const entry: Entry = { id: row.id, undo: store.mark([row.id], to, true) };
     setHistory((h) => [...h, entry]);
-    toast(`${to === "present" ? "Present" : "Absent"}: ${row.student.name}`, () => {
-      undo();
-      setHistory((h) => h.filter((e) => e !== entry));
-    });
+    toast(
+      `${to === "present" ? "Present" : "Absent"}: ${row.student.name}`,
+      () => {
+        entry.undo();
+        setHistory((h) => h.filter((e) => e !== entry));
+      },
+      () => {
+        entry.undo = store.mark([row.id], to, true);
+        setHistory((h) => [...h, entry]);
+      },
+    );
   };
 
   const confirmAll = () => {

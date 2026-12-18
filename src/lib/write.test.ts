@@ -157,6 +157,19 @@ test("old toast(text, undo) callers land on the global stack", async () => {
   assert.equal(undone, 1);
 });
 
+test("an old toast with a redo callback redoes; without one there is nothing to redo", async () => {
+  const log: string[] = [];
+  toast("Marked Maya present", () => log.push("undo"), () => log.push("redo"));
+  await undo();
+  assert.equal(await redo(), true);
+  assert.ok(texts().includes("Redid: Marked Maya present"));
+  await undo();
+  assert.deepEqual(log, ["undo", "redo", "undo"]);
+  toast("Removed Maya", () => log.push("undo2"));
+  await undo();
+  assert.equal(await redo(), false);
+});
+
 test("a write without undoCommit saves but offers no Undo", async () => {
   let n = 0;
   await write({ label: "Sent", apply: () => n++, revert: () => n--, commit: ok });

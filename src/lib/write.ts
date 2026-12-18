@@ -86,11 +86,11 @@ export function resume(id: number) {
 
 export const getToasts = () => items;
 
-// toast(text, undo?) is the old signature and still works: an undo callback puts the toast on the
-// global stack, so its Undo button and ⌘Z are the same thing.
-export function toast(text: string, undo?: () => void): number {
+// toast(text, undo?, redo?) is the old signature and still works: an undo callback puts the toast on
+// the global stack, so its Undo button and ⌘Z are the same thing, and a redo callback lets ⇧Z redo it.
+export function toast(text: string, undo?: () => void, redo?: () => void): number {
   if (!undo) return show(text, "info");
-  return remembered({ label: text, revert: undo });
+  return remembered({ label: text, revert: undo, reapply: redo });
 }
 toast.success = (text: string, opts: { undo?: () => void } = {}) => (opts.undo ? remembered({ label: text, revert: opts.undo }) : show(text, "success"));
 toast.error = (text: string, opts: { retry?: () => void } = {}) => show(text, "error", opts.retry && { label: "Retry", run: opts.retry });
@@ -157,7 +157,10 @@ async function undoEntry(e: Entry): Promise<boolean> {
   if (e.toastId) dismiss(e.toastId);
   e.revert();
   show(`Undid: ${e.label}`, "info");
-  if (!e.undoCommit || !e.reapply) return true; // an old toast(text, undo): its callback is the whole undo
+  if (!e.undoCommit || !e.reapply) {
+    if (e.reapply) redos.push(e); // an old toast(text, undo, redo): its callbacks are the whole undo and redo
+    return true;
+  }
   const r = await sync(e.key, e.revert, e.reapply, e.undoCommit);
   if (r.ok) {
     redos.push(e);
@@ -170,13 +173,14 @@ async function undoEntry(e: Entry): Promise<boolean> {
 
 export async function redo(): Promise<boolean> {
   const e = redos.pop();
-  if (!e?.reapply || !e.commit) {
+  if (!e?.reapply) {
     show("Nothing to redo", "info", undefined, 2000);
     return false;
   }
   e.reapply();
   push(e);
   e.toastId = show(`Redid: ${e.label}`, "success", { label: "Undo", run: () => void undoEntry(e) });
+  if (!e.commit) return true;
   const r = await sync(e.key, e.reapply, e.revert, e.commit);
   if (r.ok) return true;
   drop(e);
