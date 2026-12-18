@@ -25,7 +25,7 @@ export default function Page() {
         {
           heading: "Who runs Gatsby",
           body: [
-            "Gatsby is operated by the ASB of Santa Teresa High School, part of the East Side Union High School District (ESUHSD) in San Jose, California. The ASB Activities Director manages it. For any question or request about this policy, contact the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123, in person or through the school's main office.",
+            "Gatsby is operated by the ASB of Santa Teresa High School, part of the East Side Union High School District (ESUHSD) in San Jose, California. The ASB Activities Director manages it. For any question about this policy, or to ask us to delete your data, email privacy@ourgatsby.com. We answer within 30 days. You can also reach the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123, in person or through the school's main office.",
           ],
         },
         {
@@ -50,7 +50,9 @@ export default function Page() {
           heading: "Google user data",
           body: [
             "When you choose Continue with Google, Gatsby asks Google for only the basic OpenID Connect scopes, which return your email address, your name and your profile picture. Gatsby does not request access to your Gmail, Drive, Calendar, contacts or any other Google data.",
-            "We use that information for two things only, which are signing you in and matching you to the school roster so you land on the right screen. It is not sold, not used or transferred for advertising, not used to build advertising profiles, and not shared with anyone except the service providers listed below that run Gatsby for us. People at the school read it only to run the roster and hours, to help you with a problem, to keep Gatsby secure, or when the law requires.",
+            "Gatsby never reads, shows or copies your profile picture. Google includes its address in the sign-in reply, and Supabase, our sign-in provider, keeps that reply in your account record, so the address is stored there and nowhere else. It is deleted with your account.",
+            "We use the rest of that information for two things only, which are signing you in and matching you to the school roster so you land on the right screen. It is not sold, not used or transferred for advertising, not used to build advertising profiles, and not shared with anyone except the service providers listed below that run Gatsby for us. People at the school read it only to run the roster and hours, to help you with a problem, to keep Gatsby secure, or when the law requires.",
+            "Your Google account data is deleted when you ask, and when you leave the school or the roster. Email privacy@ourgatsby.com to ask.",
             "Gatsby's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements.",
           ],
         },
@@ -87,7 +89,7 @@ export default function Page() {
         {
           heading: "How long we keep it",
           body: [
-            "Hours and signups are kept while a student is enrolled or a staff member works at the school, because the hours count toward grades and stipends. Records are removed at the end of enrollment or employment. You can ask the activities office to remove your information sooner, and it will be deleted unless the school must keep a record, such as a grade that has already been posted.",
+            "Hours and signups are kept while a student is enrolled or a staff member works at the school, because the hours count toward grades and stipends. Records are removed at the end of enrollment or employment. You can email privacy@ourgatsby.com to have your information removed sooner, and it will be deleted unless the school must keep a record, such as a grade that has already been posted.",
           ],
         },
         {
@@ -100,7 +102,7 @@ export default function Page() {
           heading: "Changes and contact",
           body: [
             <>
-              If this policy changes, the new version will be posted here with a new effective date. Questions go to the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123. The rules for using Gatsby are in the{" "}
+              If this policy changes, the new version will be posted here with a new effective date. Questions go to privacy@ourgatsby.com or the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123. The rules for using Gatsby are in the{" "}
               <Link href="/terms" className="font-medium text-ink underline decoration-line underline-offset-4">
                 terms
               </Link>

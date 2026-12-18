@@ -51,6 +51,9 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
         setShake((n) => n + 1);
         if (res.reason === "failed") {
           setError("Couldn't check that code. Try again.");
+        } else if (res.reason === "throttled") {
+          setError("Too many tries right now.");
+          setLocked(60);
         } else {
           setError("That code didn't match.");
           const n = misses + 1;

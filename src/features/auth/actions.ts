@@ -1,17 +1,20 @@
 "use server";
 
 import { createHash } from "node:crypto";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { untypedRpc } from "./untyped-rpc";
 import { claimAndRoute } from "./claim";
-import { cleanCode, looksLikeEmail, normalizeEmail, safeNext } from "./email";
+import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail, safeNext } from "./email";
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(next?: string) {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  // The path rides in a short cookie, not the redirect URL, so Supabase's redirect allow-list stays exact.
+  const path = cleanNext(next);
+  if (path) (await cookies()).set("gatsby-next", path, { path: "/auth", maxAge: 600, httpOnly: true, sameSite: "lax", secure: proto === "https" });
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
@@ -54,14 +57,18 @@ export async function sendCode(rawEmail: string): Promise<SendResult> {
   return { ok: true };
 }
 
-// Checks the six digits. A right code redirects; a wrong or expired one comes back as a result.
-export async function verifyCode(rawEmail: string, rawCode: string, next?: string): Promise<{ ok: false; reason: "wrong" | "failed" }> {
+// Checks the six digits. A right code redirects; a wrong or expired one comes back as a result; a rate limit or server error comes back as throttled or failed and is not a wrong guess.
+export async function verifyCode(rawEmail: string, rawCode: string, next?: string): Promise<{ ok: false; reason: "wrong" | "failed" | "throttled" }> {
   const email = normalizeEmail(String(rawEmail ?? ""));
   const token = cleanCode(String(rawCode ?? ""));
   if (!looksLikeEmail(email) || token.length !== 6) return { ok: false, reason: "wrong" };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  if (error) return { ok: false, reason: error.status && error.status >= 500 ? "failed" : "wrong" };
+  if (error) {
+    // Only a real mismatch counts as a miss; rate limits and server trouble say nothing about the code.
+    if (error.status === 429) return { ok: false, reason: "throttled" };
+    return { ok: false, reason: error.status && error.status >= 500 ? "failed" : "wrong" };
+  }
   redirect(safeNext(next, await claimAndRoute()));
 }

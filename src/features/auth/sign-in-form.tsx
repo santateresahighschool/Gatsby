@@ -44,7 +44,7 @@ export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: 
           history.replaceState(null, "", url({ step: "code", email: sent }));
         }}
       />
-      <GoogleRedirect />
+      <GoogleRedirect next={destination} />
     </div>
   );
 }

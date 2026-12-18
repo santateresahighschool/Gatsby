@@ -12,9 +12,9 @@ function Google() {
 }
 
 // The redirect flow through Supabase. The Google Identity Services button (ADR 0022, Google section) wraps this as its fallback.
-export function GoogleRedirect() {
+export function GoogleRedirect({ next }: { next?: string }) {
   return (
-    <form action={signInWithGoogle}>
+    <form action={signInWithGoogle.bind(null, next)}>
       <button
         type="submit"
         className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform duration-150 ease-out-expo active:scale-[0.98]"
