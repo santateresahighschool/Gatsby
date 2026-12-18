@@ -18,3 +18,4 @@
 - [0016 Real school domains, and a pre-registered email wins before the domain check](0016-real-school-domains.md)
 - [0017 Reminders go through the calendar and web push, and SMS waits for verification](0017-reminders-calendar-and-push.md)
 - [0018 Design canon from three books](0018-design-canon-from-three-books.md)
+- [0020 Texts go through Textbelt](0020-texts-via-textbelt.md)
