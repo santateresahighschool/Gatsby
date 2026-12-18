@@ -30,7 +30,7 @@ export function TabBar({ canScan }: { canScan: boolean }) {
               href={href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "flex h-12 min-w-[76px] flex-col items-center justify-center gap-0.5 rounded-full px-3 text-[12px] font-medium transition-colors",
+                "flex h-12 w-24 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[12px] font-medium transition-colors",
                 on ? "bg-black/[0.05] text-ink" : "text-ink-3",
               )}
             >

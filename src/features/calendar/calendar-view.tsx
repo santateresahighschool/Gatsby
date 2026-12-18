@@ -16,10 +16,12 @@ const LAST = 21;
 const HOUR = 52;
 const TOP = FIRST * 60;
 const BOTTOM = LAST * 60;
-const HEIGHT = (LAST - FIRST) * HOUR;
+// Quiet 8px above the first hour line and below the last, so the 7 AM and 9 PM labels center on their lines like every other hour.
+const PAD = 8;
+const HEIGHT = (LAST - FIRST) * HOUR + PAD * 2;
 const COLS = "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]";
 
-const px = (m: number) => ((m - TOP) / 60) * HOUR;
+const px = (m: number) => ((m - TOP) / 60) * HOUR + PAD;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
 
@@ -67,7 +69,7 @@ export function CalendarView() {
   const nowMin = minutes(NOW.time);
 
   function slotAt(e: React.MouseEvent<HTMLDivElement>) {
-    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top - PAD;
     return Math.min(BOTTOM - 30, TOP + Math.max(0, Math.floor(y / (HOUR / 2))) * 30);
   }
 
@@ -97,7 +99,7 @@ export function CalendarView() {
         <div className={cn(COLS, "sticky top-0 z-20 border-b border-line bg-bg")}>
           <div />
           {days.map((d) => (
-            <div key={d} className="flex h-10 items-center justify-center gap-1.5 text-[12px]">
+            <div key={d} className="flex h-10 items-center justify-center gap-1.5 border-l border-transparent text-[12px]">
               <span className={d === NOW.date ? "font-medium text-accent" : "text-ink-2"}>{weekdayShort(d)}</span>
               <span
                 className={cn(
@@ -112,11 +114,11 @@ export function CalendarView() {
         </div>
         <div className={COLS} style={{ height: HEIGHT }}>
           <div className="relative">
-            {Array.from({ length: LAST - FIRST }, (_, i) => (
+            {Array.from({ length: LAST - FIRST + 1 }, (_, i) => (
               <span
                 key={i}
-                className="num absolute right-2 text-[11px] text-ink-3"
-                style={{ top: i * HOUR + (i === 0 ? 2 : -7) }}
+                className="num absolute right-2 h-[15px] text-[11px] leading-[15px] text-ink-3"
+                style={{ top: px((FIRST + i) * 60) - 7 }}
               >
                 {hourLabel(FIRST + i)}
               </span>
@@ -129,6 +131,7 @@ export function CalendarView() {
               style={{
                 backgroundImage: "linear-gradient(to bottom, var(--line) 1px, transparent 1px)",
                 backgroundSize: `100% ${HOUR}px`,
+                backgroundPosition: `0 ${PAD}px`,
               }}
               onMouseMove={(e) => {
                 const onBlock = (e.target as HTMLElement).closest("a");
@@ -209,15 +212,15 @@ function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; l
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=all`}
       className={cn(
-        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] px-2 py-1 text-[12px] leading-4 transition-colors",
+        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg px-2 py-1 text-[12px] leading-4 transition-colors",
         live ? "bg-wash" : "bg-panel hover:bg-hover",
         done && "text-ink-3",
       )}
       style={{
-        top: top + 1,
-        height: Math.max(20, bottom - top - 2),
-        left: `calc(${(lane / lanes) * 100}% + 2px)`,
-        width: `calc(${100 / lanes}% - 4px)`,
+        top,
+        height: Math.max(20, bottom - top - 1),
+        left: `${(lane / lanes) * 100}%`,
+        width: `${100 / lanes}%`,
       }}
     >
       <span className={cn("truncate font-medium", live && "text-accent")}>{shift.title}</span>
