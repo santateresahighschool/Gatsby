@@ -1,4 +1,4 @@
-// Made-up data for the front page's console picture (scripts/home-shot.mjs). No real student is in here.
+// Made-up data for the front page's live console demo (console-demo.tsx). No real student is in here.
 import type { Attendance, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { addDays, nowIn } from "@/lib/time";
 

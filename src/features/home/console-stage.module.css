@@ -1,0 +1,21 @@
+/* The scroll-linked frame: --p runs from 0 (just entering) to 1 (in front of you). */
+.scene {
+  perspective: 1600px;
+}
+.frame {
+  --p: 1;
+  --start: 0.88;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 8px;
+  transform-origin: 50% 0;
+  transform: rotateX(calc((1 - var(--p)) * 12deg)) scale(calc(var(--start) + (1 - var(--start)) * var(--p)));
+  will-change: transform;
+}
+@media (min-width: 1024px) {
+  .frame {
+    --start: 0.72;
+    padding: 12px;
+  }
+}

@@ -1,6 +1,6 @@
 # 0046 Front page says ASB, done
 
-Status: accepted, 2026-12-18. Amends the copy of 0038 (the vignette grid, logo wall, "Why Gatsby?" popover and no-names rule stand) and puts 0040's positioning on the page.
+Status: superseded by 0051, 2026-12-18. Amended the copy of 0038 (the vignette grid, logo wall, "Why Gatsby?" popover and no-names rule stand) and puts 0040's positioning on the page.
 
 ## Decision
 

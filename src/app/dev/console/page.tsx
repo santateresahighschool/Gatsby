@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const VIEWS = { signups: SignupsView, review: ReviewView, calendar: CalendarView, students: StudentsView, today: TodayView };
 
-// The real console over made-up data, so scripts/home-shot.mjs can photograph it for the front page. Never served in production.
+// The real console over made-up data, for design review shots. Never served in production.
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
   const View = VIEWS[(await searchParams).v as keyof typeof VIEWS] ?? SignupsView;

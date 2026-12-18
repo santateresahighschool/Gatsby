@@ -6,8 +6,8 @@ import { cleanNext, safeNext } from "@/features/auth/email";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: { absolute: "Gatsby · Sign-ups, check-in and hours" },
-  description: "Gatsby runs sign-ups, QR check-in and volunteer hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.",
+  title: { absolute: "Gatsby · Student body software for schools" },
+  description: "Gatsby runs sign-ups, QR check-in, volunteer hours and Canvas grades for a school's student body, so nobody retypes a clipboard into a spreadsheet again.",
 };
 
 type Params = { next?: string; step?: string; email?: string; google?: string };
