@@ -8,7 +8,7 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
   return (
     <div className="student mx-auto flex min-h-dvh max-w-[640px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <header>
-        <Link href="/" aria-label="Gatsby home" className="inline-block py-2">
+        <Link href="/" aria-label="Gatsby home" className="-ml-1 inline-flex min-h-11 items-center px-1">
           <Wordmark className="text-[20px]" />
         </Link>
       </header>
@@ -20,7 +20,7 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
         </div>
         {sections.map((s) => (
           <section key={s.heading} className="flex flex-col gap-2">
-            <h2 className="text-[17px] font-medium">{s.heading}</h2>
+            <h2 className="text-[20px] font-semibold leading-7">{s.heading}</h2>
             {s.body.map((p, i) => (
               <div key={i} className="leading-7 text-ink-2">
                 {p}
