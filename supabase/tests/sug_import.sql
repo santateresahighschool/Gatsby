@@ -224,7 +224,12 @@ do $$
 declare v_run uuid := pg_temp.c('run'); v_res jsonb; v_pham uuid := pg_temp.c('pham');
 begin
   perform pg_temp.errs('undo needs a reason', format('select public.undo_import(%L, %L)', v_run, ' '), 'reason_required');
+  -- a late-drop alert on an imported signup must not block the undo (staff_alerts cascades)
+  insert into public.staff_alerts (school_id, kind, person_id, shift_id, signup_id, reason)
+  select s.school_id, 'dropped_late', g.person_id, g.shift_id, g.id, 'test alert'
+    from public.signups g join public.shifts s on s.id = g.shift_id where g.import_key = 'g_1_s1';
   v_res := public.undo_import(v_run, 'test undo');
+  perform pg_temp.ck('undo takes the staff alert with it', (select count(*) from public.staff_alerts where reason = 'test alert') = 0);
   perform pg_temp.ck('undo deletes every tagged row', pg_temp.tagged() = '0,0,0,0,0', pg_temp.tagged());
   perform pg_temp.ck('undo result counts', v_res ->> 'entries' = '17' and v_res ->> 'signups' = '18' and v_res ->> 'people' = '8', v_res::text);
   perform pg_temp.ck('only Pham-side rows remain', pg_temp.mine() = '2,1,1,1,1', pg_temp.mine());

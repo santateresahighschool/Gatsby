@@ -29,6 +29,7 @@
 - [0027 Email-code sign-in, and a public front page that says what Gatsby is](0027-email-sign-in-and-front-page.md)
 - [0028 One feedback kit: write() with a global undo stack](0028-feedback-kit-and-navigation.md)
 - [0029 Open Door: a failed Google sign-in lands on the email-code step](0029-open-door-google-fallback.md)
+- [0030 Staff lens: duties home, supervision, view-as, staff email and pay periods](0030-staff-lens.md)
 - [0031 Futura Bold wordmark, a generic public front page, and Antiwhisper as the named operator](0031-brand-identity-futura.md)
 - [0033 One data door, one write path, scoped reads, and no local sync engine](0033-one-data-door-one-write-path-no-sync-engine.md)
 - [0034 Inter semibold wordmark, and a front page laid out like Linear's with sign-in on its own page](0034-inter-wordmark-and-linear-front-page.md)

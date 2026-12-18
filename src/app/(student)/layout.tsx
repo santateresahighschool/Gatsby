@@ -2,7 +2,7 @@ import { Suspense, ViewTransition } from "react";
 import { getViewer } from "@/db";
 import { getMyFlags } from "@/db/settings";
 import { getMyLiveShift } from "@/db/student";
-import { requirePerson } from "@/features/auth/session";
+import { requireStudent } from "@/features/auth/session";
 import { FlagsProvider } from "@/features/settings/use-flags";
 import { TabBar } from "@/features/student/tab-bar";
 import { ViewerProvider } from "@/features/student/viewer";
@@ -10,7 +10,7 @@ import { Splash, SplashReady } from "@/ui/splash";
 
 // The sign-in check answers before the first byte; the rest streams in behind the splash on a visit's first load.
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  await requirePerson();
+  await requireStudent();
   return (
     <>
       <Splash />
