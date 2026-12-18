@@ -1,6 +1,6 @@
 # Gatsby design contract
 
-Every screen is built from this file. If a token you need is missing, add it here in the same PR instead of inventing a one-off. Rationale lives in ADR 0010.
+Every screen is built from this file. If a token you need is missing, add it here in the same PR instead of inventing a one-off. The Linear-derived principles and tokens are explained in ADR 0010, and the Canon below, distilled from three design books, is explained in ADR 0018; where the two ever disagree the Canon wins, because it is about people and the Linear rules are about pixels.
 
 ## Principles, taken from how Linear works
 
@@ -8,8 +8,8 @@ Every screen is built from this file. If a token you need is missing, add it her
 - Structure is felt, not seen. Group with spacing and alignment. Hairlines are for tables and lists only, and nothing gets a box just to look organized.
 - Few icons, small and unboxed. An icon has to help someone scan, such as a status dot, or it goes. Buttons are words.
 - Actions live in the same place on every view, and anything you can click you can also reach from the command palette and, for the frequent ones, a single key.
-- Every write is optimistic with Undo in a toast. There is no "are you sure" except for permanent delete.
-- Violet means state (selected, checked in, focus, the primary action) and never decoration. If a screen has more than two violet things that are not state, remove some.
+- Every write is optimistic with Undo in a toast that lives for 6 seconds, and `⌘Z` undoes the last write for as long as the page is open. There is no "are you sure" except for permanent delete. Anything that leaves the building and cannot be pulled back, which today means a text going out or a grade being pushed to Canvas, waits in an outbox for those same 6 seconds with Undo before it is sent, so the safety net is time rather than a dialog.
+- Violet means state (selected, checked in, focus, the primary action) and never decoration. If a screen has more than two violet things that are not state, remove some. Color is never the only carrier of a state either, so every colored status also has a word or a shape, which matters for color-blind students and for a kiosk screen washed out by gym lights.
 
 ## Tokens
 
@@ -45,12 +45,75 @@ Focus is a 2px accent ring offset by 2px, on `:focus-visible` only.
 
 ## Keyboard (teacher)
 
-`⌘K` palette, `C` create shift, `F` filter, `/` search, `J` and `K` move, `X` select, `Shift`-click to select a range, `Space` peek, `Enter` open, `A` mark attended, `Esc` back one layer, `?` shortcut sheet. Tooltips show the key.
+`⌘K` palette, `C` create shift, `F` filter, `/` search, `J` and `K` move, `X` select, `Shift`-click to select a range, `Space` peek, `Enter` open, `Esc` back one layer, `?` shortcut sheet. Tooltips show the key.
+
+Review and triage are built to run with the left hand resting on `WASD` and the right hand free for the mouse, the way Mr. Pham plays games, so the frequent decisions in a queue sit under that hand and on `1`, `2` and `3` rather than spread across the keyboard, with `A` as previous and `D` as next. The full map, including where mark attended moves now that `A` means previous, is owned by ADR 0025, and until it lands no builder binds a new single letter in the left-hand cluster without adding it there.
 
 ## Copy
 
-Empty states are one line plus the action and its key ("No shifts yet. Press C."). Errors name the problem and the fix ("This code expired. Scan the screen again."). Never "Access denied", never an illustration, never helper paragraphs.
+Empty states are one line plus the action and its key ("No shifts yet. Press C."). Errors name the problem and the fix ("This code expired. Scan the screen again."). Never "Access denied", never an illustration, never helper paragraphs. The one sanctioned piece of explanation is on the signed-out front page, which carries a single plain sentence saying what Gatsby does, because a first-time visitor has no other way to learn it.
+
+Texts start with `Gatsby:`, carry no links, name the shift, the place and the time in that order, and end with the one reply that does something ("Gatsby: Afterschool Help, room 104, today 3:00. Reply C to cancel.").
+
+## Canon
+
+Three books sit under every screen. Refactoring UI by Adam Wathan and Steve Schoger is the UI book, because it is written for developers who have to make the call on a Tuesday without a designer in the room. Don't Make Me Think by Steve Krug is the UX book, because Gatsby's students and Mr. Pham are exactly the hurried, scanning, task-driven people it was written about. The Design of Everyday Things by Don Norman is the philosophy book, because Gatsby is a thing used in a hallway, a gym and a classroom between bells, and Norman's whole argument is about objects that explain themselves in the moment of use. Rationale and sources are in ADR 0018. Each principle below is stated in the book's terms, then turned into the Gatsby rule it forces, with the surface where it bites.
+
+### UI, from Refactoring UI
+
+- Start with a feature, not a layout. Nobody designs "the console"; a builder designs "approve Maya's 2 hours" and lets the shell grow around finished features, so a new screen begins as the one task it serves drawn at full fidelity, and the sidebar entry comes last.
+- Not all elements are equal, and you emphasize by de-emphasizing. On the student Hours tab the total is the one loud number and the goal, the breakdown and the Canvas sync time drop to `--ink-2` or `--ink-3`, rather than the total being made bigger and bolder until it shouts over everything else.
+- Labels are a last resort. A value that explains itself shows alone, so a shift row reads "Tue 3:00–5:00 · 4 of 6" and never "Time: Tue 3:00–5:00, Capacity: 4/6", and a label survives only where the value is genuinely ambiguous, such as two times on the kiosk that could be start or end.
+- Separate visual hierarchy from document hierarchy. An `h1` is not automatically the biggest thing; on the kiosk the rotating code is the largest element on the screen while the shift name, which is the heading, sits small at the top.
+- Size is not everything, so balance weight and contrast. Secondary text gets lighter color before it gets smaller, and on a phone in sunlight nothing that matters goes below 16px; it goes quieter instead.
+- Establish a spacing and sizing system, then start with too much white space and remove it. The 4px scale in Tokens is the only spacing there is, and a new layout begins with generous gaps that are tightened until it feels right, never the reverse.
+- You do not have to fill the whole screen. Pham's desktop forms (grant hours, create shift) stay at a readable column width in the center or the peek panel instead of stretching inputs across a 27-inch display.
+- Define your shades up front and do not rely on color alone. The tokens table is the whole palette, a status is a dot plus a word, and nobody computes a color in a component.
+- Use fewer borders. Separation comes from spacing, a background shift between `--bg` and `--panel`, or a hairline in a table, which is the Linear rule restated, and a card with a border inside a panel with a border is always wrong.
+- Do not overlook empty states. The first thing Pham sees in January is an empty review queue and the first thing a new student sees is zero hours, so those states are designed as carefully as the full ones and always point at the next action.
+- Supercharge the defaults. Before adding a component, upgrade the plain one, so a list of checked-in students uses initials and a status dot in place of bullets, and a number column uses tabular figures and right alignment.
+
+### UX, from Don't Make Me Think
+
+- Self-evident first, self-explanatory at worst. Krug's line is "If you can't make a page self-evident, you at least need to make it self-explanatory," so every screen is judged by whether a ninth grader who has never seen Gatsby can use it without a single question forming, and any question mark in their head is a defect to fix in the layout rather than in the copy.
+- People scan, satisfice and muddle through. Krug writes "We don't read pages. We scan them," and "We don't make optimal choices. We satisfice," which means the first plausible thing a student sees will be tapped, so the first plausible thing on the Shifts tab has to be the right one, which is the soonest open shift with its Sign up button, not a filter bar.
+- Clicks are cheap when each one is a mindless, unambiguous choice. Signing up can take three taps if every tap is obvious, and it is a failure at one tap if that tap is a guess between two buttons that both look primary.
+- Conventions beat cleverness. In his words, innovate when you know you have a better idea and take advantage of conventions when you don't, so the phone uses a bottom tab bar, a back gesture and a share-sheet-style drawer, and the desktop uses a sidebar, a table and `⌘K`, and any invented interaction has to win a side-by-side test first.
+- Make it obvious what is clickable. Buttons look like buttons and words in plain ink are not links, which on the kiosk means the "Type your name" fallback is a real button with a fill, not underlined text a student has to discover.
+- Omit needless words. Krug's rule is to get rid of half the words on each page and then half of what is left, so happy talk ("Welcome back to Gatsby!") and instructions ("Tap a shift below to sign up") are removed in favor of a layout that does not need them, which is the Copy section's rule with a source.
+- Every screen passes the trunk test. Dropped on any screen with no context, a person can tell what app this is, which screen they are on, what the main choices are and how to get back, so every teacher view has its title in the header and every phone screen has a tab bar or a back arrow, and never both missing.
+- The home page explains the whole thing in a glance. The signed-out front page states in one plain sentence what Gatsby does for a student and a teacher, and puts the email code sign-in and the Google button side by side, because that page is the only place a newcomer forms the model of the app.
+- Usability is common courtesy, and goodwill is a reservoir. Each needless sign-in, lost draft, unexplained refusal or text at 10pm drains it, so Gatsby never asks for what it already knows (a staff phone from the roster, a student's email at sign-in), never loses typed input on an error, and respects quiet hours from 8am to 9pm Pacific.
+- Test with a few real people, early and often. Before a flow merges, someone outside the build watches one real person (a student, an ASB officer, Mr. Pham) try it without help, and the first stumble is fixed before the second test.
+
+### Philosophy, from The Design of Everyday Things
+
+- Discoverability and understanding are the two jobs. A person must be able to find out what actions are possible and what the current state is, so the student always sees whether they are signed up, waitlisted or checked in on the shift itself, and Pham always sees whether the Canvas push is queued, sent or failed beside the hours it concerns.
+- Signifiers are what a designer actually controls. The rotating code on the kiosk is useless without the line that says to scan it with your phone camera, and a draggable shift on the calendar shows a grip on hover, so each possible action carries a visible sign of itself.
+- Mapping should be natural. Controls sit next to what they change and move the way the thing moves, so `A` goes to the previous card and `D` to the next because left is left, the Undo toast appears where the action happened on a phone and bottom right on the desktop, and a time range slider runs left to right like a clock read on a timeline.
+- Feedback is immediate and informative, and too much feedback is as bad as none. Every tap answers within 100ms with an optimistic state; a kiosk check-in answers with the student's name, a sound and a color fill visible from across the room; and nothing pings, toasts or texts for an event the person did not cause or need.
+- Give a good conceptual model through the system image. Students should understand Gatsby as "sign up, show up, scan, hours appear," so the Hours tab shows each hour traced back to the shift and session that earned it, and the grade view shows the curve as the class average line rather than as a formula.
+- Put knowledge in the world, not in the head. Pham should never need to remember a rule, a key or a student's ID, so shortcuts live in tooltips and the `?` sheet, the settings search finds a setting by what he wants to do, and the grade curve is shown on the chart instead of in a doc.
+- Constraints prevent errors before they happen. The database already refuses double signups, overlaps and over-capacity (northstar rule 2), and the interface mirrors those constraints by disabling or hiding the impossible choice and saying why in place, rather than letting the request fail.
+- Human error is bad design. A forgotten checkout is not the student's fault to be punished with a full shift of hours or with zero, so the interface asks for the missing time, flags it for review and makes the honest path the easy one; when Pham makes a slip, it is undone, and when he makes a mistake, the review queue catches it.
+- Design for slips with undo, sensibility checks and forcing functions. Undo is the default, a sensibility check warns before granting 50 hours to one student or texting all 96 at once, and the kiosk exit is a deliberate forcing function (long press and PIN) because a student closing it ends check-in for everyone.
+- Beware mode errors. A screen that behaves differently in different modes shows the mode loudly, so the kiosk in check-out mode looks visibly different from check-in mode, and an admin acting with a scoped grant on someone else's behalf sees that scope in the header.
+- Complexity is fine and confusion is the enemy, and featuritis is a deadly temptation. Pham's console may hold a hundred settings, scoped admin grants and Canvas mapping, and that is acceptable as long as each is findable and the defaults are right; a student screen, by northstar rule 1, never earns a fourth thing.
+- Solve the correct problem. Before building, a builder states what the person is trying to get done in their words, which is how "a chart of hours" becomes "show me who is below the class average with three weeks left, and let me text them," a chart that leads directly to an action.
 
 ## Review gate
 
-Before a screen merges it passes the Vercel web interface guidelines and an `avoid-ai-design` audit in detect mode. Inter and the violet accent are deliberate choices from the brief, so they are marked as ignored for that scanner.
+Before a screen merges it passes the Vercel web interface guidelines, an `avoid-ai-design` audit in detect mode and the Canon checks below. Inter and the violet accent are deliberate choices from the brief, so they are marked as ignored for that scanner.
+
+A reviewer runs these against the PR's screenshots and diff, and a no on any of them sends the PR back:
+
+- Squint at each screenshot until the text blurs and confirm the thing the person came to do is still the darkest, largest or only violet thing on it.
+- Look for any label, helper line or tooltip whose content the value or the layout already says, and cut it.
+- Count the borders and boxes, and remove each one that spacing alone could do.
+- Find every colored status and confirm it still reads in grayscale through a word or a shape.
+- Do every new write, then press Undo and `⌘Z`, and confirm the screen and the database both return to where they were.
+- Try the screen's wrong inputs (a duplicate signup, yesterday's code, a student not on the roster, a grant of 0 hours) and confirm the interface blocks or explains each one in the person's own words.
+- Confirm every new action is in the palette, and every frequent one has a key shown in its tooltip and on the `?` sheet.
+- Open each new chart and name the action it leads to; a chart without one is removed.
+- Run the trunk test on the phone and kiosk screenshots by asking, with no context, which app this is, what the screen is for and what you would tap first.
+- Look at the empty, loading, error and thousand-row versions of every new list, not only the seeded happy path.
