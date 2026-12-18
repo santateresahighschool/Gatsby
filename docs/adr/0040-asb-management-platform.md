@@ -1,6 +1,6 @@
 # 0040 Gatsby is ASB management for any school
 
-Status: accepted, 2026-12-18. Amends the goal and positioning of northstar.md, 0006 for officers and 0021's door-only limit on what students may hold.
+Status: accepted, 2026-12-18; ranked item 1 (purchase requests and the student-body ledger) and the `money` capability are superseded by 0045, and the rest stands. Amends the goal and positioning of northstar.md, 0006 for officers and 0021's door-only limit on what students may hold.
 
 ## Decision
 

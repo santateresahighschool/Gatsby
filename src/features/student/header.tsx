@@ -12,12 +12,12 @@ export function Header({ title }: { title: string }) {
   const me = useViewer();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
-    <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1">
+    <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-8">
       <h1 className="display text-[28px] leading-9">{title}</h1>
       <button
         aria-label="Account"
         onClick={() => setOpen(true)}
-        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2"
+        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 min-[900px]:hidden"
       >
         {initials}
       </button>

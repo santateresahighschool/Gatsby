@@ -1,6 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { getMe } from "@/features/auth/session";
 import { SETTINGS, defaultOf, type Json } from "@/features/settings/registry";
+import { getSchool } from "@/db";
 import { createClient } from "@/lib/supabase/server";
 
 export type Settings = Record<string, Json>;
@@ -39,7 +41,7 @@ export async function getSettings(): Promise<Settings> {
 }
 
 // The few switches a student may know about. Same tolerance as getSettings.
-export async function getMyFlags(): Promise<Settings> {
+export const getMyFlags = cache(async (): Promise<Settings> => {
   const out: Settings = {};
   for (const id of ["feature.leaderboard", "feature.ranks_to_students", "feature.hour_requests", "feature.waitlist"]) out[id] = defaultOf(id);
   try {
@@ -52,19 +54,15 @@ export async function getMyFlags(): Promise<Settings> {
     // keep defaults
   }
   return out;
-}
+});
 
 // How often each optional feature was used this term. null means unknown, which the page never calls unused.
 export async function getSettingsUsage(): Promise<SettingsUsage> {
   const out: SettingsUsage = { waitlist: null, recurring: null, hour_requests: null };
   try {
     const supabase = await createClient();
-    let since: string | null = null;
-    const term = await supabase.rpc("current_term_id");
-    if (!term.error && term.data) {
-      const t = await supabase.from("terms").select("starts_on").eq("id", term.data).maybeSingle();
-      since = t.data?.starts_on ?? null;
-    }
+    // The school's current term start, from the request-cached read the layout already made (no rpc, no second hop).
+    const since = (await getSchool()).termStart;
     const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
       const r = await q;
       return r.error ? null : (r.count ?? 0);

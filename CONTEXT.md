@@ -1,6 +1,8 @@
 # Context: the words Gatsby uses
 
 - School: the tenant. Holds the email domains, bell schedule, school calendar, hours goal and branding.
+- Membership: one login's place in one school, pointing at that school's roster row. A login may have several.
+- Active school: the membership a login is using right now, stored in the database and changed by switching school. A login in one school never sees a picker.
 - Staff: a person who signs in with a school staff address. Staff hold no power until an admin grants some.
 - Admin: staff who can do everything and who manage everyone else's access. At least one always exists.
 - Teacher: the old word for what an admin does in the console; in code `is_teacher()` now means admin.
@@ -8,11 +10,10 @@
 - Capability: one verb a grant carries: plan, review, door, message, people or grades.
 - Scope: what a grant reaches: everything, students only or staff only, one group, or one event.
 - Grant: one capability over one scope for one person, with an optional end date. Revoking keeps the row and the log line.
-- ASB: the associated student body, the school's student government and the money it holds; Gatsby's buyer is the advisor who runs it.
+- ASB: the associated student body, the school's student government; Gatsby's buyer is the advisor who runs it.
 - Advisor: the admin who runs a student body. In code an advisor is an admin.
 - Officer: a student who holds grants, such as the treasurer or a commissioner. Students without grants keep the three student things.
-- Account: one pot of student-body money, such as general fund or a class account.
-- Purchase request: an officer's ask to spend from an account, which the advisor approves or denies with a reason. Decided, never edited or deleted.
+- Daisy: ourdaisy.com, the separate club-facing hub that owns RPOs (purchase requests), club accounts and the paper and PDF forms; Gatsby does not own the money ledger (ADR 0045).
 - Student: a roster member who signs in with a school Google account.
 - Roster: the list of students a school recognizes, with grade. Signing in with an unknown email is refused politely.
 - Event: what a teacher plans, such as "Homecoming setup" or "After-school help". An event has one or more shifts.
