@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { hours } from "@/lib/time";
 import { Chip, Empty, ViewHeader } from "@/features/teacher/header";
+import { Empty as Start } from "@/ui/feedback";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
@@ -72,7 +73,12 @@ export function StudentsView() {
           {behind && <span className="text-right">Gap</span>}
           <span className="text-right">Rank</span>
         </div>
-        {rows.length === 0 && <Empty>No students match.</Empty>}
+        {students.length === 0 && (
+          <Start action="Import roster" onAction={() => router.push("/teacher/students/import")}>
+            No students yet.
+          </Start>
+        )}
+        {students.length > 0 && rows.length === 0 && <Empty>No students match.</Empty>}
         {rows.map((s) => (
           <Link
             key={s.id}

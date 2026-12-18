@@ -44,3 +44,4 @@
 - [0046 Front page says ASB, done](0046-front-page-says-asb-done.md)
 - [0047 The student address shape is a typo check, not a source of grade or role](0047-student-email-shape.md)
 - [0048 What production-ready means for Gatsby: gates, checks and the ranked gaps](0048-production-ready-bar.md)
+- [0049 Roster import by CSV or paste is one undoable batch](0049-roster-import.md)
