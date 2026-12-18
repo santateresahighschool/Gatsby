@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
 import { Sheet } from "@/ui/drawer";
@@ -10,16 +10,66 @@ import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
 import { CalendarButton } from "@/features/reminders/calendar-button";
 import { useFlag } from "@/features/settings/use-flags";
+import { ThreadArc } from "@/ui/wordmark";
+import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
+import { ordinal, retryable, say, type Reason } from "./errors";
 import { FLUSH_SHEET } from "./fmt";
 import { Header, Pills } from "./header";
 
-type Mine = Record<string, { slot: "confirmed" | "waitlist"; position?: number }>;
+type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
+type Mine = Record<string, Entry>;
+type Patch = { shiftId: string; entry: Entry | null };
+type Failure = { shiftId: string; reason: Reason; retry?: () => void };
+
+// A write that has not answered in 8 seconds is treated as offline; the request id keeps a late answer harmless.
+const LIMIT = 8000;
+const within = <T,>(p: Promise<T>, fallback: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), LIMIT))]);
+
+const onlineSub = (l: () => void) => {
+  window.addEventListener("online", l);
+  window.addEventListener("offline", l);
+  return () => {
+    window.removeEventListener("online", l);
+    window.removeEventListener("offline", l);
+  };
+};
+const useOnline = () => useSyncExternalStore(onlineSub, () => navigator.onLine, () => true);
+
+// The spinner shows only once a save has taken 200ms (DESIGN.md motion rules).
+function useLate(key: string | null) {
+  const [late, setLate] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    const t = setTimeout(() => setLate(key), 200);
+    return () => clearTimeout(t);
+  }, [key]);
+  return key !== null && late === key;
+}
+
+const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
 export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string }) {
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
-  const [mine, setMine] = useState<Mine>(initial);
+  const [mine, patch] = useOptimistic(initial, (cur: Mine, { shiftId, entry }: Patch): Mine => {
+    const next = { ...cur };
+    if (entry) next[shiftId] = entry;
+    else delete next[shiftId];
+    return next;
+  });
   const [openId, setOpenId] = useState<string | null>(first ?? null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
+  const [, startTransition] = useTransition();
+  const online = useOnline();
+  const late = useLate(busy);
+  // One request id per shift until a write settles, so a double tap or a Retry lands once.
+  const requests = useRef(new Map<string, string>());
+  const requestFor = (id: string) => requests.current.get(id) ?? (requests.current.set(id, crypto.randomUUID()), requests.current.get(id)!);
+  const openRef = useRef(openId);
+  useEffect(() => {
+    openRef.current = openId;
+  }, [openId]);
 
   const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : true)), [shifts, tab, mine]);
   const state = (s: ShiftWithCounts) => {
@@ -45,27 +95,50 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
     return filled > 0 ? "filling" : "open";
   };
 
-  function join(s: ShiftWithCounts) {
-    const { left } = state(s);
-    const entry = left > 0 ? { slot: "confirmed" as const } : { slot: "waitlist" as const, position: s.waitlist + 1 };
-    setMine((p) => ({ ...p, [s.id]: entry }));
-    if (left <= 0) setOpenId(null);
-    toast(left > 0 ? `You're in for ${dayLabel(s.date).replace("Today, ", "")} ${clock(s.start)}` : "You're on the waitlist", () =>
-      setMine((p) => {
-        const { [s.id]: _, ...rest } = p;
-        return rest;
-      }),
-    );
+  const when = (s: ShiftWithCounts) => `${dayLabel(s.date).replace("Today, ", "")} ${clock(s.start)}`;
+  const clashOf = (s: ShiftWithCounts) => (mine[s.id] ? undefined : shifts.find((o) => mine[o.id] && overlaps(o, s)));
+
+  // A failure shows in the sheet when it is open on that shift, otherwise as a toast.
+  function fail(s: ShiftWithCounts, reason: Reason, retry?: () => void) {
+    if (openRef.current === s.id) setFailed({ shiftId: s.id, reason, retry: retryable(reason) ? retry : undefined });
+    else toast(reason === "error" || reason === "offline" ? say(reason) : say(reason, clashOf(s)?.title));
   }
 
-  function leave(s: ShiftWithCounts) {
-    const prev = mine[s.id];
-    setMine((p) => {
-      const { [s.id]: _, ...rest } = p;
-      return rest;
+  function join(s: ShiftWithCounts, want: "confirmed" | "waitlist", undoOf?: "confirmed") {
+    if (busy) return;
+    const requestId = requestFor(s.id);
+    setFailed(null);
+    setBusy(s.id);
+    startTransition(async () => {
+      patch({ shiftId: s.id, entry: want === "confirmed" ? { slot: "confirmed" } : { slot: "waitlist", position: s.waitlist + 1 } });
+      const res: SignUpResult = navigator.onLine ? await within(signUp(s.id, requestId, want), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      setBusy(null);
+      if (!res.ok) {
+        if (!retryable(res.reason)) requests.current.delete(s.id);
+        return fail(s, res.reason, () => join(s, want, undoOf));
+      }
+      requests.current.delete(s.id);
+      const place = ordinal(res.place ?? s.waitlist + 1);
+      const undo = () => leave(s, res.signupId, res.slot);
+      if (res.slot === "confirmed") toast(`You're in · ${when(s)}`, undo);
+      else if (undoOf || res.tookLast) toast(`${undoOf ? "Spot was taken" : "Someone took the last spot"}. You're on the waitlist, ${place}.`, undo);
+      else toast(`You're on the waitlist, ${place}`, undo);
     });
-    setOpenId(null);
-    toast("Signup cancelled", () => setMine((p) => ({ ...p, [s.id]: prev })));
+  }
+
+  function leave(s: ShiftWithCounts, signupId: string | undefined, slot: "confirmed" | "waitlist") {
+    if (busy || !signupId) return;
+    setFailed(null);
+    setBusy(s.id);
+    if (openRef.current === s.id) setOpenId(null);
+    startTransition(async () => {
+      patch({ shiftId: s.id, entry: null });
+      const res: DropResult = navigator.onLine ? await within(drop(signupId), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      setBusy(null);
+      if (!res.ok) return void toast(res.reason === "error" ? "Couldn't drop. Try again." : say(res.reason));
+      requests.current.delete(s.id);
+      toast("Dropped", () => join(s, slot, slot === "confirmed" ? "confirmed" : undefined));
+    });
   }
 
   return (
@@ -113,7 +186,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
                       m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : "text-ink-2",
                     )}
                   >
-                    {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ?? ""}`.trim() : full ? (waitlist ? "Waitlist" : "Full") : `${left} left`}
+                    {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? "Waitlist" : "Full") : `${left} left`}
                   </span>
                 </button>
               );
@@ -122,7 +195,11 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         ))}
       </div>
 
-      <Sheet open={!!open} onOpenChange={(v) => !v && setOpenId(null)} title={open?.title ?? "Shift"} className={FLUSH_SHEET}>
+      <Sheet open={!!open} onOpenChange={(v) => {
+          if (v) return;
+          setOpenId(null);
+          setFailed(null);
+        }} title={open?.title ?? "Shift"} className={FLUSH_SHEET}>
         {open && (
           <div>
             <h2 className="display text-[20px] leading-[26px]">{open.title}</h2>
@@ -137,22 +214,92 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
               <dd>{open.creditRule === "actual" ? "Actual time" : "Fixed hours"}</dd>
               <dt className="text-ink-3">Spots</dt>
               <dd>
-                {Math.max(0, state(open).left)} of {open.capacity} left
+                {state(open).m?.slot === "waitlist"
+                  ? `Waitlist: you're ${ordinal(state(open).m?.position ?? 1)}`
+                  : `${Math.max(0, state(open).left)} of ${open.capacity} left`}
               </dd>
             </dl>
-            {state(open).m?.slot === "confirmed" && <CalendarButton shift={open} />}
-            {state(open).m ? (
-              <Button size="lg" variant="outline" onClick={() => leave(open)}>
-                Cancel signup
-              </Button>
-            ) : (
-              <Button size="lg" variant="primary" onClick={() => join(open)} disabled={!waitlist && state(open).left <= 0}>
-                {state(open).left > 0 ? "Sign up" : waitlist ? "Join waitlist" : "Full"}
-              </Button>
-            )}
+            <SheetAction
+              shift={open}
+              entry={state(open).m}
+              left={state(open).left}
+              waitlist={waitlist}
+              online={online}
+              pending={busy === open.id}
+              late={late && busy === open.id}
+              clash={clashOf(open)}
+              failure={failed?.shiftId === open.id ? failed : null}
+              onJoin={(want) => join(open, want)}
+              onLeave={(id, slot) => leave(open, id, slot)}
+            />
           </div>
         )}
       </Sheet>
+    </>
+  );
+}
+
+function SheetAction({
+  shift,
+  entry,
+  left,
+  waitlist,
+  online,
+  pending,
+  late,
+  clash,
+  failure,
+  onJoin,
+  onLeave,
+}: {
+  shift: ShiftWithCounts;
+  entry?: Entry;
+  left: number;
+  waitlist: boolean;
+  online: boolean;
+  pending: boolean;
+  late: boolean;
+  clash?: ShiftWithCounts;
+  failure: Failure | null;
+  onJoin: (want: "confirmed" | "waitlist") => void;
+  onLeave: (signupId: string | undefined, slot: "confirmed" | "waitlist") => void;
+}) {
+  const line = failure ? say(failure.reason, clash?.title) : clash ? say("overlap", clash.title) : null;
+  const spin = late ? <ThreadArc className="size-5" /> : null;
+  let button: React.ReactNode;
+  if (entry) {
+    button = (
+      <Button size="lg" variant="outline" disabled={pending || !online || !entry.id} onClick={() => onLeave(entry.id, entry.slot)}>
+        {spin}
+        {!online ? "Offline" : entry.slot === "waitlist" ? "Leave waitlist" : "Drop"}
+      </Button>
+    );
+  } else if (failure?.retry) {
+    button = (
+      <Button size="lg" variant="primary" disabled={pending || !online} onClick={failure.retry}>
+        {spin}
+        {online ? "Retry" : "Offline"}
+      </Button>
+    );
+  } else {
+    const full = left <= 0;
+    const label = !online ? "Offline" : !full ? "Sign up" : waitlist ? `Join waitlist · you'd be ${ordinal(shift.waitlist + 1)}` : "Full";
+    button = (
+      <Button size="lg" variant="primary" disabled={pending || !online || !!clash || (full && !waitlist)} onClick={() => onJoin(full ? "waitlist" : "confirmed")}>
+        {spin}
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <>
+      {entry?.slot === "confirmed" && entry.id && <CalendarButton shift={shift} />}
+      {line && (
+        <p role="alert" className="mb-3 text-ink-2">
+          {line}
+        </p>
+      )}
+      {button}
     </>
   );
 }
