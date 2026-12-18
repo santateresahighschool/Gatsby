@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { buzz } from "@/lib/device";
 import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
 import { fmtDuration, type CheckInResult } from "./check-in-result";
@@ -12,6 +14,9 @@ import { fmtHours } from "./fmt";
 // "Not checked in" and scan errors stay on white.
 export function CheckInDone({ result, total, goal }: { result: CheckInResult; total: number; goal: number }) {
   const ok = result.kind === "in" || result.kind === "out";
+  useEffect(() => {
+    if (ok) buzz();
+  }, [ok]);
   return (
     <div className={cn("student relative flex h-dvh flex-col px-6 pt-[env(safe-area-inset-top)]", ok ? "bg-accent text-white" : "bg-bg text-ink")}>
       <div className="mx-auto flex w-full max-w-[382px] flex-1 flex-col justify-center pb-[20dvh]">

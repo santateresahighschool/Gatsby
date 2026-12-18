@@ -12,9 +12,9 @@ export function NextCard({ d, onDrop, onOpen }: { d: Duty; onDrop: () => void; o
     <section className="mt-4 rounded-sheet bg-panel px-5 pt-4 pb-5">
       <button onClick={onOpen} className="block w-full text-left active:opacity-60">
         <p className="font-medium text-ink-3">{dayLabel(d.date)}</p>
-        <h2 className="display mt-2 text-[24px] leading-[30px]">{d.role}</h2>
+        <h2 className="display mt-2 text-[22px] leading-[30px]">{d.role}</h2>
         {d.title !== d.role && <p className="text-ink-2">{d.title}</p>}
-        <p className="num mt-3 text-[18px] font-medium">{range(d.start, d.end)}</p>
+        <p className="num mt-3 text-[17px] font-medium">{range(d.start, d.end)}</p>
         <p className="text-ink-2">
           {d.location}
           {d.paid && " · Paid"}
@@ -33,7 +33,7 @@ export function DutyRow({ d, selected, onOpen }: { d: Duty; selected: boolean; o
     <button
       data-row={d.id}
       onClick={onOpen}
-      className={cn("-mx-3 flex min-h-16 w-[calc(100%+24px)] items-center gap-3.5 rounded-control px-3 text-left active:opacity-60", selected && "bg-panel")}
+      className={cn("-mx-3 flex min-h-16 w-[calc(100%+24px)] items-center gap-3 rounded-control px-3 text-left active:opacity-60", selected && "bg-panel")}
     >
       <Glyph state={wait ? "waitlist" : "mine"} size={18} />
       <span className="min-w-0 flex-1">

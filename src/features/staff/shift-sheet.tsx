@@ -47,7 +47,7 @@ export function ShiftSheet({ shift, onClose, children }: { shift: SheetShift | n
         <div>
           <h2 className="display text-[20px] leading-[26px]">{shift.role}</h2>
           {shift.title !== shift.role && <p className="mt-0.5 text-ink-2">{shift.title}</p>}
-          <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
+          <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
             <dt className="text-ink-3">When</dt>
             <dd>
               {dayLabel(shift.date).replace("Today, ", "Today ")}, {range(shift.start, shift.end)}

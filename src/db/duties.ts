@@ -70,7 +70,7 @@ export async function getStaffShift(id: string): Promise<OpenShift | "students" 
 
 type DutyRow = {
   id: string; shift_id: string; slot: Slot; created_at: string;
-  shifts: { starts_at: string; ends_at: string; role_name: string | null; pay: string; events: { title: string; location: string } };
+  shifts: { starts_at: string; ends_at: string; role_name: string | null; pay: string; location: string | null; events: { title: string; location: string } };
 };
 
 // The caller's own active signups whose shift starts between `from` and `to` (school-local dates), soonest first.
@@ -83,7 +83,7 @@ export async function getMyDuties(from: string, to: string): Promise<Duty[]> {
   hi.setUTCDate(hi.getUTCDate() + 1);
   const { data, error } = await db
     .from("signups")
-    .select("id, shift_id, slot, created_at, shifts!inner(starts_at, ends_at, role_name, pay, cancelled_at, events(title, location))")
+    .select("id, shift_id, slot, created_at, shifts!inner(starts_at, ends_at, role_name, pay, location, cancelled_at, events(title, location))")
     .eq("person_id", person.id)
     .eq("state", "active")
     .is("shifts.cancelled_at", null)
@@ -100,7 +100,7 @@ export async function getMyDuties(from: string, to: string): Promise<Duty[]> {
       const a = local(r.shifts.starts_at, tz);
       return {
         id: r.id, shiftId: r.shift_id, slot: r.slot, claimedAt: r.created_at, title: r.shifts.events.title,
-        role: r.shifts.role_name ?? r.shifts.events.title, location: r.shifts.events.location,
+        role: r.shifts.role_name ?? r.shifts.events.title, location: r.shifts.location || r.shifts.events.location,
         date: a.date, start: a.time, end: local(r.shifts.ends_at, tz).time, startsAt: r.shifts.starts_at, paid: r.shifts.pay === "paid",
         redrop: dropped.has(r.shift_id),
       };

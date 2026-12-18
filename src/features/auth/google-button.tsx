@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signInWithIdToken } from "./id-token";
 import { makeNonce } from "./nonce";
+import { emailFromCredential, fallbackUrl } from "./google-error";
 
 const SRC = "https://accounts.google.com/gsi/client";
 const GIVE_UP_MS = 3000;
@@ -43,9 +44,13 @@ function originAllowed(): boolean {
 }
 
 // Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.
-export function GoogleButton({ fallback }: { fallback: ReactNode }) {
+export function GoogleButton({ fallback, onMiss }: { fallback: ReactNode; onMiss: () => void }) {
   const slot = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const onMissRef = useRef(onMiss);
+  useEffect(() => {
+    onMissRef.current = onMiss;
+  });
   const [state, setState] = useState<"loading" | "ready" | "failed">(
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "loading" : "failed",
   );
@@ -56,6 +61,26 @@ export function GoogleButton({ fallback }: { fallback: ReactNode }) {
     if (!clientId || !el) return;
     let live = true;
     let failed = false;
+    // Google's popup has no cancel or error callback, so a popup closed without a credential (a cancel, or a school's block page) shows up as focus coming back with nothing after it.
+    let opened = false;
+    let answered = false;
+    let miss: ReturnType<typeof setTimeout> | undefined;
+    const onBlur = () => {
+      if (el.contains(document.activeElement)) {
+        opened = true;
+        answered = false;
+      }
+    };
+    const onFocus = () => {
+      if (!opened) return;
+      opened = false;
+      clearTimeout(miss);
+      miss = setTimeout(() => {
+        if (live && !answered) onMissRef.current();
+      }, 1500);
+    };
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
     const fail = () => {
       failed = true;
       if (live) setState("failed");
@@ -73,11 +98,12 @@ export function GoogleButton({ fallback }: { fallback: ReactNode }) {
         nonce: nonce.hashed,
         use_fedcm_for_prompt: true,
         callback: async ({ credential }) => {
+          answered = true;
           try {
             const { to } = await signInWithIdToken(credential, nonce.raw);
             router.replace(to);
           } catch {
-            router.replace("/not-on-roster?why=error");
+            router.replace(fallbackUrl("failed", emailFromCredential(credential)));
           } finally {
             if (live) arm(gis).catch(() => {});
           }
@@ -88,9 +114,9 @@ export function GoogleButton({ fallback }: { fallback: ReactNode }) {
         theme: "outline",
         size: "large",
         text: "continue_with",
-        shape: "rectangular",
+        shape: "pill",
         logo_alignment: "left",
-        width: Math.min(400, el!.clientWidth),
+        width: Math.min(400, Math.round(el!.clientWidth)),
       });
     }
 
@@ -113,13 +139,16 @@ export function GoogleButton({ fallback }: { fallback: ReactNode }) {
     return () => {
       live = false;
       clearTimeout(timer);
+      clearTimeout(miss);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
     };
   }, [router]);
 
   if (state === "failed") return fallback;
   return (
     <>
-      <div ref={slot} className="flex h-[52px] w-full items-center justify-center" />
+      <div ref={slot} className="flex h-10 w-full items-center justify-center overflow-hidden rounded-full" />
       <noscript>{fallback}</noscript>
     </>
   );

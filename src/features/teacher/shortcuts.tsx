@@ -10,7 +10,7 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
       ["Command menu", ["⌘", "K"]],
       ["New shift", ["C"]],
       ["Go to Today, Review, Signups", ["G", "T / R / S"]],
-      ["Go to Calendar, Students", ["G", "C / U"]],
+      ["Go to Calendar, Students, Paper", ["G", "C / U / P"]],
       ["Shortcuts", ["?"]],
       ["Back one layer", ["Esc"]],
     ],

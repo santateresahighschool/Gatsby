@@ -20,6 +20,7 @@
 - Kiosk: a teacher's laptop or projector in check-in mode, showing the rotating code and a type-your-name fallback.
 - Credit rule: how a session turns into hours. Either fixed (the shift is worth 2 hours) or actual (minutes present, clamped to the shift).
 - Hours entry: one row in the ledger. Voided, never deleted.
+- Paper In: an admin photographs a paper sign-in sheet, checks the rows a model read off it and credits them as one undoable batch.
 - Hours request: a student's claim for hours outside Gatsby, which a teacher approves or rejects.
 - Leaderboard: ranks by credited hours, per grade, within one school.
 - Triage: the teacher's queue of things to decide (requests, missing check-outs, flags), worked one card at a time with the keyboard.

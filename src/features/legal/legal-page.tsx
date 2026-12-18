@@ -29,8 +29,10 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
           </section>
         ))}
       </main>
-      <footer className="flex flex-wrap items-center justify-center gap-x-5 text-[15px] text-ink-2">
-        <span className="basis-full pt-3 text-center">Santa Teresa High School ASB</span>
+      <footer className="flex flex-wrap items-center justify-center gap-x-5 text-base text-ink-2">
+        <a href="https://antiwhisper.com" className="basis-full py-3 text-center hover:text-ink">
+          Made by Antiwhisper
+        </a>
         <Link href="/" className="py-3 hover:text-ink">
           Home
         </Link>

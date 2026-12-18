@@ -221,7 +221,7 @@ function OpenRow({ s, waitlist, selected, onOpen, onClaim }: { s: Row; waitlist:
   return (
     <div
       data-row={s.id}
-      className={cn("relative -mx-3 flex min-h-16 items-center gap-3.5 rounded-control px-3", selected && "bg-panel", quiet && "text-ink-3")}
+      className={cn("relative -mx-3 flex min-h-16 items-center gap-3 rounded-control px-3", selected && "bg-panel", quiet && "text-ink-3")}
     >
       <Glyph state={st.glyph} size={18} />
       <button onClick={onOpen} className="min-w-0 flex-1 text-left after:absolute after:inset-0 active:opacity-60">

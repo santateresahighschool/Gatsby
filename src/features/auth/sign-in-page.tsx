@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { Wordmark } from "@/ui/wordmark";
+import { SignInForm } from "./sign-in-form";
+import { SignInPortal } from "./sign-in-portal";
+
+// Split screen after Supabase's login: the form on the left, a calm portal on the right that phones never see. The front page's buttons and every signed-out redirect land here.
+export function SignInPage({
+  initialEmail,
+  initialStep,
+  initialNotice,
+  next,
+}: {
+  initialEmail: string;
+  initialStep: "email" | "code";
+  initialNotice: "blocked" | "failed" | null;
+  next: string;
+}) {
+  return (
+    <div data-sign-in className="grid min-h-dvh grid-cols-1 lg:grid-cols-[2fr_3fr]">
+      <main className="flex min-h-dvh flex-col px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] text-base lg:px-12">
+        <Link href="/" aria-label="Gatsby home" className="hit inline-flex h-11 w-fit items-center">
+          <Wordmark className="text-[24px]" />
+        </Link>
+        <div className="mx-auto flex w-full max-w-[340px] flex-1 flex-col justify-center py-10">
+          <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} />
+        </div>
+        <p className="mx-auto max-w-[340px] text-center text-[13px] leading-5 text-ink-3 lg:text-[12px]">
+          By continuing, you agree to Gatsby&apos;s{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-ink-2">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-ink-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </main>
+      <SignInPortal />
+    </div>
+  );
+}

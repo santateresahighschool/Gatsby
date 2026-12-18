@@ -4,7 +4,7 @@ import { LegalPage } from "@/features/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "The plain rules for using Gatsby, the Santa Teresa High School ASB volunteer hours app.",
+  description: "The plain rules for using Gatsby, the sign-up, check-in and volunteer hours product from Antiwhisper.",
 };
 
 export default function Page() {
@@ -12,11 +12,11 @@ export default function Page() {
     <LegalPage
       title="Terms"
       effective="December 18, 2026"
-      intro="Gatsby is run by the Santa Teresa High School ASB for its students and staff. By signing in you agree to these plain rules."
+      intro="Gatsby is run by Antiwhisper for the schools and organizations that use it. By signing in you agree to these plain rules."
       sections={[
         {
           heading: "Who can use it",
-          body: ["Santa Teresa High School students and staff, signed in with a school email address or an address the ASB has put on its roster. The ASB can turn an account off at any time."],
+          body: ["Students, volunteers and staff of a school or organization that uses Gatsby, signed in with an email address its admins allow or have put on its roster. The admins of that school or organization can turn an account off at any time."],
         },
         {
           heading: "Use it honestly",
@@ -26,7 +26,7 @@ export default function Page() {
         },
         {
           heading: "Hours",
-          body: ["Hours count once the ASB confirms them, and the ASB can correct or remove an entry that is wrong. Grades and stipends are decided by the school, and Gatsby only keeps the record. If an hour looks wrong, ask the activities office."],
+          body: ["Hours count once your school or organization confirms them, and its admins can correct or remove an entry that is wrong. Grades and stipends are decided by the school or organization, and Gatsby only keeps the record. If an hour looks wrong, ask its admins."],
         },
         {
           heading: "Texts and email",
@@ -34,7 +34,7 @@ export default function Page() {
         },
         {
           heading: "As is",
-          body: ["Gatsby is a school tool provided as is. Schedules and hours can contain mistakes, the service can be down, and the ASB may change or stop it. Nothing here limits any right you have under the law."],
+          body: ["Gatsby is provided as is. Schedules and hours can contain mistakes, the service can be down, and Antiwhisper or your school or organization may change or stop it. Nothing here limits any right you have under the law."],
         },
         {
           heading: "Privacy and contact",
@@ -44,7 +44,7 @@ export default function Page() {
               <Link href="/privacy" className="font-medium text-ink underline decoration-line underline-offset-4">
                 privacy policy
               </Link>
-              . Questions go to the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123.
+              . Questions go to hello@antiwhisper.com.
             </>,
           ],
         },

@@ -60,7 +60,7 @@ begin
   v_me := public._me_staff();
   select timezone into v_tz from public.schools where id = v_me.school_id;
   return query
-  select s.id, s.event_id, e.title, s.role_name, e.location,
+  select s.id, s.event_id, e.title, s.role_name, coalesce(nullif(s.location, ''), e.location),
          s.starts_at, s.ends_at, s.capacity, s.confirmed_count, s.waitlist_count,
          s.pay, coalesce(s.fixed_hours, e.fixed_hours),
          (s.closed_at is not null or now() >= s.starts_at - make_interval(mins => s.close_minutes_before)),
