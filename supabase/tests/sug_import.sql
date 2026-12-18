@@ -53,6 +53,13 @@ create temp table ctx (k text primary key, v text not null);
 grant all on ctx to public;
 create function pg_temp.c(p_k text) returns uuid language sql stable as $$ select v::uuid from ctx where k = p_k $$;
 
+-- true once the access-core migration has made 'staff' a legal role
+create function pg_temp.staff_ok() returns boolean language sql as $$
+  select exists (select 1 from pg_constraint c
+                  where c.conrelid = 'public.people'::regclass and c.contype = 'c'
+                    and pg_get_constraintdef(c.oid) ilike '%role%' and pg_get_constraintdef(c.oid) like '%staff%')
+$$;
+
 -- ===================================================================== fixture
 
 do $$
@@ -65,7 +72,12 @@ begin
     (sc, 'Fall 2026', date '2026-07-21', date '2026-12-17'),
     (sc, 'Spring 2027', date '2026-12-18', date '2027-06-30');
   insert into public.people (school_id, email, full_name, role, status)
-  values (sc, 'pham@pilot-test.invalid', 'Pilot Pham', 'teacher', 'active') returning id into pham;
+  values (sc, 'pham@pilot-test.invalid', 'Pilot Pham',
+          case when pg_temp.staff_ok() then 'staff' else 'teacher' end, 'active') returning id into pham;
+  if pg_temp.staff_ok() and exists (select 1 from information_schema.columns
+       where table_schema = 'public' and table_name = 'people' and column_name = 'is_admin') then
+    update public.people set is_admin = true where id = pham;
+  end if;
   -- Pham's own untagged history: it must survive every undo
   insert into public.people (school_id, email, full_name, role, grade)
   values (sc, 'own@pilot-test.invalid', 'Pilot Own', 'student', 11) returning id into st;
@@ -146,15 +158,16 @@ $$;
 
 -- ===================================================================== preflight
 
--- 1. role staff is missing before spec 0021's constraint exists
+-- 1. role staff is missing before the access-core constraint exists (skipped once it does)
 do $$
 declare v_run uuid := pg_temp.newrun('sha-staff', pg_temp.mkplan());
 begin
-  perform pg_temp.errs('role_staff_missing', format('select public.import_apply(%L)', v_run), 'role_staff_missing');
+  if not pg_temp.staff_ok() then
+    perform pg_temp.errs('role_staff_missing', format('select public.import_apply(%L)', v_run), 'role_staff_missing');
+    alter table public.people drop constraint people_role_check;
+    alter table public.people add constraint people_role_check check (role in ('student', 'teacher', 'staff'));
+  end if;
 end $$;
-
-alter table public.people drop constraint people_role_check;
-alter table public.people add constraint people_role_check check (role in ('student', 'teacher', 'staff'));
 
 -- 2. an unresolved link card blocks the apply
 do $$
@@ -242,6 +255,8 @@ begin
          shift_id in (select id from public.shifts where starts_at > now())) = 0, v_res::text);
   perform pg_temp.ck('Pham still untouched', (select count(*) from public.hours_entries where person_id = pg_temp.c('own') and voided_at is null) = 1);
   perform pg_temp.ck('ends undone', (select status from public.import_runs where id = v_run) = 'undone');
+  perform pg_temp.errs('a locked run that was undone cannot be applied again',
+    format('select public.import_apply(%L)', v_run), 'run_not_applicable');
 end $$;
 
 -- ===================================================================== ledger stays append-only

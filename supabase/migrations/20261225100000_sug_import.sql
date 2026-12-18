@@ -117,7 +117,10 @@ begin
   select * into r from public.import_runs where id = p_run for update;
   if not found or r.kind <> 'sug' then raise exception 'run_not_found'; end if;
   if not public._import_allowed(r.school_id) then raise exception 'not_an_admin'; end if;
-  if r.status not in ('planned', 'applied', 'undone') then raise exception 'run_not_applicable'; end if;
+  if r.status not in ('planned', 'applied', 'undone')
+     or (r.status = 'undone' and r.report #> '{undo,entries_voided}' is not null) then
+    raise exception 'run_not_applicable';
+  end if;
   v_plan := r.plan;
   if v_plan is null then raise exception 'plan_missing'; end if;
   select * into sc from public.schools where id = r.school_id;
@@ -146,7 +149,10 @@ begin
   v_actor := coalesce(public.current_person_id(),
     (select id from public.people where school_id = sc.id and email = lower(v_plan ->> 'actor_email')));
   if v_actor is null or not exists (select 1 from public.people
-        where id = v_actor and school_id = sc.id and role = 'teacher' and status = 'active') then
+        where id = v_actor and school_id = sc.id and status = 'active') then
+    raise exception 'actor_not_admin';
+  end if;
+  if coalesce(auth.role(), '') <> 'service_role' and not public.is_teacher() then
     raise exception 'actor_not_admin';
   end if;
 
