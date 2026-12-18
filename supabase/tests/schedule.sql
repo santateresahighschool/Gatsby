@@ -1,4 +1,4 @@
--- Calendar data layer test (migration 20261230140000_schedule, ADR 0029). Self-asserting, builds its own school,
+-- Calendar data layer test (migration 20261230140000_schedule, ADR 0036). Self-asserting, builds its own school,
 -- always rolls back:
 --   psql "$DB_URL" -f supabase/tests/schedule.sql
 -- Addresses end in @pilot-test.invalid and phones are 555 numbers; nothing here sends, it only reads the outbox.

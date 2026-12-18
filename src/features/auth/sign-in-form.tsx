@@ -6,46 +6,80 @@ import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
-import { usePick } from "./pick";
+import { NOTICE } from "./google-error";
 
 // Email step, then code step, on the same route. The step lives in the URL so a reload or a trip to Mail keeps its place.
-export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: string; initialStep: "email" | "code"; next: string }) {
+export function SignInForm({
+  initialEmail,
+  initialStep,
+  initialNotice,
+  next,
+}: {
+  initialEmail: string;
+  initialStep: "email" | "code";
+  initialNotice: keyof typeof NOTICE | null;
+  next: string;
+}) {
+  const [notice, setNotice] = useState(initialNotice);
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
-  const { shiftId } = usePick();
-  const destination = shiftId ? `/shifts?shift=${shiftId}` : next;
+  const destination = next;
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
     const n = cleanNext(destination);
     if (n) q.set("next", n);
     const s = q.toString();
-    return s ? `/?${s}` : "/";
+    return s ? `/sign-in?${s}` : "/sign-in";
   };
 
   if (step === "code") {
     return (
-      <CodeForm
-        email={email}
-        next={destination}
-        onBack={() => {
-          setStep("email");
-          history.replaceState(null, "", url({}));
-        }}
-      />
+      <>
+        <h1 className="sr-only">Check your email</h1>
+        <CodeForm
+          email={email}
+          next={destination}
+          onBack={() => {
+            setStep("email");
+            history.replaceState(null, "", url({}));
+          }}
+        />
+      </>
     );
   }
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1 pb-4">
+        <h1 className="display text-[28px] leading-9">Welcome back</h1>
+        <p className="text-base text-ink-2">Sign in to your account</p>
+      </div>
+      {notice && (
+        <p role="status" className="text-[15px] text-ink-2">
+          {NOTICE[notice]}
+        </p>
+      )}
+      <GoogleButton
+        fallback={<GoogleRedirect next={destination} />}
+        onMiss={() => {
+          setNotice("failed");
+          document.getElementById("signin-email")?.focus();
+        }}
+      />
+      <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
+        <span aria-hidden className="h-px flex-1 bg-line" />
+        or
+        <span aria-hidden className="h-px flex-1 bg-line" />
+      </div>
       <EmailForm
         initial={email}
+        autoFocus={!!notice}
         onSent={(sent) => {
           setEmail(sent);
           setStep("code");
           history.replaceState(null, "", url({ step: "code", email: sent }));
         }}
       />
-      <GoogleButton fallback={<GoogleRedirect next={destination} />} />
     </div>
   );
 }

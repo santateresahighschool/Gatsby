@@ -1,4 +1,4 @@
-# 0029 Calendar: picked dates, series edits and schedule undo
+# 0036 Calendar: picked dates, series edits and schedule undo
 
 Status: accepted, 2026-12-18. Owner decisions (Josh) on texting and calendar colour. Builds on ADR 0026 for nights, roles and batches, and on ADR 0020 for the texts this sends.
 

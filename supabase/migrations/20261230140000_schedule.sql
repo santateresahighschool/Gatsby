@@ -1,4 +1,4 @@
--- Calendar data layer (ADR 0029): shifts on hand-picked dates, copies, edits and deletes with an undo log,
+-- Calendar data layer (ADR 0036): shifts on hand-picked dates, copies, edits and deletes with an undo log,
 -- a per-shift location override, an updated_at token for stale drags, and change texts that settle for 2 minutes.
 -- Idempotent: every statement can run twice. Creations reuse batches kind create_night; edits and deletes log in
 -- schedule_batches / schedule_edits so batches.kind stays as ADR 0026 left it.
@@ -157,7 +157,7 @@ create or replace function public._sched_actor() returns public.people
 language plpgsql stable security definer set search_path = '' as $$
 declare v public.people;
 begin
-  select * into v from public.people where auth_user_id = auth.uid() and status = 'active';
+  select * into v from public.people where auth_user_id = auth.uid() and status = 'active' and role = 'staff';
   if not found then raise exception 'not_a_teacher'; end if;
   return v;
 end $$;

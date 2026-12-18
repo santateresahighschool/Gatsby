@@ -1,4 +1,4 @@
-// Calendar reads and writes (ADR 0029). Every call acts as the signed-in teacher; each write returns its batch id so the screen can undo it or say "Don't text".
+// Calendar reads and writes (ADR 0036). Every call acts as the signed-in teacher; each write returns its batch id so the screen can undo it or say "Don't text".
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/types";
 import { roleJson, type RoleDraft } from "./roles";
