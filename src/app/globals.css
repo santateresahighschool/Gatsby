@@ -280,6 +280,21 @@
   0%, 76% { opacity: 1; }
   94%, 100% { opacity: 0; }
 }
+/* The splash (src/ui/splash.tsx) builds the mark once and holds it whole, then the overlay fades. */
+.mark-once .mark-q {
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+.mark-once .mark-build {
+  animation: none;
+}
+html[data-splashed] .splash:not(.splash-out) {
+  display: none;
+}
+.splash-out {
+  animation: fade-out 300ms var(--ease) both;
+  pointer-events: none;
+}
 @keyframes mark-pulse {
   50% { opacity: 0.45; }
 }
