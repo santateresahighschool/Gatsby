@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { X } from "lucide-react";
+import type { SignupRow } from "@/db/types";
+import { Glyph } from "@/ui/glyph";
+import { cn } from "@/lib/cn";
+import { clock, dayShort, duration, hours, range } from "@/lib/time";
+import { PropertyRow } from "@/features/teacher/property";
+import { useTeacher } from "@/features/teacher/store";
+import { ATTENDANCE, statusOf } from "./status";
+
+// The peek is a 400px column beside the list: the list gives up width instead of being covered.
+export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; open: boolean; onClose: () => void; onShift: (id: string) => void }) {
+  const t = useTeacher();
+  const st = row && statusOf(row);
+
+  const setTime = (key: "checkedIn" | "checkedOut", label: string) => (v: string) =>
+    row && t.update([row.id], () => ({ [key]: v || undefined }), v ? `${label} set to ${clock(v)}` : `${label} cleared`);
+
+  return (
+    <aside
+      aria-label="Signup details"
+      aria-hidden={!open}
+      inert={!open}
+      className={cn("shrink-0 overflow-hidden transition-[width] duration-[160ms] ease-out-expo", open ? "w-[400px]" : "w-0")}
+    >
+      <div className="flex h-full w-[400px] flex-col border-l border-line bg-panel">
+        {row && st && (
+          <>
+            <div className="flex h-11 shrink-0 items-center justify-between px-4">
+              <span className="flex items-center gap-2 text-[13px] text-ink-2">
+                <Glyph state={st.glyph} />
+                {st.label}
+              </span>
+              <button aria-label="Close peek" onClick={onClose} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink">
+                <X size={15} strokeWidth={1.5} />
+              </button>
+            </div>
+            <div className="px-4 pt-2 pb-5">
+              <h2 className="display text-[20px] leading-7">{row.student.name}</h2>
+              <p className="text-ink-3">Grade {row.student.grade}</p>
+            </div>
+            <div className="flex flex-col gap-0.5 px-4">
+              <PropertyRow
+                label="Status"
+                edit={{
+                  kind: "select",
+                  current: row.attendance,
+                  options: ATTENDANCE.map((a) => ({ value: a.id, label: a.label })),
+                  onSave: (v) => t.mark([row.id], v as SignupRow["attendance"]),
+                }}
+              >
+                {st.label}
+              </PropertyRow>
+              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", onSave: setTime("checkedIn", "Check-in") }}>
+                {row.checkedIn && <span className="num">{clock(row.checkedIn, true)}</span>}
+              </PropertyRow>
+              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", onSave: setTime("checkedOut", "Check-out") }}>
+                {row.checkedOut && <span className="num">{clock(row.checkedOut, true)}</span>}
+              </PropertyRow>
+              <PropertyRow
+                label="Hours"
+                empty="Set hours"
+                edit={{
+                  kind: "number",
+                  current: row.credit === undefined ? "" : String(row.credit),
+                  onSave: (v) => t.update([row.id], () => ({ credit: v === "" ? undefined : Number(v) }), `Hours set to ${v === "" ? "none" : hours(Number(v))}`),
+                }}
+              >
+                {row.credit !== undefined && <span className="num">{hours(row.credit)}</span>}
+              </PropertyRow>
+              <PropertyRow label="Shift" edit={{ kind: "action", onClick: () => onShift(row.shiftId) }}>
+                {row.shift.title}
+              </PropertyRow>
+              <PropertyRow label="When">
+                <span className="num">
+                  {dayShort(row.shift.date)}, {range(row.shift.start, row.shift.end)}
+                  <span className="text-ink-3">  ({hours(duration(row.shift.start, row.shift.end))} h)</span>
+                </span>
+              </PropertyRow>
+            </div>
+            <div className="mt-auto px-4 pb-4">
+              <Link href={`/teacher/students/${row.studentId}`} className="flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash">
+                Open {row.student.name.split(" ")[0]}
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </aside>
+  );
+}

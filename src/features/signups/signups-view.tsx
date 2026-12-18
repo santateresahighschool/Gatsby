@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { X } from "lucide-react";
+import type { ShiftWithCounts, SignupRow } from "@/db/types";
+import { Button } from "@/ui/button";
+import { cn } from "@/lib/cn";
+import { dayShort, isLive, isPast } from "@/lib/time";
+import { Popover, MenuItem } from "@/features/teacher/popover";
+import { Chip, DisplayOptions, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
+import { useTeacher } from "@/features/teacher/store";
+import { layerOpen, useHotkeys, useLayer } from "@/features/teacher/use-hotkeys";
+import { useListNav } from "@/features/teacher/use-list-nav";
+import { useQueryState } from "@/features/teacher/use-query-state";
+import { BatchDialog, type BatchKind } from "./batch-dialog";
+import { SignupBoard } from "./board";
+import { Peek } from "./peek";
+import { COLUMNS, columnOf, type Column } from "./status";
+import { SignupTable, type Cols, type Group } from "./table";
+
+const TABS = [
+  { id: "upcoming", label: "Upcoming" },
+  { id: "attention", label: "Needs attention" },
+  { id: "all", label: "All" },
+];
+
+function inView(view: string, r: SignupRow) {
+  if (view === "upcoming") return !isPast(r.shift.date, r.shift.end);
+  if (view === "attention") return r.attendance === "review" || r.attendance === "missing_checkout" || r.slot === "waitlist";
+  if (view === "missing") return r.attendance === "missing_checkout";
+  return true;
+}
+
+export function SignupsView() {
+  const t = useTeacher();
+  const router = useRouter();
+  const [view, setView] = useQueryState("view", "upcoming");
+  const [layout, setLayout] = useQueryState("layout", "table");
+  const [shiftParam, setShift] = useQueryState("shift", "");
+  const [cols, setCols] = useState<Cols>({ grade: true, io: true, hours: true });
+  const [shut, setShut] = useState<Record<string, boolean>>({});
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [peek, setPeek] = useState(false);
+  const [batch, setBatch] = useState<BatchKind | null>(null);
+  const anchor = useRef<string | null>(null);
+  const board = layout === "board";
+
+  const viewRows = useMemo(() => t.signups.filter((r) => inView(view, r)), [t.signups, view]);
+  const fallbackShift = board ? (t.shifts.find((s) => isLive(s.date, s.start, s.end))?.id ?? viewRows[0]?.shiftId ?? "") : "";
+  const shiftId = shiftParam || fallbackShift;
+  const rows = useMemo(() => viewRows.filter((r) => !shiftId || r.shiftId === shiftId), [viewRows, shiftId]);
+
+  const groups = useMemo<Group[]>(
+    () =>
+      t.shifts
+        .map((shift) => ({ shift, rows: rows.filter((r) => r.shiftId === shift.id) }))
+        .filter((g) => g.rows.length > 0),
+    [t.shifts, rows],
+  );
+
+  const columns = useMemo(() => {
+    const m: Record<Column, SignupRow[]> = { signed: [], here: [], present: [], absent: [], waitlist: [] };
+    rows.forEach((r) => m[columnOf(r)].push(r));
+    return m;
+  }, [rows]);
+
+  const order = useMemo(
+    () => (board ? COLUMNS.flatMap((c) => columns[c.id]) : groups.filter((g) => !shut[g.shift.id]).flatMap((g) => g.rows)).map((r) => r.id),
+    [board, columns, groups, shut],
+  );
+  const nav = useListNav(order);
+  const row = rows.find((r) => r.id === nav.current) ?? null;
+  const shiftFilter = t.shifts.find((s) => s.id === shiftId);
+
+  const visibleSelected = [...selected].filter((id) => order.includes(id));
+  const targets = visibleSelected.length ? visibleSelected : nav.current ? [nav.current] : [];
+
+  const clear = () => setSelected(new Set());
+  useLayer(peek, () => setPeek(false));
+  useLayer(selected.size > 0, clear);
+
+  function check(id: string, range: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (range && anchor.current && order.includes(anchor.current)) {
+        const [a, b] = [order.indexOf(anchor.current), order.indexOf(id)].sort((x, y) => x - y);
+        order.slice(a, b + 1).forEach((x) => next.add(x));
+      } else if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    anchor.current = id;
+  }
+
+  function mark(to: "present" | "absent") {
+    if (!targets.length) return;
+    t.mark(targets, to);
+    clear();
+  }
+
+  function removeTargets() {
+    if (!targets.length) return;
+    t.remove(targets);
+    clear();
+    setPeek(false);
+  }
+
+  const { setRowActions } = t;
+  const latest = useRef(mark);
+  useEffect(() => {
+    latest.current = mark;
+  });
+  useEffect(() => {
+    setRowActions({ present: () => latest.current("present"), absent: () => latest.current("absent") });
+    return () => setRowActions(null);
+  }, [setRowActions]);
+
+  useHotkeys({
+    j: () => nav.move(1),
+    k: () => nav.move(-1),
+    x: () => nav.current && check(nav.current, false),
+    "mod+a": (e) => {
+      const t = e.target;
+      const typing = t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+      if (typing || layerOpen() || !order.length) return;
+      e.preventDefault();
+      setSelected(new Set(order));
+    },
+    space: (e) => {
+      e.preventDefault();
+      if (nav.current) setPeek((v) => !v);
+    },
+    enter: () => row && router.push(`/teacher/students/${row.studentId}`),
+    a: () => mark("present"),
+    n: () => mark("absent"),
+  });
+
+  const pick = (id: string) => {
+    nav.setCurrent(id);
+    setPeek(true);
+  };
+  const onAdd = (s: ShiftWithCounts) => t.openCreate({ title: s.title, location: s.location, start: s.start, end: s.end, capacity: s.capacity, creditRule: s.creditRule });
+
+  const tabs = view === "missing" ? [...TABS, { id: "missing", label: "Missing check-out" }] : TABS;
+
+  return (
+    <>
+      <ViewHeader
+        crumbs={shiftFilter ? ["Signups", shiftFilter.title] : ["Signups"]}
+        filters={
+          <Popover
+            trigger={(open, toggle) => (
+              <Chip active={open || !!shiftParam} onClick={toggle} onClear={shiftParam ? () => setShift(null) : undefined}>
+                {shiftFilter ? `${shiftFilter.title}, ${dayShort(shiftFilter.date)}` : "All shifts"}
+              </Chip>
+            )}
+            className="w-72"
+          >
+            {(close) => (
+              <div className="scroll-y max-h-72">
+                <MenuItem active={!shiftParam} onClick={() => (setShift(null), close())}>
+                  All shifts
+                </MenuItem>
+                {t.shifts
+                  .filter((s) => t.signups.some((r) => r.shiftId === s.id))
+                  .map((s) => (
+                    <MenuItem key={s.id} active={s.id === shiftParam} onClick={() => (setShift(s.id), close())} hint={<span className="num text-ink-3">{dayShort(s.date)}</span>}>
+                      {s.title}
+                    </MenuItem>
+                  ))}
+              </div>
+            )}
+          </Popover>
+        }
+        display={<DisplayOptions chips={[{ id: "grade", label: "Grade", on: cols.grade }, { id: "io", label: "In / out", on: cols.io }, { id: "hours", label: "Hours", on: cols.hours }]} onToggle={(id) => setCols((c) => ({ ...c, [id]: !c[id as keyof Cols] }))} />}
+        switcher={
+          <Segmented
+            items={[
+              { id: "table", label: "Table" },
+              { id: "board", label: "Board" },
+            ]}
+            value={board ? "board" : "table"}
+            onChange={(v) => setLayout(v)}
+          />
+        }
+      />
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setView(tab.id)}
+            className={cn("h-7 rounded-control px-2.5 text-[13px] text-ink-2 hover:bg-panel", view === tab.id && "bg-panel font-medium text-ink")}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <div className="scroll-y h-full overflow-x-auto">
+            <div className={cn("h-full", board ? "min-w-[960px]" : "min-w-[680px] pb-20")}>
+              {rows.length === 0 ? (
+                <Empty>No signups here. Press C to create a shift.</Empty>
+              ) : board ? (
+                <SignupBoard columns={columns} showShift={!shiftId} current={nav.current} selected={selected} onPick={pick} onCheck={check} />
+              ) : (
+                <SignupTable
+                  groups={groups}
+                  cols={cols}
+                  shut={shut}
+                  onToggle={(id) => setShut((p) => ({ ...p, [id]: !p[id] }))}
+                  onAdd={onAdd}
+                  current={nav.current}
+                  selected={selected}
+                  onPick={pick}
+                  onCheck={check}
+                />
+              )}
+            </div>
+          </div>
+
+          {visibleSelected.length > 0 && (
+            <div className="rise absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
+              <button aria-label="Clear selection" onClick={clear} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
+                <X size={14} strokeWidth={1.5} />
+              </button>
+              <span className="num pr-3 pl-1 text-[13px] whitespace-nowrap text-ink-2">{visibleSelected.length} selected</span>
+              <Button onClick={() => mark("present")}>Present</Button>
+              <Button onClick={() => mark("absent")}>Absent</Button>
+              <Button onClick={() => setBatch("hours")}>Add hours</Button>
+              <Button onClick={() => setBatch("shift")}>Add to shift</Button>
+              <Button onClick={() => setBatch("text")}>Text</Button>
+              <Button onClick={removeTargets} className="text-bad hover:text-bad">
+                Remove
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <Peek row={row} open={peek && !!row} onClose={() => setPeek(false)} onShift={(id) => (setShift(id), setPeek(false))} />
+      </div>
+      <BatchDialog
+        kind={batch}
+        rows={t.signups.filter((r) => selected.has(r.id) && order.includes(r.id))}
+        onClose={() => setBatch(null)}
+        onDone={() => {
+          setBatch(null);
+          clear();
+        }}
+      />
+    </>
+  );
+}
