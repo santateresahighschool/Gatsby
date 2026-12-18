@@ -584,6 +584,27 @@ select pg_temp.errs('M5 other school teacher cannot use T door', $q$select * fro
 select pg_temp.as_('t1');
 select pg_temp.eq('M5 teacher door_check_in (method officer)', $q$select (public.door_check_in({live}, {s7})).method$q$, 'officer');
 
+-- the teacher-run kiosk's typed name, behind the school kiosk PIN
+select pg_temp.t('M5 teacher sets the kiosk PIN', $q$select public.set_kiosk_pin('2468')$q$);
+select pg_temp.eq('M5 door_type_name refuses a wrong PIN', $q$select public.door_type_name({live}, '1111', '') ->> 'error'$q$, 'bad_pin');
+select pg_temp.eq('M5 door_type_name with the PIN and no query unlocks with no names', $q$select (public.door_type_name({live}, '2468', ''))::text$q$, '{"ok": true, "results": []}');
+select pg_temp.eq('M5 door_type_name needs two characters', $q$select jsonb_array_length(public.door_type_name({live}, '2468', 'P') -> 'results')::text$q$, '0');
+select pg_temp.eq('M5 door_type_name finds a pending name as First L.', $q$select public.door_type_name({live}, '2468', 'Student S6') -> 'results' -> 0 ->> 'display_name'$q$, 'Pilot S.');
+select pg_temp.eq('M5 door_type_name leaves out the checked in and the waitlisted', $q$select jsonb_array_length(public.door_type_name({live}, '2468', 'Student S5') -> 'results') + jsonb_array_length(public.door_type_name({live}, '2468', 'Student S19') -> 'results')$q$, '0');
+select pg_temp.eq('M5 door_type_name returns five at most', $q$select (jsonb_array_length(public.door_type_name({live}, '2468', 'Pilot') -> 'results') <= 5)::text$q$, 'true');
+select pg_temp.eq('M5 door_check_in_name refuses a wrong PIN', $q$select public.door_check_in_name({live}, '1111', {s6}) ->> 'error'$q$, 'bad_pin');
+select pg_temp.eq('M5 door_check_in_name checks in with the PIN', $q$select (public.door_check_in_name({live}, '2468', {s6}))::text$q$, '{"ok": true}');
+select pg_temp.eq('M5 door_check_in_name returns door codes', $q$select public.door_check_in_name({live}, '2468', {s6}) ->> 'error'$q$, 'already_checked_in');
+select pg_temp.eq('M5 fifth wrong PIN is still bad_pin', $q$select string_agg(public.door_type_name({live}, '0000', '') ->> 'error', ',') from generate_series(1, 3)$q$, 'bad_pin,bad_pin,bad_pin');
+select pg_temp.eq('M5 five wrong PINs lock even the right one', $q$select public.door_type_name({live}, '2468', '') ->> 'error'$q$, 'locked');
+select pg_temp.as_('s1');
+select pg_temp.errs('M5 a student cannot call door_type_name', $q$select public.door_type_name({live}, '2468', 'Pilot')$q$, 'not_an_officer');
+select pg_temp.back();
+delete from public.sessions where signup_id = pg_temp.f('g_live_s6');
+delete from public.officer_actions where signup_id = pg_temp.f('g_live_s6');
+delete from public.scan_attempts where kind = 'pin';
+select pg_temp.as_('t1');
+
 -- capacity raised, walk-in succeeds
 select pg_temp.back();
 update public.shifts set capacity = 4 where id = pg_temp.f('live');

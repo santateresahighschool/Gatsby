@@ -126,5 +126,5 @@ export const kioskFixture = {
   when: "Today until 5:30",
   here: 4,
   out: 0,
-  pending: [] as { id: string; name: string }[],
+  recent: [] as string[],
 };

@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { getKioskCode, getShift } from "@/db";
+import { getKioskCode, getShift, kioskPinIsSet } from "@/db";
 import { requireTeacher } from "@/features/auth/session";
+import { KioskPinSetup } from "@/features/kiosk/kiosk-pin-setup";
 import { KioskView } from "@/features/kiosk/kiosk-view";
 import { kioskCounts } from "@/features/kiosk/state";
 import { dayShort, range } from "@/lib/time";
@@ -24,8 +25,9 @@ export default async function Page({ params }: { params: Promise<{ shiftId: stri
   // The code is asked for alongside the shift, but a bad id is a 404 before kiosk_code's shift_not_found can surface.
   const code = getKioskCode(shiftId);
   code.catch(() => {});
-  const [shift, counts, origin] = await Promise.all([getShift(shiftId), kioskCounts(shiftId), siteOrigin()]);
-  if (!shift) notFound();
+  const [shift, counts, origin, pinSet] = await Promise.all([getShift(shiftId), kioskCounts(shiftId), siteOrigin(), kioskPinIsSet()]);
+  if (!shift?.qr) notFound();
+  if (!pinSet) return <KioskPinSetup />;
   const kiosk = await code;
   return (
     <KioskView

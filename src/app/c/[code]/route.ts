@@ -1,4 +1,4 @@
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, scanTicket } from "@/db/kiosk";
 import { TICKET, deviceCookie, redeemTo } from "@/features/kiosk/ticket";
@@ -13,6 +13,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!ticket.ok) return to(`/check-in?r=error:${ticket.error}`);
   const { data } = await (await createClient()).auth.getClaims();
   if (data?.claims) return to(await redeemTo(data.claims.sub, ticket.ticket_id, device));
-  (await cookies()).set(TICKET, ticket.ticket_id, { path: "/", maxAge: 600, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
-  return to(`/sign-in?next=${encodeURIComponent("/check-in/ticket")}`);
+  // Set on the redirect itself so the ticket rides this exact response (cookies() writes merge in too, but this says so).
+  const res = to(`/sign-in?next=${encodeURIComponent("/check-in/ticket")}`);
+  res.cookies.set(TICKET, ticket.ticket_id, { path: "/", maxAge: 600, httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  return res;
 }

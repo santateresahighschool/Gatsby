@@ -61,6 +61,7 @@ export function SignInForm({
       )}
       <GoogleButton
         fallback={<GoogleRedirect next={destination} />}
+        next={destination}
         onMiss={() => {
           setNotice("failed");
           document.getElementById("signin-email")?.focus();

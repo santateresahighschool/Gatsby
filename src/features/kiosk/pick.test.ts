@@ -29,3 +29,8 @@ test("the list is in start order and capped", () => {
   const shifts = ["2026-12-25", "2026-12-19", "2026-12-22"].map((d, i) => s(String(i), d, "10:00", "11:00"));
   assert.deepEqual(pickKiosk(shifts, now, 2), { choices: [shifts[1], shifts[2]] });
 });
+
+test("two shifts in progress at once list both instead of opening one", () => {
+  const shifts = [s("a", "2026-12-18", "13:00", "14:00"), s("b", "2026-12-18", "12:30", "15:00")];
+  assert.deepEqual(pickKiosk(shifts, now), { choices: [shifts[1], shifts[0]] });
+});

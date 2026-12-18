@@ -1,14 +1,14 @@
 // Small, date-scoped reads for the student's own check-in, so /check-in and the Scan button never load every shift.
 import "server-only";
 import { cache } from "react";
-import { requirePerson } from "@/features/auth/session";
+import { getMe, requirePerson } from "@/features/auth/session";
 import type { Visit } from "@/features/student/check-in-result";
 import { createClient } from "@/lib/supabase/server";
 import { local } from "@/lib/time";
 
 const me = cache(async () => {
-  const [person, supabase] = await Promise.all([requirePerson(), createClient()]);
-  const { data: school } = await supabase.from("schools").select("timezone, hours_goal, checkin_opens_minutes").eq("id", person.school_id).single();
+  const [person, supabase, mine] = await Promise.all([requirePerson(), createClient(), getMe()]);
+  const school = mine?.school;
   if (!school) throw new Error("school_not_found");
   return { person, supabase, school };
 });
