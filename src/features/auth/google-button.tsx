@@ -44,12 +44,14 @@ function originAllowed(): boolean {
 }
 
 // Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.
-export function GoogleButton({ fallback, onMiss }: { fallback: ReactNode; onMiss: () => void }) {
+export function GoogleButton({ fallback, onMiss, next }: { fallback: ReactNode; onMiss: () => void; next?: string | null }) {
   const slot = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const onMissRef = useRef(onMiss);
+  const nextRef = useRef(next);
   useEffect(() => {
     onMissRef.current = onMiss;
+    nextRef.current = next;
   });
   const [state, setState] = useState<"loading" | "ready" | "failed">(
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? "loading" : "failed",
@@ -100,10 +102,10 @@ export function GoogleButton({ fallback, onMiss }: { fallback: ReactNode; onMiss
         callback: async ({ credential }) => {
           answered = true;
           try {
-            const { to } = await signInWithIdToken(credential, nonce.raw);
+            const { to } = await signInWithIdToken(credential, nonce.raw, nextRef.current);
             router.replace(to);
           } catch {
-            router.replace(fallbackUrl("failed", emailFromCredential(credential)));
+            router.replace(fallbackUrl("failed", emailFromCredential(credential), nextRef.current));
           } finally {
             if (live) arm(gis).catch(() => {});
           }
