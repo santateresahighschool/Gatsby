@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import { getViewer } from "@/db";
+import { getTimezone, getViewer } from "@/db";
 import { getMyFlags } from "@/db/settings";
 import { getMyLiveShift } from "@/db/student";
 import { getMe, requireStudent } from "@/features/auth/session";
 import { FlagsProvider } from "@/features/settings/use-flags";
 import { StudentShell } from "@/features/student/shell";
 import { ViewerProvider } from "@/features/student/viewer";
+import { SchoolClockProvider } from "@/lib/school-clock";
 import { Splash, SplashReady } from "@/ui/splash";
 
 // The sign-in check answers before the first byte; the rest streams in behind the splash on a visit's first load.
@@ -24,8 +25,9 @@ export default async function StudentLayout({ children }: { children: React.Reac
 }
 
 async function Frame({ who, children }: { who: { school: string; name: string; grade: number | null }; children: React.ReactNode }) {
-  const [live, me, flags] = await Promise.all([getMyLiveShift(), getViewer(), getMyFlags()]);
+  const [live, me, flags, tz] = await Promise.all([getMyLiveShift(), getViewer(), getMyFlags(), getTimezone()]);
   return (
+    <SchoolClockProvider tz={tz}>
     <FlagsProvider initial={flags} canWrite={false}>
       <ViewerProvider value={{ name: me.name, grade: me.grade }}>
         <StudentShell {...who} canScan={!!live}>
@@ -34,5 +36,6 @@ async function Frame({ who, children }: { who: { school: string; name: string; g
         <SplashReady />
       </ViewerProvider>
     </FlagsProvider>
+    </SchoolClockProvider>
   );
 }

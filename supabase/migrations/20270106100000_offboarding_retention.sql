@@ -1,4 +1,4 @@
--- Offboarding and retention (ADR 0047).
+-- Offboarding and retention (ADR 0049).
 -- Spec: delete one person or one whole school on request, keep every audit row by detaching the actor instead of
 -- destroying it, age out operational data on a fixed schedule, strip PII from imported plans, and keep a phone
 -- number only for someone who opted in. Everything here is idempotent and safe to re-run.
@@ -99,6 +99,7 @@ declare
   v_p uuid[];
   v_g uuid[];
   v_h uuid[];
+  v_mauth uuid[] := '{}';
   v_c jsonb := '{}';
   v_n bigint;
   v_det text;
@@ -131,7 +132,8 @@ begin
       ('signups',            'id = any($2)'),
       ('scan_attempts',      'person_id = any($1)'),
       ('sign_in_attempts',   'email = lower($4)'),
-      ('access_log',         'target_id = any($1)')
+      ('access_log',         'target_id = any($1)'),
+      ('door_scans',         'result #>> ''{person,id}'' = any(select x::text from unnest($1) x)')
     ) t (tbl, cond) loop
       execute format('delete from public.%I where %s', r.tbl, r.cond) using v_p, v_g, v_h, v_person.email;
       get diagnostics v_n = row_count;
@@ -147,6 +149,7 @@ begin
       execute format('select count(*) from public.%I where person_id = any($1)', r.tbl) into v_n using v_p;
       v_c := v_c || jsonb_build_object(r.tbl, v_n);
     end loop;
+    select coalesce(array_agg(auth_user_id), '{}') into v_mauth from public.memberships where person_id = any(v_p);
     if to_regclass('public.memberships') is not null then
       execute 'delete from public.memberships where person_id = any($1)' using v_p;
     end if;
@@ -191,17 +194,12 @@ begin
     end;
     v_c := v_c || jsonb_build_object('people', 1);
 
-    v_n := 0;
-    if v_person.auth_user_id is not null then
-      if to_regclass('public.memberships') is not null then
-        execute 'delete from auth.users u where u.id = $1 and not exists (select 1 from public.people where auth_user_id = u.id)
-                   and not exists (select 1 from public.memberships where auth_user_id = u.id)' using v_person.auth_user_id;
-      else
-        delete from auth.users u where u.id = v_person.auth_user_id
-           and not exists (select 1 from public.people where auth_user_id = u.id);
-      end if;
-      get diagnostics v_n = row_count;
-    end if;
+    -- the login goes too, unless another person or membership still uses it (a login can reach several schools)
+    delete from auth.users u
+     where u.id = any(array_remove(array[v_person.auth_user_id] || v_mauth, null))
+       and not exists (select 1 from public.people where auth_user_id = u.id)
+       and not exists (select 1 from public.memberships where auth_user_id = u.id);
+    get diagnostics v_n = row_count;
     v_c := v_c || jsonb_build_object('auth_users', v_n);
 
     if p_dry_run then raise exception 'dry_run' using detail = v_c::text; end if;
@@ -243,6 +241,7 @@ begin
     select coalesce(array_agg(id), '{}'), coalesce(array_agg(lower(email)), '{}'),
            coalesce(array_agg(auth_user_id) filter (where auth_user_id is not null), '{}')
       into v_p, v_emails, v_auth from public.people where school_id = p_id;
+    v_auth := v_auth || coalesce((select array_agg(auth_user_id) from public.memberships where school_id = p_id), '{}');
 
     -- rows that go with the people when their rows are deleted; counted first
     for r in select tbl from (values
@@ -425,26 +424,45 @@ language plpgsql security definer set search_path = '' as $$
 declare v_p public.people;
 begin
   select * into v_p from public.people where auth_user_id = auth.uid();
-  if not found or v_p.role <> 'student' then raise exception 'not_a_student'; end if;
+  if not found or v_p.role not in ('student', 'staff') then raise exception 'not_a_student'; end if;
   update public.outbound_messages set status = 'canceled', error = 'opted_out'
    where person_id = v_p.id and status = 'queued';
   delete from public.sms_codes where person_id = v_p.id;
   delete from public.person_sms where person_id = v_p.id;
 end $$;
 
+-- STOP deletes the number of the person being answered and keeps only the salted hash. Who is answered keeps the rule
+-- of 20270104110000_tenancy_keys: when several people hold the number (a parent, a sibling, a shared line), STOP
+-- reaches only the person with the newest text or code to it in the last 30 days, and with none in that window it
+-- reaches every holder (the safe side). START only clears the hash: nobody is opted back in, because the person
+-- enters their number again, which records a fresh consent.
 create or replace function public.sms_inbound(p_phone text, p_body text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
   v_w text := upper(btrim(coalesce(p_body, '')));
   v_hash text := encode(extensions.digest('gatsby-sms-stop:' || coalesce(p_phone, ''), 'sha256'), 'hex');
-  v_ids uuid[];
+  v_holders uuid[];
+  v_last uuid;
+  v_who uuid[];
 begin
+  select coalesce(array_agg(person_id), '{}') into v_holders from public.person_sms where phone = p_phone;
+  if cardinality(v_holders) > 1 then
+    select t.person_id into v_last from (
+      select m.person_id, (m.status in ('sending', 'sent')) as went, coalesce(m.sent_at, m.created_at) as at
+        from public.outbound_messages m where m.person_id = any (v_holders)
+      union all
+      select c.person_id, true, c.sent_at from public.sms_codes c where c.person_id = any (v_holders) and c.phone = p_phone
+    ) t
+     where t.at >= now() - interval '30 days'
+     order by t.went desc, t.at desc limit 1;
+  end if;
+  v_who := case when v_last is not null then array[v_last] else v_holders end;
+
   if v_w in ('STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT') then
-    select coalesce(array_agg(person_id), '{}') into v_ids from public.person_sms where phone = p_phone;
     update public.outbound_messages set status = 'canceled', error = 'opted_out'
-     where status = 'queued' and person_id = any(v_ids);
-    delete from public.sms_codes where person_id = any(v_ids) or phone = p_phone;
-    delete from public.person_sms where phone = p_phone;
+     where status = 'queued' and person_id = any (v_holders);
+    delete from public.sms_codes where person_id = any (v_who);
+    delete from public.person_sms where person_id = any (v_who);
     if coalesce(p_phone, '') <> '' then
       insert into public.sms_stops (phone_hash) values (v_hash) on conflict do nothing;
     end if;
@@ -484,11 +502,36 @@ begin
   return v_row;
 end $$;
 
+-- Numbers kept before this rule: opted-out rows go, and so does any student number without an opt-in. A staff number
+-- loaded by a school roster stays until the staff member removes it (sms_opt_out), and is never texted without an opt-in.
+delete from public.sms_codes where person_id in (
+  select s.person_id from public.person_sms s join public.people p on p.id = s.person_id
+   where s.sms_opt_out_at is not null or (s.sms_opt_in_at is null and p.role = 'student'));
+delete from public.person_sms s using public.people p
+ where p.id = s.person_id and (s.sms_opt_out_at is not null or (s.sms_opt_in_at is null and p.role = 'student'));
+
+-- A number that said STOP is never queued again, whichever person still holds it (a number shared by several people
+-- loses only the last-texted holder's row on STOP).
+create or replace function public._sms_stop_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.person_sms s join public.sms_stops x
+               on x.phone_hash = encode(extensions.digest('gatsby-sms-stop:' || s.phone, 'sha256'), 'hex')
+              where s.person_id = new.person_id) then
+    new.status := 'canceled';
+    new.error := 'opted_out';
+  end if;
+  return new;
+end $$;
+drop trigger if exists outbound_messages_stop_guard on public.outbound_messages;
+create trigger outbound_messages_stop_guard before insert on public.outbound_messages
+  for each row execute function public._sms_stop_guard();
+
 -- ============================================================================ 10. grants
 
 revoke all on function
   public.delete_person(uuid, boolean), public.offboard_school(uuid, boolean), public.sweep_retention(),
-  public._offboard_guard(), public.import_runs_strip_pii()
+  public._offboard_guard(), public.import_runs_strip_pii(), public._sms_stop_guard()
   from public, anon, authenticated;
 grant execute on function
   public.delete_person(uuid, boolean), public.offboard_school(uuid, boolean), public.sweep_retention()

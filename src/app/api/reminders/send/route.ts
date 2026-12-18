@@ -14,8 +14,10 @@ export async function POST(req: Request) {
 
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
+  // The subject only identifies the sender to push services, so the app's own origin is a correct default.
+  const subject = process.env.VAPID_SUBJECT || new URL(req.url).origin;
   if (!pub || !priv) return new Response("Push not configured", { status: 503 });
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "https://gatsby-drab-two.vercel.app", pub, priv);
+  webpush.setVapidDetails(subject, pub, priv);
 
   const db = createAdminClient();
   // The generated types predate the push tables, so these two are reached through an untyped client.

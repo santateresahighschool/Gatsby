@@ -42,4 +42,6 @@
 - [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
 - [0045 Daisy owns club money and RPOs, Gatsby does not own the ledger, and Gatsby stays free for now](0045-daisy-owns-club-money-gatsby-stays-free.md)
 - [0046 Front page says ASB, done](0046-front-page-says-asb-done.md)
-- [0047 Offboarding, retention windows and opt-in phone numbers](0047-offboarding-and-retention.md)
+- [0047 The student address shape is a typo check, not a source of grade or role](0047-student-email-shape.md)
+- [0048 What production-ready means for Gatsby: gates, checks and the ranked gaps](0048-production-ready-bar.md)
+- [0049 Offboarding, retention windows and opt-in phone numbers](0049-offboarding-and-retention.md)

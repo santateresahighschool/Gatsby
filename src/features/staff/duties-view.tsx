@@ -6,7 +6,7 @@ import type { Duty } from "@/db/duties";
 import { Button } from "@/ui/button";
 import { Sheet } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
-import { dayLabel } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
 import { Header } from "@/features/student/header";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { dropDuty, undoDrop } from "./actions";
@@ -21,6 +21,7 @@ const isLate = (d: Duty, cutoffHours: number) =>
   d.slot === "confirmed" && (d.redrop || Date.now() - Date.parse(d.claimedAt) > GRACE) && Date.parse(d.startsAt) - Date.now() < cutoffHours * 3_600_000;
 
 export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cutoffHours: number; open: { week: number; month: number } | null }) {
+  const sc = useSchoolClock();
   const [gone, setGone] = useState<Record<string, true>>({});
   // After Undo the duty comes back as a new signup; later drops must use the new id.
   const [swap, setSwap] = useState<Record<string, Pick<Duty, "id" | "slot" | "claimedAt" | "redrop">>>({});
@@ -47,7 +48,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
     if (late && !why) return void (setReason(""), setAsk(d));
     const signupId = swap[d.id]?.id ?? d.id;
     void write({
-      label: late ? "Dropped. The ASB office was told." : "Dropped",
+      label: late ? "Dropped. The admins were told." : "Dropped",
       apply: () => setGone((g) => ({ ...g, [d.id]: true })),
       revert: () => setGone((x) => omit(x, d.id)),
       commit: () => dropDuty(signupId, why),
@@ -59,7 +60,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
       fail: (error) => {
         if (error === "reason_required") return void (setReason(""), setAsk(d));
         if (error === "signup_not_found") return void setGone((g) => ({ ...g, [d.id]: true }));
-        if (error === "shift_started") return void toast("Started. Talk to the ASB office.");
+        if (error === "shift_started") return void toast("Started. Talk to an admin.");
         toast(error === "offline" ? "Not saved. You're offline." : "Not saved");
       },
     });
@@ -92,7 +93,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
         )}
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayLabel(date)}</h2>
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{sc.dayLabel(date)}</h2>
             {items.map((d) => (
               <DutyRow key={d.id} d={d} selected={sel === d.id} onOpen={() => setPeek(d)} />
             ))}

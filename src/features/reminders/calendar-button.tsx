@@ -1,5 +1,6 @@
 "use client";
 
+import { useSchoolClock } from "@/lib/school-clock";
 import { Button } from "@/ui/button";
 import { buildIcs, googleCalendarUrl, zonedToDate, type CalendarShift } from "./ics";
 
@@ -9,12 +10,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Real signups download from the server route; fixture shifts carry the same file inline.
 export function CalendarButton({ shift }: { shift: Shift }) {
+  const { tz } = useSchoolClock();
   const cal: CalendarShift = {
     uid: shift.id,
     title: shift.title,
     location: shift.location || undefined,
-    startsAt: zonedToDate(shift.date, shift.start),
-    endsAt: zonedToDate(shift.date, shift.end),
+    startsAt: zonedToDate(shift.date, shift.start, tz),
+    endsAt: zonedToDate(shift.date, shift.end, tz),
   };
 
   const ics = UUID.test(shift.id)
@@ -23,7 +25,7 @@ export function CalendarButton({ shift }: { shift: Shift }) {
 
   return (
     <div className="mb-3 grid grid-cols-2 gap-3">
-      <a href={googleCalendarUrl(cal)} target="_blank" rel="noreferrer" className="contents">
+      <a href={googleCalendarUrl(cal, tz)} target="_blank" rel="noreferrer" className="contents">
         <Button size="lg" variant="outline" tabIndex={-1}>
           Google Calendar
         </Button>

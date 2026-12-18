@@ -1,4 +1,4 @@
--- Offboarding and retention test (migration 20270105100000, ADR 0047).
+-- Offboarding and retention test (migration 20270106100000, ADR 0049).
 -- Builds two rich schools, deletes a student, a staff member and a whole school, ages out old rows, strips import
 -- plan PII and checks phone numbers are opt-in only. Every name is invented. Always rolls back. Run as postgres:
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/offboarding.sql
@@ -605,12 +605,14 @@ begin
   reset role;
   perform pg_temp.ck((select phone from public.person_sms where person_id = v_s) = '+14155550004', 'opt-in again');
 
-  -- STOP deletes every row for that phone, writes only a hash, and blocks set_sms_opt_in until START
+  -- STOP deletes the number of the person last texted (v_o, who has a code and a queued text; the other holder keeps theirs),
+  -- writes only a hash, and blocks set_sms_opt_in until START
   update public.person_sms set phone = '+14155550777' where person_id in (v_s, v_o);
   insert into public.sms_codes (person_id, phone, code_hash, expires_at) values (v_o, '+14155550777', 'x', now() + interval '5 minutes') on conflict do nothing;
   insert into public.outbound_messages (school_id, person_id, kind, body, status, send_after) values (sc, v_o, 'reminder', 'Gatsby: before stop', 'queued', now() + interval '1 hour');
   perform pg_temp.ck(public.sms_inbound('+14155550777', ' stop ') = 'stop', 'stop verb');
-  perform pg_temp.ck(not exists (select 1 from public.person_sms where phone = '+14155550777') and not exists (select 1 from public.sms_codes where phone = '+14155550777'), 'STOP left rows');
+  perform pg_temp.ck(not exists (select 1 from public.person_sms where person_id = v_o) and not exists (select 1 from public.sms_codes where person_id = v_o), 'STOP left rows');
+  perform pg_temp.ck(exists (select 1 from public.person_sms where person_id = v_s and phone = '+14155550777'), 'STOP reached the holder who was not texted');
   perform pg_temp.ck((select status from public.outbound_messages where body = 'Gatsby: before stop') = 'canceled', 'STOP left the queue');
   perform pg_temp.ck(exists (select 1 from public.sms_stops where phone_hash = v_hash), 'STOP recorded no hash');
   perform pg_temp.ck(not exists (select 1 from public.sms_stops where phone_hash like '%555%') and (select count(*) from public.sms_stops) = 1, 'sms_stops keeps something readable');
@@ -621,7 +623,7 @@ begin
   perform pg_temp.ck(public.sms_inbound('+14155550777', 'HELP') = 'help' and exists (select 1 from public.sms_stops where phone_hash = v_hash), 'HELP changed state');
   perform pg_temp.ck(public.sms_inbound('+14155550777', 'Start') = 'start', 'START verb');
   perform pg_temp.ck(not exists (select 1 from public.sms_stops where phone_hash = v_hash), 'START left the hash');
-  perform pg_temp.ck(not exists (select 1 from public.person_sms where phone = '+14155550777'), 'START resurrected the number');
+  perform pg_temp.ck(not exists (select 1 from public.person_sms where person_id = v_o), 'START resurrected the number');
   perform pg_temp.as_(pg_temp.c('offr:auth_o'));
   perform public.set_sms_opt_in('+14155550777');
   reset role;
@@ -635,7 +637,7 @@ end $$;
 
 -- ===================================================================== idempotent re-run
 
-\i supabase/migrations/20270105100000_offboarding_retention.sql
+\i supabase/migrations/20270106100000_offboarding_retention.sql
 
 do $$
 begin

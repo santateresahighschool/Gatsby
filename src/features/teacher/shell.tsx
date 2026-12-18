@@ -8,6 +8,7 @@ import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, S
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
+import { SchoolClockProvider } from "@/lib/school-clock";
 import { redo, undo } from "@/lib/write";
 import { Kbd } from "@/ui/kbd";
 import { Sheet } from "@/ui/drawer";
@@ -24,6 +25,7 @@ import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
 
 type Props = {
   clubName: string;
+  tz: string;
   goal: number;
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
@@ -31,11 +33,13 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function TeacherShell({ children, ...data }: Props) {
+export function TeacherShell({ children, tz, ...data }: Props) {
   return (
-    <TeacherProvider {...data}>
-      <Nav>{children}</Nav>
-    </TeacherProvider>
+    <SchoolClockProvider tz={tz}>
+      <TeacherProvider {...data}>
+        <Nav>{children}</Nav>
+      </TeacherProvider>
+    </SchoolClockProvider>
   );
 }
 

@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ShiftWithCounts } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { NOW, addDays, dayLabel, dayOfMonth, dayShort, isLive, isPast, minutes, range, weekStart, weekdayShort } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { addDays, dayOfMonth, dayShort, minutes, range, weekStart, weekdayShort } from "@/lib/time";
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
@@ -59,14 +60,16 @@ function layout(day: ShiftWithCounts[]): Placed[] {
 
 export function CalendarView() {
   const { shifts, openCreate } = useTeacher();
-  const [start, setStart] = useState(() => weekStart(NOW.date));
+  const sc = useSchoolClock();
+  const [start, setStart] = useState(() => weekStart(sc.now().date));
   const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const byDay = useMemo(
     () => days.map((d) => layout(shifts.filter((s) => s.date === d))),
     [days, shifts],
   );
-  const nowMin = minutes(NOW.time);
+  const now = sc.now();
+  const nowMin = minutes(now.time);
 
   function slotAt(e: React.MouseEvent<HTMLDivElement>) {
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
@@ -85,7 +88,7 @@ export function CalendarView() {
               </Button>
             </Tip>
             <Tip label="This week">
-              <Button onClick={() => setStart(weekStart(NOW.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
+              <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
             </Tip>
             <Tip label="Next week">
               <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
@@ -102,11 +105,11 @@ export function CalendarView() {
           </div>
           {days.map((d) => (
             <div key={d} className="flex h-10 items-center justify-center gap-1.5 border-l border-transparent text-[12px]">
-              <span className={d === NOW.date ? "font-medium text-accent" : "text-ink-2"}>{weekdayShort(d)}</span>
+              <span className={d === now.date ? "font-medium text-accent" : "text-ink-2"}>{weekdayShort(d)}</span>
               <span
                 className={cn(
                   "num grid size-6 place-items-center rounded-full text-[12px] font-medium",
-                  d === NOW.date ? "bg-accent text-white" : "text-ink",
+                  d === now.date ? "bg-accent text-white" : "text-ink",
                 )}
               >
                 {dayOfMonth(d)}
@@ -155,7 +158,7 @@ export function CalendarView() {
               {byDay[i].map(({ shift, lane, lanes }) => (
                 <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} />
               ))}
-              {d === NOW.date && nowMin >= TOP && nowMin <= BOTTOM && (
+              {d === now.date && nowMin >= TOP && nowMin <= BOTTOM && (
                 <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 h-px bg-accent" style={{ top: px(nowMin) }}>
                   <span className="absolute -top-[3px] -left-[4px] size-[7px] rounded-full bg-accent" />
                 </div>
@@ -171,6 +174,8 @@ export function CalendarView() {
 
 // Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit.
 function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
+  const sc = useSchoolClock();
+  const today = sc.now().date;
   const empty = byDay.every((d) => d.length === 0);
   return (
     <div className="scroll-y min-h-0 flex-1 pb-6 min-[900px]:hidden">
@@ -178,14 +183,14 @@ function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
       {days.map((d, i) =>
         byDay[i].length === 0 ? null : (
           <section key={d}>
-            <h2 className={cn("flex h-11 items-center bg-panel px-4 text-[14px] font-medium", d === NOW.date ? "text-accent" : "text-ink-2")}>{dayLabel(d)}</h2>
+            <h2 className={cn("flex h-11 items-center bg-panel px-4 text-[14px] font-medium", d === today ? "text-accent" : "text-ink-2")}>{sc.dayLabel(d)}</h2>
             {byDay[i].map(({ shift }) => {
-              const live = isLive(shift.date, shift.start, shift.end);
+              const live = sc.isLive(shift.date, shift.start, shift.end);
               return (
                 <Link
                   key={shift.id}
                   href={`/teacher/signups?shift=${shift.id}&view=all`}
-                  className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", isPast(shift.date, shift.end) && "text-ink-3")}
+                  className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", sc.isPast(shift.date, shift.end) && "text-ink-3")}
                 >
                   <span className="min-w-0">
                     <span className={cn("block truncate text-[16px] font-medium", live && "text-accent")}>{shift.title}</span>
@@ -205,10 +210,11 @@ function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
 }
 
 function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; lanes: number }) {
+  const sc = useSchoolClock();
   const top = px(Math.max(TOP, minutes(shift.start)));
   const bottom = px(Math.min(BOTTOM, minutes(shift.end)));
-  const live = isLive(shift.date, shift.start, shift.end);
-  const done = isPast(shift.date, shift.end);
+  const live = sc.isLive(shift.date, shift.start, shift.end);
+  const done = sc.isPast(shift.date, shift.end);
   return (
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=all`}
