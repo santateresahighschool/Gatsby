@@ -1,5 +1,9 @@
 # Gatsby northstar
 
+## Mission
+
+Beat SignUpGenius and every old sign-up app on design, user experience and speed, both page speed and how fast we ship, entering as ASB management software for high school student bodies. The gap should be obvious in the first minute: a sign-up in one tap, no account friction for students, instant pages and an advisor set up in minutes. Public pages never name these apps; they make the difference felt instead (ADR 0040).
+
 ## Why
 
 School volunteering runs on two broken halves. Sign-up sheets (signup.com, SignUpGenius) know who said they would come but not who actually came, and hour trackers (x2VOL, Helper Helper, Track It Forward) know the hours but are form-heavy legacy software that students tolerate and nobody loves. In between sits a clipboard where students write their name, a time in and a time out, and a teacher who retypes it into a spreadsheet at night.
