@@ -9,14 +9,9 @@ import { Wordmark } from "@/ui/wordmark";
 const pill = "hit inline-flex items-center rounded-full font-medium transition-colors";
 const ink = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 
+const display = "font-medium text-[64px] leading-none tracking-[-0.045em] lg:text-[112px]"; // token-ok: hero display type, larger than the scale
+const closing = "text-[48px] leading-[1.02] font-medium tracking-[-0.04em] lg:text-[80px]"; // token-ok: closing display type
 const ART: Record<string, () => React.ReactNode> = { signups: SignupsVignette, door: DoorVignette, review: ReviewVignette, hours: HoursVignette, grades: GradesVignette, scheduling: ScheduleVignette };
-const STEPS = [
-  ["signups", "Sign up"],
-  ["door", "Check in"],
-  ["review", "Review"],
-  ["grades", "Grade"],
-] as const;
-
 // The public front page, laid out like linear.app: a hairline header, one left edge shared by the logo, the headline, the buttons and the console frame, then a Linear-style feature grid of built vignettes (ADR 0038).
 export function Home() {
   return (
@@ -38,59 +33,42 @@ export function Home() {
       </header>
 
       <main className="mx-auto max-w-[1120px] px-6 lg:px-10">
-        <section className="pt-16 lg:pt-[120px]">
-          <h1 className="text-[40px] leading-[1.08] font-medium tracking-[-0.03em] lg:text-[60px] lg:leading-[1.05]">
-            Throw the party. <br className="max-sm:hidden" />
-            We&apos;ll keep the list.
-          </h1>
-          <p className="mt-5 max-w-[36rem] text-[17px] leading-7 text-ink-2">
-            Gatsby runs sign-ups, check-in and hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.
-          </p>
-          <div className="mt-9 flex gap-3 text-[15px]">
-            <Link href="/sign-in" className={`${pill} ${ink} h-10 px-5`}>
+        <section className="pt-24 lg:pt-32">
+          <h1 className={display}>ASB, done.</h1>
+          <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-ink-2 lg:mt-8 lg:max-w-[44rem] lg:text-[22px] lg:leading-8">Events, sign-ups, hours and money for any school&apos;s student body.</p>
+          <div className="mt-8 flex gap-3 text-[15px] lg:mt-12">
+            <Link href="/sign-in" className={`${pill} ${ink} h-11 px-6`}>
               Get started
             </Link>
-            <a href="mailto:hello@antiwhisper.com" className={`${pill} h-10 bg-black/[0.05] px-5 text-ink hover:bg-black/[0.08]`}>
+            <a href="mailto:hello@antiwhisper.com" className={`${pill} h-11 bg-black/[0.05] px-6 text-ink hover:bg-black/[0.08]`}>
               Talk to us
             </a>
           </div>
         </section>
 
-        <div className="mt-16 w-[760px] rounded-[16px] border border-line bg-panel p-2 lg:mt-20 lg:w-full lg:p-3">
+        <div className="mt-16 w-[760px] rounded-[16px] border border-line bg-panel p-2 lg:mt-32 lg:w-full lg:p-3">
           <Image src="/home/console.png" width={2560} height={1520} alt="The Gatsby console listing shifts and who signed up" priority sizes="(min-width: 1024px) 1040px, 760px" className="h-auto w-full rounded-[10px] border border-line" />
         </div>
 
-        <Partners />
+        <div className="pt-8 lg:pt-12">
+          <Partners />
+        </div>
 
-        <section aria-labelledby="everything" className="mt-24 lg:mt-32">
-          <h2 id="everything" className="max-w-[56rem] text-[28px] leading-[1.1] font-medium tracking-[-0.025em] lg:text-[40px]">
-            From the sign-up to the grade book.
-            <span className="block text-ink-3">One list follows every guest through the night.</span>
+        <section aria-labelledby="everything" className="mt-32 lg:mt-32">
+          <h2 id="everything" className="max-w-[20ch] text-[40px] leading-[1.05] font-medium tracking-[-0.035em] lg:max-w-[22ch] lg:text-[56px]">
+            Everything your student body runs on.
           </h2>
-          <ol className="mt-12 flex items-center gap-2 text-[15px] sm:gap-3 font-medium text-ink-2">
-            {STEPS.map(([id, label], i) => (
-              <li key={id} className="contents">
-                {i > 0 && <span aria-hidden className="h-px min-w-2 flex-1 bg-line" />}
-                <a href={`#${id}`} className="flex h-11 shrink-0 items-center gap-2 hover:text-ink">
-                  <span aria-hidden className="size-1.5 rounded-full bg-ink-3 max-sm:hidden" />
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-6 grid gap-4 min-[680px]:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-4 min-[680px]:grid-cols-2 lg:mt-20 lg:grid-cols-3">
             {CARDS.map((f) => {
               const Art = ART[f.id];
               return (
                 <article key={f.id} id={f.id} className="flex scroll-mt-24 flex-col overflow-hidden rounded-[16px] border border-line bg-panel">
-                  <div className="grid h-[236px] place-items-center overflow-hidden">
+                  <div className="grid h-[244px] place-items-center overflow-hidden">
                     <Art />
                   </div>
-                  <div className="flex flex-1 items-end gap-4 px-5 pb-5">
-                    <p className="flex-1 self-start text-[15px] leading-[22px] text-ink-2">
-                      <strong className="font-medium text-ink">{f.title}</strong> {f.body}
-                    </p>
-                    <Link href="/sign-in" aria-label={`Get started with ${f.title.replace(".", "").toLowerCase()}`} className="group grid size-11 shrink-0 place-items-center">
+                  <div className="flex items-center gap-4 px-6 pb-6">
+                    <p className="flex-1 text-[16px] leading-6 font-medium text-ink">{f.title}</p>
+                    <Link href="/sign-in" aria-label={`Get started: ${f.title.replace(".", "").toLowerCase()}`} className="group grid size-11 shrink-0 place-items-center">
                       <span className="grid size-8 place-items-center rounded-full border border-line bg-bg text-ink-2 transition-colors group-hover:text-ink">
                         <ArrowRight size={15} strokeWidth={1.75} />
                       </span>
@@ -100,18 +78,18 @@ export function Home() {
               );
             })}
           </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-3">
+          <div className="mt-16 grid gap-0 sm:grid-cols-3 sm:gap-6 lg:mt-20">
             {MORE.map((f) => (
-              <p key={f.id} className="text-[15px] leading-[22px] text-ink-2">
-                <strong className="font-medium text-ink">{f.title}</strong> {f.body}
+              <p key={f.id} className="border-t border-line py-5 text-[16px] leading-6 font-medium text-ink sm:pt-5 sm:pb-0">
+                {f.title}
               </p>
             ))}
           </div>
         </section>
 
-        <section className="py-24 lg:py-32">
-          <p className="text-[40px] leading-[1.05] font-medium tracking-[-0.03em] lg:text-[56px]">See you at the party.</p>
-          <Link href="/sign-in" className={`${pill} ${ink} mt-8 h-10 px-5 text-[15px]`}>
+        <section className="py-32">
+          <p className={`max-w-[12ch] lg:max-w-none ${closing}`}>Run your year on Gatsby.</p>
+          <Link href="/sign-in" className={`${pill} ${ink} mt-8 h-11 px-6 text-[15px]`}>
             Get started
           </Link>
         </section>

@@ -40,3 +40,4 @@
 - [0039 Membership and the active school, and school domains only an operator can change](0039-membership-and-domain-lock.md)
 - [0040 Gatsby is ASB management for any school](0040-asb-management-platform.md)
 - [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
+- [0045 Front page says ASB, done](0045-front-page-says-asb-done.md)
