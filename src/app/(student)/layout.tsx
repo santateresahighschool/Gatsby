@@ -1,13 +1,14 @@
 import { ViewTransition } from "react";
-import { getViewer } from "@/db";
+import { getLiveShift, getViewer } from "@/db";
 import { getMyFlags } from "@/db/settings";
-import { getMyLiveShift } from "@/db/student";
+import { requireStudent } from "@/features/auth/session";
 import { FlagsProvider } from "@/features/settings/use-flags";
 import { TabBar } from "@/features/student/tab-bar";
 import { ViewerProvider } from "@/features/student/viewer";
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  const [live, me, flags] = await Promise.all([getMyLiveShift(), getViewer(), getMyFlags()]);
+  await requireStudent();
+  const [live, me, flags] = await Promise.all([getLiveShift(), getViewer(), getMyFlags()]);
   return (
     <FlagsProvider initial={flags} canWrite={false}>
     <ViewerProvider value={{ name: me.name, grade: me.grade }}>

@@ -33,6 +33,11 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   }
+  // Remember the last surface a staffer used, so sign-in can send someone with console access back to it (ADR 0030).
+  const surface = pathname.startsWith("/duties") ? "duties" : pathname.startsWith("/teacher") ? "console" : null;
+  if (surface && data?.claims && request.cookies.get("gatsby_surface")?.value !== surface) {
+    response.cookies.set("gatsby_surface", surface, { path: "/", httpOnly: true, sameSite: "lax", secure: true, maxAge: 60 * 60 * 24 * 365 });
+  }
   return response;
 }
 
