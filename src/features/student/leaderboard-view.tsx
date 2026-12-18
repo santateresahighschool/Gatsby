@@ -7,10 +7,13 @@ import { hours } from "@/lib/time";
 import { Header, Pills } from "./header";
 
 export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
-  const viewer = rows.find((r) => r.id === viewerId)!;
+  const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
   const [scope, setScope] = useState<"grade" | "school">("grade");
   const list = (scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : rows).map((r, i) => ({ ...r, place: i + 1 }));
-  const short = (n: string) => `${n.split(" ")[0]} ${n.split(" ")[1][0]}.`;
+  const short = (n: string) => {
+    const [first, last] = n.split(" ");
+    return last ? `${first} ${last[0]}.` : first;
+  };
 
   return (
     <>

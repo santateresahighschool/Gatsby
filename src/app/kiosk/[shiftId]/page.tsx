@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getKioskCode, getShift, getSignups } from "@/db";
+import { requireTeacher } from "@/features/auth/session";
 import { KioskView } from "@/features/kiosk/kiosk-view";
 import { dayShort, range } from "@/lib/time";
 
@@ -8,6 +9,7 @@ export const metadata = { title: "Kiosk" };
 
 export default async function Page({ params }: { params: Promise<{ shiftId: string }> }) {
   await connection();
+  await requireTeacher();
   const { shiftId } = await params;
   const [shift, rows, kiosk] = await Promise.all([getShift(shiftId), getSignups(shiftId), getKioskCode(shiftId)]);
   if (!shift) notFound();

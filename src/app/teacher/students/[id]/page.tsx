@@ -1,10 +1,6 @@
 import { notFound } from "next/navigation";
-import { getSchool, getStudent, getStudents } from "@/db";
+import { getSchool, getStudent } from "@/db";
 import { StudentDetail } from "@/features/students/student-detail";
-
-export async function generateStaticParams() {
-  return (await getStudents()).map((s) => ({ id: s.id }));
-}
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const s = await getStudent((await params).id);

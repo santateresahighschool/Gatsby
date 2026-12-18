@@ -1,12 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 import { Sheet } from "@/ui/drawer";
+import { useViewer } from "./viewer";
 
-export function Header({ title, initials = "JL" }: { title: string; initials?: string }) {
+export function Header({ title }: { title: string }) {
   const [open, setOpen] = useState(false);
+  const me = useViewer();
+  const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
     <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1">
       <h1 className="display text-[28px] leading-9">{title}</h1>
@@ -20,12 +23,14 @@ export function Header({ title, initials = "JL" }: { title: string; initials?: s
       <Sheet open={open} onOpenChange={setOpen} title="Account">
         <div className="flex flex-col">
           <div className="flex h-14 items-center justify-between text-[16px]">
-            <span className="font-medium">Jordan Lee</span>
-            <span className="text-ink-3 num">Grade 11</span>
+            <span className="font-medium">{me.name}</span>
+            {me.grade && <span className="text-ink-3 num">Grade {me.grade}</span>}
           </div>
-          <Link href="/" className="flex h-14 items-center border-t border-line text-[16px] text-bad">
-            Sign out
-          </Link>
+          <form action={signOut} className="border-t border-line">
+            <button type="submit" className="flex h-14 w-full items-center text-[16px] text-bad">
+              Sign out
+            </button>
+          </form>
         </div>
       </Sheet>
     </header>

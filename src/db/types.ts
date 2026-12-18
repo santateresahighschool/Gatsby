@@ -3,7 +3,7 @@ export type CreditRule = "fixed" | "actual";
 export type Slot = "confirmed" | "waitlist";
 export type Attendance = "signed_up" | "here" | "review" | "missing_checkout" | "present" | "absent";
 
-export type Student = { id: string; name: string; grade: 9 | 10 | 11 | 12 };
+export type Student = { id: string; name: string; grade: number | null };
 
 export type Event = { id: string; title: string; creditRule: CreditRule; dropIn: boolean };
 

@@ -1,5 +1,24 @@
-// Dates are school-local wall time ("2026-12-18", "15:00"), so rendering never depends on a timezone.
-export const NOW = { date: "2026-12-18", time: "15:02" } as const;
+// Dates are school-local wall time ("2026-12-18", "15:00"), so rendering never depends on a viewer's timezone.
+export const SCHOOL_TZ = "America/Los_Angeles";
+
+export function local(at: Date | string | number, tz: string = SCHOOL_TZ) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(at))
+      .map((x) => [x.type, x.value]),
+  );
+  return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
+}
+
+// The school clock right now, read fresh on every access.
+export const NOW = {
+  get date() {
+    return local(Date.now()).date;
+  },
+  get time() {
+    return local(Date.now()).time;
+  },
+};
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
