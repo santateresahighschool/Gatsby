@@ -1,4 +1,4 @@
-import { getMyHours, getMySignups, getShifts } from "@/db";
+import { getMyHours, getMySignups, getUpcomingShifts } from "@/db";
 import { HoursView } from "@/features/student/hours-view";
 import { clock, isPast, weekdayShort } from "@/lib/time";
 
@@ -8,7 +8,7 @@ export default async function Page() {
   const mine = await getMyHours();
   let next = null;
   if (mine.total === 0) {
-    const [shifts, signups] = await Promise.all([getShifts(), getMySignups()]);
+    const [shifts, signups] = await Promise.all([getUpcomingShifts(), getMySignups()]);
     const taken = new Set(signups.map((m) => m.shiftId));
     const open = shifts
       .filter((s) => !isPast(s.date, s.end) && !taken.has(s.id) && s.capacity - s.filled > 0)
