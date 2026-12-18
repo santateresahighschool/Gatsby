@@ -120,11 +120,11 @@ begin
       when 'hours_goal' then
         update public.schools set hours_goal = (p_value #>> '{}')::numeric where id = v_p.school_id;
       when 'checkin_opens_minutes' then
-        update public.schools set checkin_opens_minutes = (p_value #>> '{}')::smallint where id = v_p.school_id;
+        update public.schools set checkin_opens_minutes = (p_value #>> '{}')::numeric::smallint where id = v_p.school_id;
       when 'reminder_hour' then
-        update public.schools set reminder_hour = (p_value #>> '{}')::smallint where id = v_p.school_id;
+        update public.schools set reminder_hour = (p_value #>> '{}')::numeric::smallint where id = v_p.school_id;
       when 'promotion_cutoff_minutes' then
-        update public.schools set promotion_cutoff_minutes = (p_value #>> '{}')::integer where id = v_p.school_id;
+        update public.schools set promotion_cutoff_minutes = (p_value #>> '{}')::numeric::integer where id = v_p.school_id;
     end case;
   else
     update public.schools set settings = jsonb_set(settings, array[p_key], p_value, true) where id = v_p.school_id;
@@ -141,8 +141,12 @@ begin
        where school_id = v_p.school_id and status = 'queued';
     else
       update public.outbound_messages m set status = 'queued', error = null
-       where m.school_id = v_p.school_id and m.status = 'canceled' and m.error = 'texts_off'
-         and (m.expires_at is null or m.expires_at > now())
+       where m.id in (
+         select distinct on (c.signup_id, c.kind, case when c.signup_id is null then c.id end) c.id
+           from public.outbound_messages c
+          where c.school_id = v_p.school_id and c.status = 'canceled' and c.error = 'texts_off'
+            and (c.expires_at is null or c.expires_at > now())
+          order by c.signup_id, c.kind, case when c.signup_id is null then c.id end, c.created_at desc, c.id desc)
          and not exists (
            select 1 from public.outbound_messages o
             where o.id <> m.id and o.signup_id = m.signup_id and o.kind = m.kind and o.status <> 'canceled');
@@ -170,3 +174,64 @@ revoke all on function public.update_school_setting(text, jsonb) from public, an
 grant execute on function public.update_school_setting(text, jsonb) to authenticated;
 revoke all on function public.my_school_flags() from public, anon;
 grant execute on function public.my_school_flags() to authenticated;
+
+-- Texts and Canvas sync honor their switches at the claim, so anything queued while a switch
+-- is off waits instead of leaving. Bodies match the originals apart from the flag test.
+create or replace function public.claim_messages(p_limit integer default 50, p_now timestamptz default now())
+returns table (id uuid, phone text, body text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  update public.outbound_messages m set status = 'canceled', error = 'expired'
+   where m.status = 'queued' and m.expires_at is not null and m.expires_at <= p_now;
+  update public.outbound_messages m set status = 'canceled', error = 'ineligible'
+    from public.people p
+   where p.id = m.person_id and m.status = 'queued'
+     and (p.status <> 'active'
+          or not exists (select 1 from public.person_sms s
+                          where s.person_id = p.id and s.sms_opt_in_at is not null and s.sms_opt_out_at is null));
+
+  return query
+  with c as (
+    select m.id from public.outbound_messages m
+      join public.person_sms s on s.person_id = m.person_id
+      join public.schools sc on sc.id = m.school_id
+     where m.status = 'queued' and m.send_after <= p_now and s.phone_confirmed_at is not null
+       and public.school_setting(m.school_id, 'feature.texts') = 'true'::jsonb
+       and extract(hour from p_now at time zone sc.timezone) between 8 and 20
+     order by m.send_after
+     limit p_limit
+       for update of m skip locked)
+  update public.outbound_messages m set status = 'sending', attempts = m.attempts + 1
+    from c
+   where m.id = c.id
+  returning m.id, (select s.phone from public.person_sms s where s.person_id = m.person_id), m.body;
+end $$;
+
+create or replace function public.claim_canvas_pushes(p_limit integer default 50)
+returns table (push_id uuid, canvas_course_id bigint, canvas_assignment_id bigint, canvas_user_id bigint, score numeric)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  return query
+  with c as (
+    select pu.id from public.canvas_pushes pu
+      join public.canvas_assignments ca on ca.id = pu.assignment_id
+      join public.canvas_links cl on cl.person_id = pu.person_id and cl.school_id = ca.school_id
+     where ca.status = 'created' and ca.canvas_assignment_id is not null
+       and public.school_setting(ca.school_id, 'feature.canvas_sync') = 'true'::jsonb
+       and (pu.status = 'queued' or (pu.status = 'sending' and pu.updated_at < now() - interval '15 minutes'))
+     order by pu.queued_at
+     limit p_limit
+       for update of pu skip locked)
+  update public.canvas_pushes pu set status = 'sending', attempts = pu.attempts + 1, updated_at = now()
+    from c, public.canvas_assignments ca, public.canvas_links cl
+   where pu.id = c.id and ca.id = pu.assignment_id and cl.person_id = pu.person_id
+  returning pu.id, ca.canvas_course_id, ca.canvas_assignment_id, cl.canvas_user_id, pu.score;
+end $$;
+
+-- create or replace keeps the existing grants; restated so a fresh database matches.
+revoke all on function public.claim_messages(integer, timestamptz), public.claim_canvas_pushes(integer)
+  from public, anon, authenticated;
+grant execute on function public.claim_messages(integer, timestamptz), public.claim_canvas_pushes(integer)
+  to service_role;

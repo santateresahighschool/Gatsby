@@ -44,8 +44,8 @@ type Opts = { quiet?: boolean };
 type Change = [id: string, value: Json];
 type Pending = { n: number; base: Json };
 
-// Optimistic writer. Flips the value and toasts at once, saves through the server action, and on
-// failure puts the last saved value back and says why. Undo is just the same writer with the old value.
+// Optimistic writer. Flips the value at once, saves through the server action, and on
+// failure puts the last saved value back and says why, and success toasts with Undo. Undo is just the same writer with the old value.
 export function useWriter() {
   const ctx = useContext(Flags);
   const ref = useRef(ctx);
@@ -78,8 +78,8 @@ export function useWriter() {
       const c = ref.current;
       if (!c?.canWrite) return;
       const before = valueOf(c, id);
-      if (!opts.quiet && before !== value) toast(say(id, value), () => void save(id, before));
-      await save(id, value);
+      const ok = await save(id, value);
+      if (ok && !opts.quiet && before !== value) toast(say(id, value), () => void save(id, before));
     },
     [save],
   );
@@ -90,8 +90,9 @@ export function useWriter() {
       const c = ref.current;
       if (!c?.canWrite) return;
       const olds = changes.map(([id]): Change => [id, valueOf(c, id)]);
-      toast(text, () => void Promise.all(olds.map(([id, v]) => save(id, v))));
-      await Promise.all(changes.map(([id, v]) => save(id, v)));
+      const oks = await Promise.all(changes.map(([id, v]) => save(id, v)));
+      const done = olds.filter((_, i) => oks[i]);
+      if (done.length) toast(text, () => void Promise.all(done.map(([id, v]) => save(id, v))));
     },
     [save],
   );
