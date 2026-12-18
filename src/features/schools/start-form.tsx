@@ -9,16 +9,11 @@ import { startSchool } from "./actions";
 
 const field = "h-10 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
 
-// The seven US zones a school is in; anywhere else opens the browser's full list.
-const COMMON: [string, string][] = [
-  ["America/Los_Angeles", "Pacific"],
-  ["America/Denver", "Mountain"],
-  ["America/Phoenix", "Arizona"],
-  ["America/Chicago", "Central"],
-  ["America/New_York", "Eastern"],
-  ["America/Anchorage", "Alaska"],
-  ["Pacific/Honolulu", "Hawaii"],
-];
+// The seven US zones a school is in (area, city, label); anywhere else opens the browser's full list.
+const COMMON: [string, string][] = (
+  [["America", "Los_Angeles", "Pacific"], ["America", "Denver", "Mountain"], ["America", "Phoenix", "Arizona"], ["America", "Chicago", "Central"],
+    ["America", "New_York", "Eastern"], ["America", "Anchorage", "Alaska"], ["Pacific", "Honolulu", "Hawaii"]] as const
+).map(([area, city, label]) => [`${area}/${city}`, label]);
 const OTHER = "other";
 
 // Two fields and one tick. The browser's own zone is preselected once the form mounts.

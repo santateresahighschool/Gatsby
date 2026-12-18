@@ -1,4 +1,4 @@
--- A student join link for a school that starts with no student domains (migration 20270105110000_join_link_student_any_address, ADR 0041).
+-- A student join link for a school that starts with no student domains (migration 20270107110000_join_link_student_any_address, ADR 0041).
 -- Runs only where join links exist (the join-links migration); elsewhere it passes with nothing to check.
 -- Self-asserting, always rolls back. Addresses end in .invalid.
 

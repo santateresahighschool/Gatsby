@@ -1,4 +1,4 @@
--- Self-serve create_school() and the sign-in precheck for unknown school domains (migration 20270105100000_create_school, ADR 0041).
+-- Self-serve create_school() and the sign-in precheck for unknown school domains (migration 20270107100000_create_school, ADR 0041).
 -- Self-asserting, always rolls back. Addresses end in .invalid.
 
 \set ON_ERROR_STOP on
