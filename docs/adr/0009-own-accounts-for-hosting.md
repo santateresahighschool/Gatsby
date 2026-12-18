@@ -9,3 +9,5 @@ The repo lives on the STHS ASB GitHub account, and the Vercel and Supabase proje
 ## Why
 
 The product belongs to the program, not to one student's personal accounts, and it has to survive that student graduating.
+
+Superseded in part by [0041](0041-self-serve.md): one deployment per school no longer holds for new schools; every school lives in one deployment.

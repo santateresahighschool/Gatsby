@@ -28,6 +28,7 @@ export function SignInForm({
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
   const destination = next;
+  const starting = cleanNext(next) === "/start";
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
@@ -55,8 +56,8 @@ export function SignInForm({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1 pb-4">
-        <h1 className="display text-[28px] leading-9">Welcome back</h1>
-        <p className="text-base text-ink-2">Sign in to your account</p>
+        <h1 className="display text-[28px] leading-9">{starting ? "Start your school" : "Welcome back"}</h1>
+        <p className="text-base text-ink-2">{starting ? "Use your school email" : "Sign in to your account"}</p>
       </div>
       {notice && (
         <p role="status" className="text-[15px] text-ink-2">

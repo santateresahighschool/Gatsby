@@ -34,7 +34,7 @@ export function Home() {
           <h1 className={display}>ASB, done.</h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-ink-2 lg:mt-8 lg:max-w-[44rem] lg:text-[22px] lg:leading-8">Events, sign-ups, hours and money for any school&apos;s student body.</p>
           <div className="mt-8 flex gap-3 text-[15px] lg:mt-12">
-            <Link href="/sign-in" className={`${pill} ${ink} h-11 px-6`}>
+            <Link href="/start" className={`${pill} ${ink} h-11 px-6`}>
               Get started
             </Link>
             <a href="mailto:hello@antiwhisper.com" className={`${pill} h-11 bg-black/[0.05] px-6 text-ink hover:bg-black/[0.08]`}>
@@ -86,7 +86,7 @@ export function Home() {
 
         <section className="py-32">
           <p className={`max-w-[12ch] lg:max-w-none ${closing}`}>Run your year on Gatsby.</p>
-          <Link href="/sign-in" className={`${pill} ${ink} mt-8 h-11 px-6 text-[15px]`}>
+          <Link href="/start" className={`${pill} ${ink} mt-8 h-11 px-6 text-[15px]`}>
             Get started
           </Link>
         </section>

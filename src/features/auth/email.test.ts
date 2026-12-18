@@ -47,6 +47,7 @@ test("next falls back to the role home when the role may not open it", () => {
   assert.equal(safeNext("/join/abc/../x", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
   assert.equal(safeNext("/teacher/review", "/teacher"), "/teacher/review");
   assert.equal(safeNext("/shifts", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
+  assert.equal(safeNext("/start", "/not-on-roster?why=domain_not_allowed"), "/start");
 });
 
 const SHAPES = { "students.esuhsd.org": "^[a-z]+[0-9]{4}$" };

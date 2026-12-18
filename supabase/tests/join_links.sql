@@ -151,12 +151,12 @@ select pg_temp.errs('J15 grade 13 is refused', $q$select public.join_with_link((
 select pg_temp.eq('J16 grade 12 is accepted', $q$select (select grade::text from public.join_with_link((select v from tok where k = 'Astudent'), 12))$q$, '12');
 
 select pg_temp.as_('kidb');
-select pg_temp.errs('J17 another school''s student address is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10)$q$, 'domain_not_allowed');
+select pg_temp.eq('J17 another school''s student address joins too: any non-webmail address may use the student link', $q$select (select status || role from public.join_with_link((select v from tok where k = 'Astudent'), 10))$q$, 'activestudent');
 select pg_temp.as_('outsider');
-select pg_temp.errs('J18 an unknown domain is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10)$q$, 'domain_not_allowed');
-select pg_temp.errs('J19 and so is the staff link', $q$select public.join_with_link((select v from tok where k = 'Astaff'))$q$, 'domain_not_allowed');
+select pg_temp.errs('J18 an unknown domain is refused the staff link', $q$select public.join_with_link((select v from tok where k = 'Astaff'))$q$, 'domain_not_allowed');
+select pg_temp.eq('J19 and the student link takes that same unknown non-webmail domain as a student', $q$select (select status || role from public.join_with_link((select v from tok where k = 'Astudent'), 10))$q$, 'activestudent');
 select pg_temp.as_('kidstaff');
-select pg_temp.errs('J20 a staff address cannot use the student link', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10)$q$, 'domain_not_allowed');
+select pg_temp.eq('J20 a staff address can use the student link and joins as a student', $q$select (select status || role from public.join_with_link((select v from tok where k = 'Astudent'), 10))$q$, 'activestudent');
 select pg_temp.as_('teach');
 select pg_temp.errs('J20b nor can a student address use the staff link', $q$select public.join_with_link((select v from tok where k = 'Bstaff'))$q$, 'domain_not_allowed');
 select pg_temp.as_('kid');
