@@ -204,7 +204,7 @@ export function SignupsView() {
           <div className="scroll-y h-full overflow-x-auto">
             <div className={cn("h-full", board ? "min-[900px]:min-w-[960px]" : "pb-20 min-[900px]:min-w-[680px]")}>
               {rows.length === 0 ? (
-                <Empty>No signups here. Press C to create a shift.</Empty>
+                <Empty action="New shift" k="C" onAction={() => t.openCreate()}>No signups here.</Empty>
               ) : board ? (
                 <SignupBoard columns={columns} showShift={!shiftId} current={nav.current} selected={selected} onPick={pick} onCheck={check} />
               ) : (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/ui/button";
+import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { useBack } from "./nav";
 import { Popover } from "./popover";
@@ -198,6 +199,17 @@ export function DisplayOptions({
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 py-10 text-[13px] text-ink-3">{children}</p>;
+// One line, then the one button that fixes it, with its key.
+export function Empty({ children, action, k, onAction }: { children: React.ReactNode; action?: string; k?: string; onAction?: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-3 px-4 py-10 text-[13px] text-ink-3 max-[899px]:px-5 max-[899px]:text-[15px]">
+      <p>{children}</p>
+      {action && onAction && (
+        <Button variant="outline" onClick={onAction} className="max-[899px]:h-11 max-[899px]:px-4">
+          {action}
+          {k && <Kbd className="max-[899px]:hidden">{k}</Kbd>}
+        </Button>
+      )}
+    </div>
+  );
 }
