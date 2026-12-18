@@ -37,7 +37,7 @@ export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decisio
   };
 
   const onDown = (e: React.PointerEvent) => {
-    if (busy.current) return;
+    if (busy.current || drag.current || e.button) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (card.current) card.current.style.transition = "none";
     drag.current = { x: e.clientX, dx: 0, t: e.timeStamp, v: 0, armed: false };
@@ -62,7 +62,8 @@ export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decisio
     drag.current = null;
     const c = card.current;
     if (!d || !c) return;
-    const flick = Math.abs(d.dx) > 40 && Math.abs(d.v) > 0.6 && Math.sign(d.v) === Math.sign(d.dx);
+    const v = e.timeStamp - d.t > 80 ? 0 : d.v;
+    const flick = Math.abs(d.dx) > 40 && Math.abs(v) > 0.6 && Math.sign(v) === Math.sign(d.dx);
     if (e.type !== "pointercancel" && (Math.abs(d.dx) > COMMIT || flick)) {
       busy.current = true;
       const dir = d.dx > 0 ? 1 : -1;

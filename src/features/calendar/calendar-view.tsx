@@ -16,7 +16,9 @@ const LAST = 21;
 const HOUR = 52;
 const TOP = FIRST * 60;
 const BOTTOM = LAST * 60;
-const HEIGHT = (LAST - FIRST) * HOUR;
+// The grid starts on the 7 AM line (the header's rule), whose label sits in the header; 8px of quiet below the 9 PM line gives that label room.
+const PAD = 8;
+const HEIGHT = (LAST - FIRST) * HOUR + PAD;
 const COLS = "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]";
 
 const px = (m: number) => ((m - TOP) / 60) * HOUR;
@@ -95,9 +97,11 @@ export function CalendarView() {
       />
       <div className="scroll-y min-h-0 flex-1 max-[899px]:hidden">
         <div className={cn(COLS, "sticky top-0 z-20 border-b border-line bg-bg")}>
-          <div />
+          <div className="relative">
+            <span className="num absolute right-2 -bottom-2 h-[15px] text-[11px] leading-[15px] text-ink-3">{hourLabel(FIRST)}</span>
+          </div>
           {days.map((d) => (
-            <div key={d} className="flex h-10 items-center justify-center gap-1.5 text-[12px]">
+            <div key={d} className="flex h-10 items-center justify-center gap-1.5 border-l border-transparent text-[12px]">
               <span className={d === NOW.date ? "font-medium text-accent" : "text-ink-2"}>{weekdayShort(d)}</span>
               <span
                 className={cn(
@@ -110,15 +114,15 @@ export function CalendarView() {
             </div>
           ))}
         </div>
-        <div className={COLS} style={{ height: HEIGHT }}>
+        <div className={cn(COLS, "-mt-px")} style={{ height: HEIGHT }}>
           <div className="relative">
             {Array.from({ length: LAST - FIRST }, (_, i) => (
               <span
                 key={i}
-                className="num absolute right-2 text-[11px] text-ink-3"
-                style={{ top: i * HOUR + (i === 0 ? 2 : -7) }}
+                className="num absolute right-2 h-[15px] text-[11px] leading-[15px] text-ink-3"
+                style={{ top: px((FIRST + i + 1) * 60) - 7 }}
               >
-                {hourLabel(FIRST + i)}
+                {hourLabel(FIRST + i + 1)}
               </span>
             ))}
           </div>
@@ -209,15 +213,15 @@ function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; l
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=all`}
       className={cn(
-        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] px-2 py-1 text-[12px] leading-4 transition-colors",
+        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg px-2 py-1 text-[12px] leading-4 transition-colors",
         live ? "bg-wash" : "bg-panel hover:bg-hover",
         done && "text-ink-3",
       )}
       style={{
-        top: top + 1,
-        height: Math.max(20, bottom - top - 2),
-        left: `calc(${(lane / lanes) * 100}% + 2px)`,
-        width: `calc(${100 / lanes}% - 4px)`,
+        top,
+        height: Math.max(20, bottom - top - 1),
+        left: `${(lane / lanes) * 100}%`,
+        width: `${100 / lanes}%`,
       }}
     >
       <span className={cn("truncate font-medium", live && "text-accent")}>{shift.title}</span>

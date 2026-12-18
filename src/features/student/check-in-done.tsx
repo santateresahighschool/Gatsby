@@ -48,7 +48,7 @@ export function CheckInDone({ result, total, goal }: { result: CheckInResult; to
         {(result.kind === "none" || result.kind === "error") && (
           <>
             <h1 className="display mt-7 text-[28px] leading-9">Not checked in</h1>
-            {result.kind === "error" && <p role="alert" className="mt-2 text-bad">{result.message}</p>}
+            {result.kind === "error" && <p role="alert" className="mt-4 text-bad">{result.message}</p>}
             {result.live && <p className="mt-2 text-ink-2">{result.live}</p>}
             {result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>}
           </>

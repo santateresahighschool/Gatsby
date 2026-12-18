@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
+import type { DoorName } from "./types";
 
 // Kiosk devices, QR check-in and the door (ADR 0023). Device and scan functions are service-role only and
 // return { ok: false, error } instead of throwing, so the app calls them with the admin client after it has
@@ -74,3 +75,12 @@ export const doorSync = (items: DoorItem[]) =>
   asUser<"door_sync", (Outcome<ScanResult> & { id: string })[]>("door_sync", { p_items: items });
 export const answerLeaveTime = (sessionId: string, at: string) => asUser<"answer_leave_time", Database["public"]["Tables"]["sessions"]["Row"]>("answer_leave_time", { p_session_id: sessionId, p_at: at });
 export const acceptLeaveTime = (sessionId: string) => asUser<"accept_leave_time", number>("accept_leave_time", { p_session_id: sessionId });
+
+// ---- the teacher running the kiosk screen ----
+// The typed-name fallback, behind the school's kiosk PIN. An empty query only checks the PIN. Door refusals
+// (outside_window, already_checked_in, not_signed_up, ...) come back as { ok: false, error }; a caller without
+// the door capability or on a shift that is not today still throws.
+export const doorTypeName = (shiftId: string, pin: string, query: string) =>
+  asUser<"door_type_name", { ok: true; results: DoorName[] } | { ok: false; error: string }>("door_type_name", { p_shift_id: shiftId, p_pin: pin, p_query: query });
+export const doorCheckInName = (shiftId: string, pin: string, personId: string) =>
+  asUser<"door_check_in_name", { ok: true } | { ok: false; error: string }>("door_check_in_name", { p_shift_id: shiftId, p_pin: pin, p_person_id: personId });

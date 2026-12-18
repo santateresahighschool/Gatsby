@@ -21,7 +21,7 @@ const STATE: Record<HoursState, { label: string; color: string }> = {
   absent: { label: "Absent", color: "text-bad" },
 };
 
-const input = "h-12 rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
+const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
 
 export type NextOpen = { id: string; title: string; when: string };
 

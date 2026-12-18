@@ -146,7 +146,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
               maxLength={200}
               placeholder="Reason"
               aria-label="Reason"
-              className="mt-5 h-12 w-full rounded-control border border-line bg-bg px-4 text-[16px] outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent"
+              className="mt-5 h-[52px] w-full rounded-control border border-line bg-bg px-4 text-[16px] outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent"
             />
             <Button type="submit" size="lg" variant="primary" className="mt-4" disabled={!reason.trim()}>
               I can&apos;t make it

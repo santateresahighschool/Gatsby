@@ -119,6 +119,10 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
           Present <ArrowRight size={20} strokeWidth={1.5} />
         </span>
       </div>
+      <div className="hidden max-[899px]:contents">
+        <Button variant="outline" className="sr-only" onClick={() => onDecide("absent")}>Absent</Button>
+        <Button variant="primary" className="sr-only" onClick={() => onDecide("present")}>Present</Button>
+      </div>
       <div className="flex items-center gap-2 max-[899px]:hidden">
         <Button variant="outline" size="md" onClick={() => onDecide("absent")}>
           Absent <Kbd>N</Kbd>
