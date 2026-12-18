@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GROUPS } from "@/features/guides/guides";
-import { GuideFrame } from "@/features/guides/guide-page";
+import { GuideFrame, label, wrap } from "@/features/guides/guide-page";
 import { SITE } from "@/features/guides/types";
 
 export const metadata: Metadata = {
@@ -13,17 +13,30 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <GuideFrame>
-      <h1 className="display text-[28px] leading-9 sm:text-[40px] sm:leading-[48px]">Articles</h1>
-      {GROUPS.map((g) => (
-        <section key={g.heading} className="flex flex-col gap-1">
-          <h2 className="pb-2 text-ink-3">{g.heading}</h2>
-          {g.guides.map((a) => (
-            <Link key={a.slug} href={`/guides/${a.slug}`} className="border-t border-line py-3 leading-6 text-ink hover:text-ink-2">
-              {a.title}
-            </Link>
-          ))}
-        </section>
-      ))}
+      <div className={`${wrap} flex flex-col gap-12`}>
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">Articles</h1>
+          <p className="pt-2 text-[20px] leading-8 text-ink-2">Step-by-step answers for teachers, advisors and counselors running sign-ups, check-in and volunteer hours.</p>
+        </div>
+        {GROUPS.map((g) => (
+          <section key={g.heading} className="flex flex-col">
+            <h2 className={`${label} pb-4`}>{g.heading}</h2>
+            <div className="border-t border-line">
+              {g.guides.map((a) => (
+                <Link key={a.slug} href={`/guides/${a.slug}`} className="group flex items-baseline justify-between gap-6 border-b border-line py-6">
+                  <span className="flex flex-col gap-1">
+                    <span className="text-[20px] font-medium leading-7 tracking-[-0.015em] text-ink">{a.title}</span>
+                    <span className="text-[15px] leading-6 text-ink-2">{a.description}</span>
+                  </span>
+                  <span aria-hidden className="text-ink-3 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-ink">
+                    →
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </GuideFrame>
   );
 }

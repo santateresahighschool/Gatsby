@@ -12,7 +12,7 @@ import type { Guide } from "./types";
 const ALL: Guide[] = [...SIGNUPS, ...HOURS, ...CHECKIN];
 const slugs = new Set(ALL.map((g) => g.slug));
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const linksIn = (g: Guide) => [g.answer, ...g.sections.flatMap((s) => s.body), ...g.faq.map((f) => f.a)].flatMap((t) => [...t.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]));
+const linksIn = (g: Guide) => [g.answer, ...g.sections.flatMap((s) => s.body), ...g.fits, ...g.faq.map((f) => f.a)].flatMap((t) => [...t.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]));
 
 test("slugs are unique, URL-safe and permanent", () => {
   assert.equal(slugs.size, ALL.length);
@@ -24,8 +24,13 @@ test("every article has what its page and its JSON-LD render", () => {
     assert.ok(g.title.length > 10, g.slug);
     assert.ok(g.description.length >= 40 && g.description.length <= 200, `${g.slug} description length`);
     assert.ok(g.answer.length > 80, `${g.slug} answer`);
-    assert.ok(g.sections.length > 0, `${g.slug} sections`);
-    for (const s of g.sections) assert.ok(s.heading && s.body.length > 0, `${g.slug} section ${s.heading}`);
+    assert.ok(g.sections.length >= 3, `${g.slug} needs steps`);
+    for (const s of g.sections) {
+      assert.ok(s.heading && s.body.length > 0, `${g.slug} section ${s.heading}`);
+      assert.ok(!/^step\s*\d/i.test(s.heading), `${g.slug}: the page numbers steps, so "${s.heading}" must not`);
+    }
+    assert.ok(g.fits.length > 0 && g.fits.every(Boolean), `${g.slug} needs a Where Gatsby fits section`);
+    assert.ok(g.faq.length > 0, `${g.slug} needs an FAQ`);
     for (const f of g.faq) assert.ok(f.q && f.a, `${g.slug} faq`);
   }
 });
@@ -40,7 +45,7 @@ test("related links and inline links point at real articles", () => {
 
 test("articles state no price for Gatsby", () => {
   for (const g of ALL) {
-    const own = [g.answer, ...g.sections.flatMap((s) => s.body), ...g.faq.map((f) => f.a)].join(" ");
+    const own = [g.answer, ...g.sections.flatMap((s) => s.body), ...g.fits, ...g.faq.map((f) => f.a)].join(" ");
     for (const sentence of own.split(/(?<=\.)\s/)) {
       if (/\$\d/.test(sentence)) assert.ok(!/gatsby/i.test(sentence) || /(SignUp|MobileServe|Track It)/i.test(sentence), `${g.slug}: ${sentence}`);
     }
