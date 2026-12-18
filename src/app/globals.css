@@ -295,6 +295,11 @@
   }
 }
 
+/* J and K scroll a row into view clear of the sticky column and group headers. */
+[data-row] {
+  scroll-margin-top: 60px;
+}
+
 /* A 40px control that still answers a 44px tap. */
 .hit {
   position: relative;

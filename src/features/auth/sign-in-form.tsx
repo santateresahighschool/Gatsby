@@ -35,23 +35,42 @@ export function SignInForm({
 
   if (step === "code") {
     return (
-      <CodeForm
-        email={email}
-        next={destination}
-        onBack={() => {
-          setStep("email");
-          history.replaceState(null, "", url({}));
-        }}
-      />
+      <>
+        <h1 className="sr-only">Check your email</h1>
+        <CodeForm
+          email={email}
+          next={destination}
+          onBack={() => {
+            setStep("email");
+            history.replaceState(null, "", url({}));
+          }}
+        />
+      </>
     );
   }
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1 pb-4">
+        <h1 className="display text-[28px] leading-9">Welcome back</h1>
+        <p className="text-base text-ink-2">Sign in to your account</p>
+      </div>
       {notice && (
         <p role="status" className="text-[15px] text-ink-2">
           {NOTICE[notice]}
         </p>
       )}
+      <GoogleButton
+        fallback={<GoogleRedirect next={destination} />}
+        onMiss={() => {
+          setNotice("failed");
+          document.getElementById("signin-email")?.focus();
+        }}
+      />
+      <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
+        <span aria-hidden className="h-px flex-1 bg-line" />
+        or
+        <span aria-hidden className="h-px flex-1 bg-line" />
+      </div>
       <EmailForm
         initial={email}
         autoFocus={!!notice}
@@ -59,13 +78,6 @@ export function SignInForm({
           setEmail(sent);
           setStep("code");
           history.replaceState(null, "", url({ step: "code", email: sent }));
-        }}
-      />
-      <GoogleButton
-        fallback={<GoogleRedirect next={destination} />}
-        onMiss={() => {
-          setNotice("failed");
-          document.getElementById("signin-email")?.focus();
         }}
       />
     </div>

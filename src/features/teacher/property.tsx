@@ -29,8 +29,10 @@ export function PropertyRow({
   const [editing, setEditing] = useState(false);
   const has = children !== undefined && children !== null && children !== false && children !== "";
   const shown = has ? children : empty ? <span className="text-ink-3">{empty}</span> : null;
-  const commit = (v: string) => {
+  const commit = (v: string, explicit = true) => {
     setEditing(false);
+    // A prefilled time is a suggestion: Enter takes it, leaving the field alone does not.
+    if (!explicit && edit && edit.kind !== "action" && v === (edit.current || ("prefill" in edit ? edit.prefill : edit.current))) return;
     const next = edit && edit.kind === "number" ? parseHours(v) : v;
     if (edit && edit.kind !== "action" && next !== edit.current) edit.onSave(next);
   };
@@ -59,7 +61,7 @@ export function PropertyRow({
           defaultValue={edit.current || ("prefill" in edit ? edit.prefill : undefined)}
           type={edit.kind === "time" ? "time" : "text"}
           inputMode={edit.kind === "number" ? "decimal" : undefined}
-          onBlur={(e) => commit(e.target.value)}
+          onBlur={(e) => commit(e.target.value, false)}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit(e.currentTarget.value);
             if (e.key === "Escape") {

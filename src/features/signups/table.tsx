@@ -109,8 +109,12 @@ export function SignupTable({
 }
 
 async function copyNames(names: string[]) {
-  await navigator.clipboard?.writeText(names.join("\n"));
-  toast(`Copied ${names.length} ${names.length === 1 ? "name" : "names"}`);
+  try {
+    await navigator.clipboard.writeText(names.join("\n"));
+    toast(`Copied ${names.length} ${names.length === 1 ? "name" : "names"}`);
+  } catch {
+    toast("Could not copy");
+  }
 }
 
 // After a shift ends, whoever never checked in can be marked absent in one go (undoable).

@@ -79,7 +79,7 @@ export function TodayView() {
                   </Link>
                   <span className="truncate text-ink-3 max-[899px]:hidden">{s.location}</span>
                   <span className="flex justify-end max-[899px]:hidden">
-                    {nav.current === s.id ? (
+                    {nav.current === s.id && g.id !== "live" ? (
                       <Kbd>↵</Kbd>
                     ) : (
                       g.id !== "done" && (
