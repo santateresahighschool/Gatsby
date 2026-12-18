@@ -89,5 +89,7 @@ export type ImportRun = {
 
 export type JoinKind = "student" | "staff";
 export type JoinLink = { kind: JoinKind; token: string };
+// What Settings shows about the school itself: name and zone are editable by admins, the domains only by an operator (ADR 0039).
+export type SchoolProfile = { name: string; timezone: string; staffDomains: string[]; studentDomains: string[] };
 export type JoinInfo = { name: string; kind: JoinKind; member: boolean };
 export type PendingMember = { id: string; name: string; email: string; role: "student" | "staff"; grade: number | null };

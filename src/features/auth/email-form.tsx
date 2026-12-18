@@ -17,7 +17,7 @@ const clock = new Intl.DateTimeFormat("en-US", {
 function words(reason: string, retryAt?: string): string {
   switch (reason) {
     case "domain_not_allowed":
-      return "Use your school email.";
+      return "That's a personal address your school hasn't added. Use your school email.";
     case "disabled":
       return "This account is turned off. Ask your admin.";
     case "throttled":

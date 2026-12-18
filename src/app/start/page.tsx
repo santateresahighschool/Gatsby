@@ -25,12 +25,15 @@ export default async function Page() {
             {email ? <span className="font-medium text-ink">{email}</span> : "This account"} isn&apos;t a school email. Sign in with the one your school gave you.
           </p>
         ) : (
-          <StartForm />
+          <>
+            <h1 className="display text-center text-[28px] leading-9">Start your school</h1>
+            <StartForm domain={email.split("@").pop() ?? ""} />
+          </>
         )}
       </div>
       <form action={signOut}>
         <Button type="submit" variant="quiet" size="lg">
-          Sign out
+          Use a different email
         </Button>
       </form>
     </main>

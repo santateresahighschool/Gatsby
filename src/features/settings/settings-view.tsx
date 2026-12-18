@@ -8,13 +8,13 @@ import { Button } from "@/ui/button";
 import { Switch } from "@/ui/switch";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
 import { InviteSection } from "@/features/join/invite-section";
-import type { JoinLink, PendingMember } from "@/db/types";
-import { useSchoolClock } from "@/lib/school-clock";
+import type { JoinLink, PendingMember, SchoolProfile } from "@/db/types";
 import { formatValue } from "./format";
 import { OFF_NOTE, SETTINGS, featureKey, isFeatureOn, type FeatureId, type Json, type SettingEntry } from "./registry";
+import { SchoolSection } from "./school-section";
 import { useSetting, useWriter } from "./use-flags";
 
-const SECTIONS = ["Features", "Hours", "Texts", "Canvas", "School"] as const;
+const SECTIONS = ["Features", "Hours", "Texts", "Canvas"] as const;
 const UNUSED: { usage: keyof SettingsUsage; feature: FeatureId }[] = [
   { usage: "waitlist", feature: "waitlist" },
   { usage: "recurring", feature: "recurring" },
@@ -85,7 +85,6 @@ function Row({
   register: (id: string, api: RowApi | null) => void;
 }) {
   const { set } = useWriter();
-  const { tz } = useSchoolClock();
   const value = useSetting(entry.id);
   const gate = useSetting(entry.dependsOn ? featureKey(entry.dependsOn) : entry.id);
   const dimmed = !!entry.dependsOn && !isFeatureOn(gate);
@@ -134,7 +133,7 @@ function Row({
         {c.type === "select" && (
           <Segmented items={c.options.map((o) => ({ id: o.value, label: o.label }))} value={String(value)} onChange={(v) => void set(entry.id, v)} />
         )}
-        {c.type === "readonly" && <span className="text-ink-2">{entry.id === "school.timezone" ? tz : formatValue(entry.id, value)}</span>}
+        {c.type === "readonly" && <span className="text-ink-2">{formatValue(entry.id, value)}</span>}
       </div>
     </div>
   );
@@ -147,7 +146,8 @@ function Unused({ usage }: { usage: SettingsUsage }) {
     recurring: useSetting(featureKey("recurring")),
     hour_requests: useSetting(featureKey("hour_requests")),
   } as Record<FeatureId, Json>;
-  const unused = UNUSED.filter((u) => usage[u.usage] === 0 && isFeatureOn(values[u.feature]));
+  // A term with no shift yet has used nothing, so nothing is called unused until the first shift exists.
+  const unused = usage.shifts ? UNUSED.filter((u) => usage[u.usage] === 0 && isFeatureOn(values[u.feature])) : [];
   if (!unused.length) return null;
   const label = (f: FeatureId) => SETTINGS.find((s) => s.id === featureKey(f))?.label ?? f;
   const hide = () => {
@@ -173,7 +173,9 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   );
 }
 
-export function SettingsView({ usage, links, pending }: { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[] }) {
+type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]; school: SchoolProfile | null };
+
+export function SettingsView({ usage, links, pending, school }: Props) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
   const apis = useRef(new Map<string, RowApi>());
@@ -277,6 +279,7 @@ export function SettingsView({ usage, links, pending }: { usage: SettingsUsage; 
               </div>
             </section>
           ))}
+          {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
           {/* Replay first-time experience: hidden row slot, a registry entry with hidden:true renders here when targeted */}
         </div>
       </div>

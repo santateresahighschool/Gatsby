@@ -6,7 +6,7 @@ import { getSchool } from "@/db";
 import { createClient } from "@/lib/supabase/server";
 
 export type Settings = Record<string, Json>;
-export type SettingsUsage = { waitlist: number | null; recurring: number | null; hour_requests: number | null };
+export type SettingsUsage = { shifts: number | null; waitlist: number | null; recurring: number | null; hour_requests: number | null };
 
 const defaults = (): Settings => Object.fromEntries(SETTINGS.map((e) => [e.id, e.default]));
 
@@ -58,7 +58,7 @@ export const getMyFlags = cache(async (): Promise<Settings> => {
 
 // How often each optional feature was used this term. null means unknown, which the page never calls unused.
 export async function getSettingsUsage(): Promise<SettingsUsage> {
-  const out: SettingsUsage = { waitlist: null, recurring: null, hour_requests: null };
+  const out: SettingsUsage = { shifts: null, waitlist: null, recurring: null, hour_requests: null };
   try {
     const supabase = await createClient();
     // The school's current term start, from the request-cached read the layout already made (no rpc, no second hop).
@@ -68,10 +68,12 @@ export async function getSettingsUsage(): Promise<SettingsUsage> {
       return r.error ? null : (r.count ?? 0);
     };
     const head = { count: "exact", head: true } as const;
+    const all = supabase.from("shifts").select("id", head);
     const w = supabase.from("signups").select("id", head).eq("slot", "waitlist");
     const s = supabase.from("shifts").select("id", head).not("series_id", "is", null);
     const h = supabase.from("hours_requests").select("id", head);
-    [out.waitlist, out.recurring, out.hour_requests] = await Promise.all([
+    [out.shifts, out.waitlist, out.recurring, out.hour_requests] = await Promise.all([
+      count(since ? all.gte("created_at", since) : all),
       count(since ? w.gte("created_at", since) : w),
       count(since ? s.gte("created_at", since) : s),
       count(since ? h.gte("created_at", since) : h),

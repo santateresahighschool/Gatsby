@@ -49,3 +49,4 @@
 - [0050 Offboarding, retention windows and opt-in phone numbers](0050-offboarding-and-retention.md)
 - [0051 Front page is for schools, with a live console and one section per feature](0051-front-page-for-schools.md)
 - [0053 Public articles for schools, at /guides, labeled Articles](0053-public-articles.md)
+- [0054 Admins edit the school name and time zone in Settings](0054-school-profile-editable.md)

@@ -207,8 +207,8 @@ export const REGISTRY = [
   // School
   {
     id: "school.timezone", kind: "setting", label: "Time zone", section: "School", scope: "admin",
-    keywords: ["pacific", "clock", "time", "pt"],
-    intent: "See which time zone the school runs on.",
+    keywords: ["pacific", "clock", "time", "pt", "change time zone", "school name", "rename school", "move timezone"],
+    intent: "Change the school's name or which time zone it runs on.",
     store: { json: "school.timezone" }, default: "Pacific", control: { type: "readonly" },
   },
 
