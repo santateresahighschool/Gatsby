@@ -12,7 +12,19 @@ const STEPS = [
 ];
 
 // The public front page: what Gatsby is for, how it works, and sign-in, readable without an account.
-export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: FrontShift[]; initialEmail: string; initialStep: "email" | "code"; next: string }) {
+export function SignIn({
+  shifts,
+  initialEmail,
+  initialStep,
+  initialNotice,
+  next,
+}: {
+  shifts: FrontShift[];
+  initialEmail: string;
+  initialStep: "email" | "code";
+  initialNotice: "blocked" | "failed" | null;
+  next: string;
+}) {
   return (
     <PickProvider>
       <div className="student mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+24px)] lg:max-w-[960px] lg:px-0">
@@ -25,7 +37,7 @@ export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: Fr
                 Gatsby is where students and staff sign up for shifts at school events, check in at the door, and have their confirmed hours counted toward ASB grades and staff stipends.
               </p>
             </div>
-            <SignInForm initialEmail={initialEmail} initialStep={initialStep} next={next} />
+            <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} />
           </div>
           <div className="flex flex-col gap-10">
             <NextUp shifts={shifts} />

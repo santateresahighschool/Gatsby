@@ -24,7 +24,7 @@ function words(reason: string, retryAt?: string): string {
   }
 }
 
-export function EmailForm({ initial, onSent }: { initial: string; onSent: (email: string) => void }) {
+export function EmailForm({ initial, autoFocus, onSent }: { initial: string; autoFocus?: boolean; onSent: (email: string) => void }) {
   const [value, setValue] = useState(initial);
   const [remembered, setRemembered] = useState(false);
   const [error, setError] = useState("");
@@ -78,6 +78,7 @@ export function EmailForm({ initial, onSent }: { initial: string; onSent: (email
       <div className="flex flex-col gap-2">
         <input
           ref={input}
+          autoFocus={autoFocus}
           id="signin-email"
           type="email"
           name="email"

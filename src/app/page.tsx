@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     "Gatsby is where Santa Teresa High School students and staff sign up for ASB volunteer shifts, check in at the door, and have their confirmed hours counted toward grades and stipends.",
 };
 
-type Params = { next?: string; step?: string; email?: string };
+type Params = { next?: string; step?: string; email?: string; google?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -31,6 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
       shifts={shifts ?? []}
       initialEmail={looksLikeEmail(email) ? email : ""}
       initialStep={params.step === "code" ? "code" : "email"}
+      initialNotice={params.google === "blocked" || params.google === "failed" ? params.google : null}
       next={next}
     />
   );
