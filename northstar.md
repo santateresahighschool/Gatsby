@@ -29,11 +29,11 @@ Gatsby sells an outcome, ASB management done, to the advisor who runs a student 
 
 1. Students get three things. Any new student feature has to displace one of them or live inside one of them.
 2. The database guarantees correctness. Capacity, waitlist order, overlap, attendance and the hours ledger are enforced in Postgres, not in the UI.
-3. Hours are a ledger. Rows are voided with a reason, never deleted or edited silently.
+3. Hours are a ledger. Rows are voided with a reason, never deleted or edited silently, except when a person or school is offboarded (ADR 0047).
 4. AI proposes and the teacher confirms. Nothing AI-generated is published, credited or sent without a human tap.
 5. Mobile is designed, not shrunk. Every student flow is designed at phone width first, and the teacher's laptop is designed for keyboard speed.
 6. School-specific things (email domains, bell schedule, hours goal, branding) are configuration, never code.
-7. Students are free forever, and student data is never sold, shown to other schools or used for ads.
+7. Students are free forever, and student data is never sold, shown to other schools or used for ads. For students it is name, email, grade, plus an opt-in phone number for reminders (ADR 0047).
 
 ## Win condition for the pilot
 

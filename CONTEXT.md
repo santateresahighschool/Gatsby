@@ -15,7 +15,7 @@
 - Officer: a student who holds grants, such as the treasurer or a commissioner. Students without grants keep the three student things.
 - Daisy: ourdaisy.com, the separate club-facing hub that owns RPOs (purchase requests), club accounts and the paper and PDF forms; Gatsby does not own the money ledger (ADR 0045).
 - Student: a roster member who signs in with a school Google account.
-- Roster: the list of students a school recognizes, with grade. Signing in with an unknown email is refused politely.
+- Roster: the list of students a school recognizes, with name, email and grade (a phone number is kept only if the student opts in to reminders). Signing in with an unknown email is refused politely.
 - Event: what a teacher plans, such as "Homecoming setup" or "After-school help". An event has one or more shifts.
 - Series: the repeat rule that generates shifts for an event (every Tue and Thu, all semester).
 - Shift: one dated block of time with a capacity. Students sign up for shifts, never for events.

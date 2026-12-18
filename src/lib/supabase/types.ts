@@ -4535,6 +4535,7 @@ export type Database = {
         Args: { p_batch_id: string; p_shift_ids: string[] }
         Returns: Json
       }
+      delete_person: { Args: { p_dry_run?: boolean; p_id: string }; Returns: Json }
       dispute_signup: {
         Args: { p_note?: string; p_signup_id: string }
         Returns: {
@@ -4962,6 +4963,7 @@ export type Database = {
       my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       my_waitlist_positions: { Args: Record<PropertyKey, never>; Returns: { signup_id: string; place: number }[] }
       note_canvas_progress: { Args: { p_batch: string; p_progress: string }; Returns: undefined }
+      offboard_school: { Args: { p_dry_run?: boolean; p_id: string }; Returns: Json }
       pair_kiosk: { Args: { p_code: string; p_ip?: unknown }; Returns: Json }
       plan_canvas_assignment: {
         Args: {
@@ -5540,6 +5542,7 @@ export type Database = {
       }
       start_phone_verify: { Args: Record<PropertyKey, never>; Returns: undefined }
       sweep_kiosk: { Args: Record<PropertyKey, never>; Returns: undefined }
+      sweep_retention: { Args: Record<PropertyKey, never>; Returns: Json }
       teacher_add_signup: {
         Args: { p_override?: boolean; p_person_id: string; p_reason?: string; p_shift_id: string }
         Returns: {

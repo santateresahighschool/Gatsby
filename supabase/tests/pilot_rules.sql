@@ -859,7 +859,7 @@ select pg_temp.t('M6 shift note records who sent it', $q$select count(*) = 3 and
 
 -- STOP
 select pg_temp.eq('M6 STOP reply', $q$select public.sms_inbound('+14155550141', ' stop ')$q$, 'stop');
-select pg_temp.t('M6 STOP records the opt-out', $q$select sms_opt_out_at is not null and sms_opt_out_source = 'stop_reply' from public.person_sms where person_id = {r1}$q$);
+select pg_temp.t('M6 STOP deletes the number and keeps only a hash', $q$select not exists (select 1 from public.person_sms where person_id = {r1}) and (select count(*) from public.sms_stops) = 1$q$);
 select pg_temp.eq('M6 STOP cancels every queued text for that number', $q$select count(*)::text from public.outbound_messages where person_id = {r1} and status = 'queued'$q$, '0');
 select pg_temp.t('M6 STOP canceled them as opted_out', $q$select count(*) >= 3 and bool_and(error = 'opted_out') from public.outbound_messages where person_id = {r1} and status = 'canceled'$q$);
 select pg_temp.eq('M6 an opted-out student gets no new text', $q$select public._enqueue_sms({r1}, 'shift_note', {rem}, {g_rem_r1}, 'hello', null)::text$q$, 'false');
@@ -869,7 +869,7 @@ select pg_temp.t('M6 claim_messages never hands out an opted-out number',
 select pg_temp.eq('M6 HELP reply', $q$select public.sms_inbound('+14155550141', 'help')$q$, 'help');
 select pg_temp.eq('M6 other reply', $q$select public.sms_inbound('+14155550141', 'thanks')$q$, 'other');
 select pg_temp.eq('M6 START reply', $q$select public.sms_inbound('+14155550141', 'START')$q$, 'start');
-select pg_temp.t('M6 START clears the opt-out', $q$select sms_opt_out_at is null and sms_opt_out_source is null and phone_confirmed_at is not null from public.person_sms where person_id = {r1}$q$);
+select pg_temp.t('M6 START clears the hash and brings nothing back', $q$select not exists (select 1 from public.person_sms where person_id = {r1}) and not exists (select 1 from public.sms_stops)$q$);
 select pg_temp.eq('M6 STOP for an unknown number is harmless', $q$select public.sms_inbound('+14155559999', 'STOP')$q$, 'stop');
 
 -- disabling a student cancels their texts and frees their spot
@@ -892,8 +892,8 @@ select pg_temp.eq('M6 queue a text for na', $q$select public._enqueue_sms({na}, 
 select pg_temp.as_('na');
 select pg_temp.errs('M6 sms_opt_out', $q$select public.sms_opt_out()$q$, null);
 select pg_temp.back();
-select pg_temp.t('M6 opting out in the app cancels the queue',
-  $q$select (select sms_opt_out_source from public.person_sms where person_id = {na}) = 'app'
+select pg_temp.t('M6 opting out in the app deletes the number and cancels the queue',
+  $q$select not exists (select 1 from public.person_sms where person_id = {na})
         and (select count(*) from public.outbound_messages where person_id = {na} and status = 'canceled' and error = 'opted_out') = 1$q$);
 select pg_temp.as_('t1');
 select pg_temp.errs('M6 staff can enter their own number (ADR 0020)', $q$select public.set_sms_opt_in('4155550188')$q$, null);
