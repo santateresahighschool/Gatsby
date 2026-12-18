@@ -1,30 +1,59 @@
-import { signInWithGoogle } from "./actions";
+import Link from "next/link";
 import { Wordmark } from "@/ui/wordmark";
+import { NextUp, type FrontShift } from "./next-up";
+import { PickProvider } from "./pick";
+import { SignInForm } from "./sign-in-form";
 
-function Google() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
-      <path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.6h11.8c-.5 3-2.4 5.6-5.2 7.3v6h8.4c4.9-4.5 6-11 6-16.9z" />
-      <path fill="#34A853" d="M24 46c6 0 11-2 14.6-5.4l-8.4-6c-2.3 1.5-5 2.4-6.2 2.4-5.9 0-10.9-4-12.7-9.3H2.6v6.2C6.2 41 14.4 46 24 46z" />
-      <path fill="#FBBC05" d="M11.3 27.7c-.5-1.4-.7-2.8-.7-4.2s.3-2.9.7-4.2v-6.2H2.6C.9 16.5 0 19.9 0 23.5s.9 7 2.6 10.4z" />
-      <path fill="#EA4335" d="M24 10c3.3 0 6.2 1.1 8.6 3.4l6.4-6.4C35 3.4 30 1 24 1 14.4 1 6.2 6 2.6 13.1l8.7 6.2C13.1 14 18.1 10 24 10z" />
-    </svg>
-  );
-}
+const STEPS = [
+  ["Sign up", "Pick a shift at a school event."],
+  ["Check in", "Scan the code at the door."],
+  ["Hours confirmed", "The Activities Director reviews attendance."],
+  ["Hours count", "Confirmed hours go to ASB grades for students and to stipends for staff."],
+];
 
-export function SignIn() {
+// The public front page: what Gatsby is for, how it works, and sign-in, readable without an account.
+export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: FrontShift[]; initialEmail: string; initialStep: "email" | "code"; next: string }) {
   return (
-    <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
-      <Wordmark className="text-center text-[28px] indent-[0.32em]" />
-      <form action={signInWithGoogle}>
-        <button
-          type="submit"
-          className="flex h-[52px] w-full items-center justify-center gap-3 rounded-sheet border border-line bg-bg font-medium transition-transform duration-150 ease-out-expo active:scale-[0.98]"
-        >
-          <Google />
-          Continue with Google
-        </button>
-      </form>
-    </div>
+    <PickProvider>
+      <div className="student mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+24px)] lg:max-w-[960px] lg:px-0">
+        <main className="flex flex-1 flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-center lg:gap-24">
+          <div className="flex flex-col gap-6">
+            <Wordmark animate className="self-center text-[28px] indent-[0.32em] lg:self-start lg:indent-0" />
+            <div className="flex flex-col gap-3">
+              <h1 className="display text-[22px] leading-7">Volunteer shifts and hours for Santa Teresa High School ASB</h1>
+              <p className="text-[17px] leading-6 text-ink-2">
+                Gatsby is where students and staff sign up for shifts at school events, check in at the door, and have their confirmed hours counted toward ASB grades and staff stipends.
+              </p>
+            </div>
+            <SignInForm initialEmail={initialEmail} initialStep={initialStep} next={next} />
+          </div>
+          <div className="flex flex-col gap-10">
+            <NextUp shifts={shifts} />
+            <section aria-labelledby="how">
+              <h2 id="how" className="mb-1 text-xs font-medium text-ink-3">
+                How it works
+              </h2>
+              <ul>
+                {STEPS.map(([title, text]) => (
+                  <li key={title} className="border-b border-line py-3 last:border-b-0">
+                    <p className="font-medium text-ink">{title}</p>
+                    <p className="text-ink-2">{text}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </main>
+        <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-5 text-[15px] text-ink-2">
+          <span className="basis-full pt-3 text-center">Santa Teresa High School ASB</span>
+          <Link href="/privacy" className="py-3 hover:text-ink">
+            Privacy
+          </Link>
+          <Link href="/terms" className="py-3 hover:text-ink">
+            Terms
+          </Link>
+        </footer>
+      </div>
+    </PickProvider>
   );
 }

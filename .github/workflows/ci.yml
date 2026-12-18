@@ -27,4 +27,4 @@ jobs:
       - name: Start scratch Supabase Postgres
         run: docker run -d --name scratch -e POSTGRES_PASSWORD=pw -p 54322:5432 public.ecr.aws/supabase/postgres:17.11.0.004
       - name: Migrations, seed and SQL tests
-        run: supabase/tests/run-sql.sh
+        run: bash supabase/tests/run-sql.sh
