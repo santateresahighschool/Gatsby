@@ -64,6 +64,9 @@ function Body() {
           <Item value="new shift create" onSelect={run(() => t.openCreate())} keys={["C"]}>
             New shift
           </Item>
+          <Item value="import roster students csv paste" onSelect={run(() => router.push("/teacher/students/import"))}>
+            Import roster
+          </Item>
           {kiosk && (
             <Item value="open kiosk" onSelect={run(() => router.push("/kiosk"))}>
               Open kiosk
