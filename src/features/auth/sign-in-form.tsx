@@ -6,14 +6,12 @@ import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
-import { usePick } from "./pick";
 
 // Email step, then code step, on the same route. The step lives in the URL so a reload or a trip to Mail keeps its place.
 export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: string; initialStep: "email" | "code"; next: string }) {
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
-  const { shiftId } = usePick();
-  const destination = shiftId ? `/shifts?shift=${shiftId}` : next;
+  const destination = next;
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
