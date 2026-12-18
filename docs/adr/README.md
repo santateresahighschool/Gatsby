@@ -38,3 +38,4 @@
 - [0037 The mark plays once a visit as a splash; app shells stream behind it](0037-splash-once-and-streamed-shells.md)
 - [0038 Front page features as a Linear-style grid of built vignettes](0038-front-page-feature-vignettes.md)
 - [0040 Gatsby is ASB management for any school](0040-asb-management-platform.md)
+- [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
