@@ -332,19 +332,18 @@ end $$;
 
 -- ===================================================================== door actor
 
--- Who is at the door: an active teacher, staff member or officer, on a shift of their school that is not
--- archived and is today. (Staff are new; the body is otherwise the pilot-rules version.)
+-- Who is at the door: an active person holding the door capability (ADR 0021), on a shift of their school
+-- that is not archived and is today.
 create or replace function public._door_actor(p_shift_id uuid) returns public.people
 language plpgsql stable security definer set search_path = '' as $$
 declare v_p public.people; s public.shifts; sc public.schools;
 begin
   select * into v_p from public.people where auth_user_id = auth.uid() and status = 'active';
-  if not found or not (v_p.role in ('teacher', 'staff') or (v_p.role = 'student' and v_p.is_officer)) then
-    raise exception 'not_an_officer';
-  end if;
+  if not found or not public.can('door') then raise exception 'not_an_officer'; end if;
   select s2.* into s from public.shifts s2 join public.events e on e.id = s2.event_id
    where s2.id = p_shift_id and s2.school_id = v_p.school_id and e.archived_at is null;
   if not found then raise exception 'shift_not_found'; end if;
+  if not public.can('door', s.event_id) then raise exception 'not_an_officer'; end if;
   select * into sc from public.schools where id = s.school_id;
   if (s.starts_at at time zone sc.timezone)::date <> (now() at time zone sc.timezone)::date then
     raise exception 'shift_not_today';
@@ -359,12 +358,11 @@ language plpgsql stable security definer set search_path = '' as $$
 declare v_p public.people; s public.shifts; sc public.schools;
 begin
   select * into v_p from public.people where auth_user_id = auth.uid() and status = 'active';
-  if not found or not (v_p.role in ('teacher', 'staff') or (v_p.role = 'student' and v_p.is_officer)) then
-    raise exception 'not_an_officer';
-  end if;
+  if not found or not public.can('door') then raise exception 'not_an_officer'; end if;
   select s2.* into s from public.shifts s2 join public.events e on e.id = s2.event_id
    where s2.id = p_shift_id and s2.school_id = v_p.school_id and e.archived_at is null;
   if not found then raise exception 'shift_not_found'; end if;
+  if not public.can('door', s.event_id) then raise exception 'not_an_officer'; end if;
   select * into sc from public.schools where id = s.school_id;
   if (s.starts_at at time zone sc.timezone)::date <> (now() at time zone sc.timezone)::date
      and s.ends_at < now() - interval '12 hours' then
@@ -535,6 +533,9 @@ begin
 
   select * into g from public.signups where shift_id = v_target_id and person_id = p_person.id and state = 'active';
   begin
+    -- Scanning in here while still open elsewhere (another room): walking in is the check-out there.
+    update public.sessions set checked_out_at = greatest(p_at, checked_in_at)
+     where person_id = p_person.id and checked_out_at is null;
     insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method, device_id,
                                  scan_ticket_id, attention_reasons)
     values (g.id, v_target_id, p_person.id, p_at, p_method, p_device_id, p_ticket, v_reasons)
@@ -615,7 +616,9 @@ create or replace function public.pair_kiosk(p_code text, p_ip inet default null
 language plpgsql security definer set search_path = '' as $$
 declare v_p public.kiosk_pairings; v_token text; v_dev public.kiosk_devices; v_code text := btrim(coalesce(p_code, ''));
 begin
-  if p_ip is not null and (select count(*) from public.scan_attempts
+  -- A missing address shares one bucket, so leaving it out never skips the limit.
+  p_ip := coalesce(p_ip, '0.0.0.0'::inet);
+  if (select count(*) from public.scan_attempts
        where kind = 'pair' and ip = p_ip and not ok and at > now() - interval '10 minutes') >= 10 then
     return public._err('rate_limited');
   end if;
@@ -822,6 +825,8 @@ declare d public.kiosk_devices; v_hash text; v_nonce text; v_fails smallint; v_u
 begin
   d := public._device_by_token(p_token);
   if d.id is null then return public._err('unknown'); end if;
+  -- Serialize concurrent guesses on this device so pin_fails cannot be read stale.
+  select * into d from public.kiosk_devices where id = d.id for update;
   if d.revoked_at is not null then return public._err('revoked'); end if;
   if d.pin_locked_until is not null and d.pin_locked_until > now() then
     return public._err('locked', jsonb_build_object('locked_until', d.pin_locked_until));
@@ -928,15 +933,15 @@ declare
   v_dev public.kiosk_devices; v_shift public.shifts; v_room uuid; v_school uuid; v_method text;
   v_ticket public.scan_tickets; v_limit integer; v_found boolean := false; v_shift_id uuid;
 begin
-  if p_ip is not null then
-    v_limit := case when exists (select 1 from public.schools s, unnest(s.network_cidrs) c where p_ip <<= c)
-                    then 120 else 20 end;
-    if (select count(*) from public.scan_attempts where kind = 'ticket' and ip = p_ip
-          and at > now() - interval '1 minute') >= 600
-       or (select count(*) from public.scan_attempts where kind = 'ticket' and ip = p_ip and not ok
-             and at > now() - interval '1 minute') >= v_limit then
-      return public._err('rate_limited');
-    end if;
+  -- A missing address shares one bucket, so leaving it out never skips the limit.
+  p_ip := coalesce(p_ip, '0.0.0.0'::inet);
+  v_limit := case when exists (select 1 from public.schools s, unnest(s.network_cidrs) c where p_ip <<= c)
+                  then 120 else 20 end;
+  if (select count(*) from public.scan_attempts where kind = 'ticket' and ip = p_ip
+        and at > now() - interval '1 minute') >= 600
+     or (select count(*) from public.scan_attempts where kind = 'ticket' and ip = p_ip and not ok
+           and at > now() - interval '1 minute') >= v_limit then
+    return public._err('rate_limited');
   end if;
   if p_device_cookie is not null and (select count(*) from public.scan_attempts
        where kind = 'ticket' and device_cookie = p_device_cookie and at > now() - interval '1 minute') >= 20 then

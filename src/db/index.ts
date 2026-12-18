@@ -228,16 +228,20 @@ export async function getLeaderboard() {
 export async function getMyHours(studentId?: string): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {
   const { supabase, person, school } = await ctx();
   const id = studentId ?? person.id;
-  const [outcomes, requests, entries, hours, info] = await Promise.all([
+  const [outcomes, requests, entries, hours, info, terms] = await Promise.all([
     supabase.from("my_shift_outcomes").select("*"),
     supabase.from("hours_requests").select("*").eq("person_id", id).eq("status", "pending").is("signup_id", null),
-    ledger(id),
+    supabase.from("hours_entries").select("id, hours, reason, effective_at, void_reason, terms(name)").eq("person_id", id),
     termHours(),
     getSchool(),
+    supabase.from("terms").select("name, starts_on").order("starts_on"),
   ]);
   const tz = school.timezone;
+  // A request or an outcome has no term of its own, so it belongs to the latest term that had started by its date.
+  const termList = must(terms);
+  const termOn = (date: string) => [...termList].reverse().find((t) => t.starts_on <= date)?.name ?? termList[0]?.name ?? info.term;
   const items: HoursItem[] = [
-    ...must(requests).map((r): HoursItem => ({ id: r.id, label: r.description, date: local(r.created_at, tz).date, hours: num(r.hours), state: "waiting" })),
+    ...must(requests).map((r): HoursItem => ({ id: r.id, label: r.description, date: local(r.created_at, tz).date, hours: num(r.hours), state: "waiting", term: termOn(local(r.created_at, tz).date) })),
     ...must(outcomes)
       .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && new Date(o.starts_at!).getTime() <= Date.now())
       .map((o): HoursItem => ({
@@ -246,8 +250,11 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
         date: local(o.starts_at!, tz).date,
         hours: o.outcome === "absent" ? null : o.checked_out_at ? (new Date(o.checked_out_at).getTime() - new Date(o.checked_in_at!).getTime()) / 3_600_000 : null,
         state: o.outcome === "absent" ? "absent" : "waiting",
+        term: termOn(local(o.starts_at!, tz).date),
       })),
-    ...entries.filter((e) => !e.voidedReason).map((e): HoursItem => ({ id: e.id, label: e.label, date: e.date, hours: e.hours, state: "credited" })),
+    ...must(entries)
+      .filter((e) => !e.void_reason)
+      .map((e): HoursItem => ({ id: e.id, label: e.reason, date: local(e.effective_at, tz).date, hours: num(e.hours), state: "credited", term: (e.terms as unknown as { name: string } | null)?.name ?? info.term })),
   ].sort((a, b) => b.date.localeCompare(a.date));
   return { total: hours.get(id) ?? 0, goal: info.hoursGoal, term: info.term, items };
 }

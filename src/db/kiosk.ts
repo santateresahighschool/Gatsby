@@ -28,6 +28,11 @@ type Args<F extends Fn> = Database["public"]["Functions"][F]["Args"];
 
 const admin = () => createAdminClient();
 
+// The caller's address for the rate limits: the first hop of x-forwarded-for (Vercel sets it), else x-real-ip.
+// Routes always pass this to pairKiosk and scanTicket; the SQL puts a missing address in one shared bucket.
+export const clientIp = (h: { get(name: string): string | null }): string =>
+  (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip")?.trim() || "0.0.0.0";
+
 type Rpc = { rpc: (fn: string, args: unknown) => PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
 // One cast in one place: Args<F> keeps every call site honest, the generated rpc typing cannot express "any function by name".
@@ -40,7 +45,7 @@ const service = <F extends Fn, T>(fn: F, args: Args<F>) => call<F, T>(admin(), f
 const asUser = async <F extends Fn, T>(fn: F, args: Args<F>) => call<F, T>(await createClient(), fn, args);
 
 // ---- the device (service role) ----
-export const pairKiosk = (code: string, ip?: string) => service<"pair_kiosk", Outcome<PairedKiosk>>("pair_kiosk", { p_code: code, p_ip: ip });
+export const pairKiosk = (code: string, ip: string) => service<"pair_kiosk", Outcome<PairedKiosk>>("pair_kiosk", { p_code: code, p_ip: ip });
 export const pollKiosk = (token: string, since?: string, ip?: string) => service<"kiosk_poll", KioskPoll>("kiosk_poll", { p_token: token, p_since: since, p_ip: ip });
 export const unlockKiosk = (token: string, pin: string) => service<"kiosk_unlock", Outcome<Unlock>>("kiosk_unlock", { p_token: token, p_pin: pin });
 export const typeName = (token: string, nonce: string, query: string) => service<"kiosk_type_name", Outcome<{ results: NameHit[] }>>("kiosk_type_name", { p_token: token, p_nonce: nonce, p_query: query });
@@ -50,7 +55,7 @@ export const unpairKiosk = (token: string, nonce: string) => service<"kiosk_unpa
 
 // ---- the phone (service role) ----
 // scanTicket runs before sign-in and records when the phone scanned; redeemTicket runs after, as the person.
-export const scanTicket = (code: string, o: { ip?: string; ua?: string; deviceCookie?: string } = {}) =>
+export const scanTicket = (code: string, o: { ip: string; ua?: string; deviceCookie?: string }) =>
   service<"scan_ticket", Outcome<Ticket>>("scan_ticket", { p_code: code, p_ip: o.ip, p_ua: o.ua, p_device_cookie: o.deviceCookie });
 export const redeemTicket = (authUid: string, ticketId: string, o: { deviceCookie?: string; forceOut?: boolean } = {}) =>
   service<"scan", Outcome<ScanResult>>("scan", { p_auth_uid: authUid, p_ticket_id: ticketId, p_device_cookie: o.deviceCookie, p_force_out: o.forceOut });

@@ -21,7 +21,7 @@ const SERIES: { id: Series; label: string }[] = [
 export function CreateShift() {
   const { creating, closeCreate } = useTeacher();
   return (
-    <Dialog open={creating.open} onOpenChange={(v) => !v && closeCreate()} title="New shift" top="14vh" className="teacher w-[min(600px,calc(100vw-32px))]">
+    <Dialog open={creating.open} onOpenChange={(v) => !v && closeCreate()} title="New shift" sheet top="14vh" className="teacher w-[min(600px,calc(100vw-32px))]">
       <Form />
     </Dialog>
   );
@@ -71,17 +71,17 @@ function Form() {
         onChange={(e) => set("title", e.target.value)}
         placeholder="Shift title"
         aria-label="Shift title"
-        className="h-14 w-full bg-transparent px-5 text-[17px] font-medium outline-none placeholder:text-ink-3"
+        className="h-14 w-full bg-transparent px-5 text-[17px] max-[899px]:text-[16px] font-medium outline-none placeholder:text-ink-3"
       />
       <div className="flex flex-wrap gap-1.5 px-5 pb-5">
         <Field label="Date">
-          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent outline-none" />
+          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Start">
-          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[96px] bg-transparent outline-none" />
+          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[96px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="End">
-          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[96px] bg-transparent outline-none" />
+          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[96px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Capacity">
           <input
@@ -97,7 +97,7 @@ function Form() {
             value={d.location}
             onChange={(e) => set("location", e.target.value)}
             placeholder="Add"
-            className="w-24 bg-transparent outline-none placeholder:text-ink-3"
+            className="w-24 bg-transparent max-[899px]:text-[16px] outline-none placeholder:text-ink-3"
           />
         </Field>
         {recurring && (
@@ -140,7 +140,7 @@ function Form() {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="flex h-7 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent">
+    <label className="flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent">
       <span className="text-ink-3">{label}</span>
       {children}
     </label>
@@ -166,7 +166,7 @@ function Menu<T extends string>({
         <button
           type="button"
           onClick={toggle}
-          className={cn("flex h-7 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel", open && "bg-panel")}
+          className={cn("flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel", open && "bg-panel")}
         >
           <span className="text-ink-3">{label}</span>
           {value}

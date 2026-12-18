@@ -216,7 +216,10 @@ create function pg_temp.tkt(p_key text, p_code text, p_ip text default null, p_c
 returns void language plpgsql as $$
 begin
   reset role;
-  insert into jv values (p_key, public.scan_ticket(p_code, p_ip::inet, 'test-ua', p_cookie))
+  -- Each call site gets its own address unless it names one, so the shared no-address bucket stays untouched.
+  insert into jv values (p_key, public.scan_ticket(p_code,
+    coalesce(p_ip, '198.18.' || (abs(hashtext(p_key)) % 250) || '.' || (abs(hashtext(p_key) / 256) % 250))::inet,
+    'test-ua', p_cookie))
   on conflict (k) do update set v = excluded.v;
 end $$;
 
@@ -281,8 +284,10 @@ begin
   perform pg_temp.mkp('st1', v_t, 'staff');
   perform pg_temp.mkp('off1', v_t, 'student');
   update public.people set is_officer = true where id = pg_temp.f('off1');
+  insert into public.access_grants (school_id, person_id, capability, scope_kind, granted_by)
+  values (v_t, pg_temp.f('off1'), 'door', 'all', pg_temp.f('t1'));
   perform pg_temp.mkp('o1', v_o, 'student');
-  for k in select 's' || g from generate_series(1, 15) g loop
+  for k in select 's' || g from generate_series(1, 16) g loop
     perform pg_temp.mkp(k, v_t, 'student');
   end loop;
 
@@ -311,6 +316,7 @@ begin
   perform pg_temp.mksh2('old', 'evA', 'R1', now() - interval '5 hours', now() - interval '3 hours');
   perform pg_temp.mksh2('recent', 'evA', 'R1', now() - interval '3 hours', now() - interval '1 minute');
   perform pg_temp.mksh2('old2', 'evA', 'R1', now() - interval '9 hours', now() - interval '7 hours');
+  perform pg_temp.mksh2('later', 'evA', 'R3', now() + interval '5 minutes', now() + interval '2 hours');
 
   foreach k in array array['s1','s2','s3','s5','s7','s8','s9','s10','s11','s14'] loop
     perform pg_temp.su2('live', k);
@@ -319,6 +325,7 @@ begin
   foreach k in array array['s12','s13','s14'] loop perform pg_temp.su2('old', k); end loop;
   perform pg_temp.su2('recent', 's15');
   perform pg_temp.su2('old2', 's14');
+  perform pg_temp.su2('gymA', 's16'); perform pg_temp.su2('later', 's16');
 end $$;
 
 -- ===================================================================== rooms
@@ -410,6 +417,14 @@ select pg_temp.eq('chain: B opens at the same instant', $q$select (checked_in_at
 select pg_temp.eq('chain: B is flagged chained', $q$select ('chained' = any (attention_reasons))::text from public.sessions where signup_id = {g_gymB_s6}$q$, 'true');
 select pg_temp.runj('poll3', format($q$select public.kiosk_poll(%L, now() - interval '1 minute')$q$, pg_temp.tok('dev2')));
 select pg_temp.eq('chain: the room sees one chained event, not an out and an in', $q$select jsonb_array_length(pg_temp.getj('poll3') -> 'events')::text || '/' || (pg_temp.getj('poll3') -> 'events' -> 0 ->> 'kind')$q$, '1/chained');
+
+-- open in one room, scanning in another closes the first session at the scan
+insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method, device_id)
+values (pg_temp.f('g_gymA_s16'), pg_temp.f('gymA'), pg_temp.f('s16'), now() - interval '20 minutes', 'device_code', 'ck_s16');
+select pg_temp.go('xr', 's16', pg_temp.dcode('dev3'));
+select pg_temp.eq('other room: the scan checks in here', $q$select pg_temp.jf('xr', 'status')$q$, 'in');
+select pg_temp.eq('other room: the session in the first room is closed at the scan', $q$select (checked_out_at = now())::text from public.sessions where signup_id = {g_gymA_s16}$q$, 'true');
+select pg_temp.eq('other room: only one session is open', $q$select count(*)::text from public.sessions where person_id = {s16} and checked_out_at is null$q$, '1');
 select pg_temp.eq('chain: the later shift is on screen', $q$select pg_temp.getj('poll3') -> 'shift' ->> 'id' = {gymB}::text$q$, 'true');
 
 -- ===================================================================== revoke and PIN
@@ -505,6 +520,12 @@ select pg_temp.back();
 select pg_temp.tkt('p4', (pg_temp.getj('pst') #>> '{}'));
 select pg_temp.eq('poster: the last term poster is dead', $q$select pg_temp.jf('p4', 'error')$q$, 'bad_code');
 
+-- a missing address is a shared bucket, never an exemption
+do $$ begin for i in 1..20 loop perform public.scan_ticket('000000', null, 'ua', null); end loop; end $$;
+select pg_temp.eq('null ip: scan_ticket still rate limits', $q$select public.scan_ticket('000000', null, 'ua', null) ->> 'error'$q$, 'rate_limited');
+do $$ begin for i in 1..10 loop perform public.pair_kiosk('000000', null); end loop; end $$;
+select pg_temp.eq('null ip: pair_kiosk still rate limits', $q$select public.pair_kiosk('000000', null) ->> 'error'$q$, 'rate_limited');
+
 -- ===================================================================== permissions
 
 select pg_temp.as_('s1');
@@ -584,6 +605,19 @@ select pg_temp.eq('door_sync: one final result per item', $q$select jsonb_array_
 select pg_temp.back();
 select pg_temp.eq('door_sync: an old scan is flagged offline_door', $q$select ('offline_door' = any (attention_reasons))::text from public.sessions where person_id = {s14} and shift_id = {live}$q$, 'true');
 select pg_temp.as_('st1');
+select pg_temp.errs('door: staff without a door grant are refused', $q$select public.door_scan({live}, 'junk')$q$, 'not_an_officer');
+select pg_temp.back();
+select pg_temp.as_('s3');
+select pg_temp.errs('door: a student with no grant is refused', $q$select public.door_scan({live}, 'junk')$q$, 'not_an_officer');
+select pg_temp.back();
+insert into public.access_grants (school_id, person_id, capability, scope_kind, scope_id, granted_by)
+values (pg_temp.f('T'), pg_temp.f('s3'), 'door', 'event', pg_temp.f('evD'), pg_temp.f('t1'));
+select pg_temp.as_('s3');
+select pg_temp.errs('door: a door grant for another event does not open this shift', $q$select public.door_scan({live}, 'junk')$q$, 'not_an_officer');
+select pg_temp.back();
+insert into public.access_grants (school_id, person_id, capability, scope_kind, granted_by)
+values (pg_temp.f('T'), pg_temp.f('st1'), 'door', 'all', pg_temp.f('t1'));
+select pg_temp.as_('st1');
 select pg_temp.eq('door: staff run the door', $q$select (public.door_scan({live}, 'junk') ->> 'error')$q$, 'bad_pass');
 select pg_temp.back();
 
@@ -609,11 +643,34 @@ select public.answer_leave_time((select id from public.sessions where person_id 
 select pg_temp.as_('s5');
 select pg_temp.errs('leave time: not another person session', $q$select public.answer_leave_time((select id from public.sessions where person_id = {s13}), (select starts_at + interval '70 minutes' from public.shifts where id = {old}))$q$, 'session_not_found');
 select pg_temp.errs('leave time: a student cannot accept', $q$select public.accept_leave_time((select id from public.sessions where person_id = {s13}))$q$, 'not_a_teacher');
+select pg_temp.back();
+insert into public.checkout_proposals (school_id, session_id, signup_id, person_id, leave_at, reply)
+select pg_temp.f('T'), se.id, se.signup_id, se.person_id, se.checked_in_at + interval '60 minutes', 'left at 11'
+  from public.sessions se where se.person_id = pg_temp.f('s13');
 select pg_temp.as_('t1');
 select pg_temp.eq('leave time: one key accepts and credits the claimed hour', $q$select public.accept_leave_time((select id from public.sessions where person_id = {s13}))::text$q$, '1.00');
 select pg_temp.back();
 select pg_temp.eq('leave time: the ledger holds one hour', $q$select sum(hours)::text from public.hours_entries where signup_id = {g_old_s13} and voided_at is null$q$, '1.00');
 select pg_temp.eq('leave time: the session is closed at the claim', $q$select (checked_out_at = (select starts_at + interval '70 minutes' from public.shifts where id = {old}) and not auto_closed)::text from public.sessions where person_id = {s13}$q$, 'true');
+select pg_temp.eq('leave time: accepting dismisses the pending checkout proposal', $q$select string_agg(status, ',') from public.checkout_proposals where person_id = {s13}$q$, 'dismissed');
+-- a proposal never rewrites a session that was closed for real in the meantime
+select pg_temp.back();
+insert into public.checkout_proposals (school_id, session_id, signup_id, person_id, leave_at, reply)
+select pg_temp.f('T'), se.id, se.signup_id, se.person_id, se.checked_in_at + interval '45 minutes', 'left at 10:45'
+  from public.sessions se where se.person_id = pg_temp.f('s12');
+update public.sessions set auto_closed = false, checked_out_at = checked_in_at + interval '30 minutes' where person_id = pg_temp.f('s12');
+select pg_temp.as_('t1');
+select public.decide_checkout_proposal((select id from public.checkout_proposals where person_id = pg_temp.f('s12') and status = 'pending'), true);
+select pg_temp.back();
+select pg_temp.eq('proposal: applying leaves a really closed session alone', $q$select (checked_out_at = checked_in_at + interval '30 minutes')::text from public.sessions where person_id = {s12}$q$, 'true');
+update public.sessions set auto_closed = true, checked_out_at = checked_in_at where person_id = pg_temp.f('s12');
+insert into public.checkout_proposals (school_id, session_id, signup_id, person_id, leave_at, reply)
+select pg_temp.f('T'), se.id, se.signup_id, se.person_id, se.checked_in_at + interval '45 minutes', 'left at 10:45'
+  from public.sessions se where se.person_id = pg_temp.f('s12');
+select pg_temp.as_('t1');
+select public.decide_checkout_proposal((select id from public.checkout_proposals where person_id = pg_temp.f('s12') and status = 'pending'), true);
+select pg_temp.back();
+select pg_temp.eq('proposal: applying closes an auto-closed session at the leave time', $q$select (checked_out_at = checked_in_at + interval '45 minutes' and not auto_closed)::text from public.sessions where person_id = {s12}$q$, 'true');
 
 -- the one-time backfill
 insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, checked_out_at, method, auto_closed)

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 import { Sheet } from "@/ui/drawer";
+import { FLUSH_SHEET } from "./fmt";
 import { useViewer } from "./viewer";
 
 export function Header({ title }: { title: string }) {
@@ -16,18 +17,18 @@ export function Header({ title }: { title: string }) {
       <button
         aria-label="Account"
         onClick={() => setOpen(true)}
-        className="grid size-9 place-items-center rounded-full bg-panel text-[13px] font-medium text-ink-2"
+        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2"
       >
         {initials}
       </button>
-      <Sheet open={open} onOpenChange={setOpen} title="Account">
-        <div className="flex flex-col">
-          <div className="flex h-14 items-center justify-between text-[16px]">
+      <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
+        <div className="flex flex-col gap-2">
+          <div className="flex h-[52px] items-center justify-between rounded-sheet bg-panel px-4">
             <span className="font-medium">{me.name}</span>
-            {me.grade && <span className="text-ink-3 num">Grade {me.grade}</span>}
+            {me.grade && <span className="num text-ink-2">Grade {me.grade}</span>}
           </div>
-          <form action={signOut} className="border-t border-line">
-            <button type="submit" className="flex h-14 w-full items-center text-[16px] text-bad">
+          <form action={signOut}>
+            <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad">
               Sign out
             </button>
           </form>
@@ -55,7 +56,7 @@ export function Pills<T extends string>({
           aria-selected={value === i.id}
           onClick={() => onChange(i.id)}
           className={cn(
-            "h-9 rounded-full px-4 text-[15px] font-medium transition-colors duration-150",
+            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors duration-150",
             value === i.id ? "bg-panel text-ink" : "text-ink-3",
           )}
         >

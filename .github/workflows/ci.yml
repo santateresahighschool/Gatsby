@@ -19,3 +19,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start scratch Supabase Postgres
+        run: docker run -d --name scratch -e POSTGRES_PASSWORD=pw -p 54322:5432 public.ecr.aws/supabase/postgres:17.11.0.004
+      - name: Migrations, seed and SQL tests
+        run: bash supabase/tests/run-sql.sh

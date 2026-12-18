@@ -233,7 +233,8 @@ begin
   perform pg_temp.put('T', v_t);
   insert into public.terms (school_id, name, starts_on, ends_on) values (v_t, 'Spring', v_today - 100, v_today + 80) returning id into v_id;
   perform pg_temp.put('term', v_id);
-  perform pg_temp.mkp('t1', v_t, 'teacher');
+  perform pg_temp.mkp('t1', v_t, 'staff');
+  update public.people set is_admin = true where id = pg_temp.f('t1');
   perform pg_temp.mkp('x1', v_t, 'student', 'disabled');
   perform pg_temp.mkp('late', v_t, 'student');
   perform pg_temp.mkp('gone', v_t, 'student');

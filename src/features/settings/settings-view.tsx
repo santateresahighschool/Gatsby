@@ -260,7 +260,7 @@ export function SettingsView({ usage }: { usage: SettingsUsage }) {
     <>
       <ViewHeader crumbs={["Settings"]} />
       <div onKeyDown={onKeyDown} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24">
+        <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:pt-4">
           <Unused usage={usage} />
           {groups.map((g) => (
             <section key={g.section} className="mb-8">

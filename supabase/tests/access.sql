@@ -247,7 +247,7 @@ begin
     for r in select p.oid, p.proname, pg_get_function_identity_arguments(p.oid) as ia
                from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname = 'public' and p.prosrc like '%is_teacher()%' and p.prokind = 'f'
-                and p.prorettype <> 'trigger'::regtype and p.proname not in ('is_teacher', 'sms_status')
+                and p.prorettype <> 'trigger'::regtype and p.proname not in ('is_teacher', 'sms_status', 'import_apply')
                 and has_function_privilege('authenticated', p.oid, 'execute') loop
       select coalesce(string_agg('null::' || format_type(t, null), ', '), '') into v_args
         from unnest((select proargtypes::oid[] from pg_proc where oid = r.oid)) t;
@@ -261,6 +261,14 @@ begin
   reset role;
   perform pg_temp.ck('A5 every is_teacher() RPC refuses non-admins (' || v_n || ' calls)', v_n > 20 and v_bad = '', v_bad);
 end $$;
+
+-- import_apply names its run before it asks who is calling, so the null-argument sweep above sees run_not_found; here it gets a real run.
+select pg_temp.putq('imp', $q$insert into public.import_runs (school_id, kind) select school_id, 'sug' from public.people where id = {st1} returning id$q$);
+select pg_temp.as_('st1');
+select pg_temp.errs('A5b plain staff cannot apply an import', $q$select public.import_apply({imp})$q$, 'not_an_admin');
+select pg_temp.as_('stu1');
+select pg_temp.errs('A5b a student cannot apply an import', $q$select public.import_apply({imp})$q$, 'not_an_admin');
+select pg_temp.back();
 
 -- sms_status filters instead of raising, so it is checked on its rows.
 select pg_temp.as_('st1');
