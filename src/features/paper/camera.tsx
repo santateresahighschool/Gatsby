@@ -31,6 +31,11 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const [state, setState] = useState<"asking" | "live" | "off">("asking");
   const [count, setCount] = useState<number | null>(null);
+  const mounted = useRef(true);
+  const latest = useRef(onCapture); // the timer fires 3s after its render, so it sends to the current shift
+  useEffect(() => {
+    latest.current = onCapture;
+  }, [onCapture]);
 
   function release() {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -52,24 +57,28 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
 
   useEffect(() => {
     let alive = true;
+    mounted.current = true;
     open()
       .then((s) => (alive ? attach(s) : s.getTracks().forEach((t) => t.stop())))
       .catch(() => alive && setState("off"));
     return () => {
       alive = false;
+      mounted.current = false;
       if (tick.current) clearInterval(tick.current);
       release();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- ask once on mount; attach reads only refs
 
   async function approve() {
+    const before = await permission(); // read first, so the picker opens as close to the tap as possible
     const t0 = Date.now();
     setState("asking");
     try {
       attach(await open());
     } catch {
+      if (!mounted.current) return;
       setState("off");
-      if (refusedOutright(Date.now() - t0, await permission())) onUpload();
+      if (refusedOutright(Date.now() - t0, before)) onUpload();
     }
   }
 
@@ -82,7 +91,7 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
     c.height = v.videoHeight;
     c.getContext("2d")!.drawImage(v, 0, 0);
     release();
-    c.toBlob((b) => (b ? onCapture(b) : setState("off")), "image/jpeg", 0.92);
+    c.toBlob((b) => (b ? latest.current(b) : setState("off")), "image/jpeg", 0.92);
   }
 
   function timer() {
@@ -112,7 +121,15 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
       <div className="flex items-center justify-between gap-3 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
         <span className="num text-[12px] text-ink-3 max-[899px]:text-center">{note}</span>
         <div className="flex items-center gap-2 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
-          <Button variant="quiet" size="md" onClick={onUpload} className="max-[899px]:h-11">
+          <Button
+            variant="quiet"
+            size="md"
+            onClick={() => {
+              stopTimer();
+              onUpload();
+            }}
+            className="max-[899px]:h-11"
+          >
             Upload
           </Button>
           <div className="flex gap-2">
