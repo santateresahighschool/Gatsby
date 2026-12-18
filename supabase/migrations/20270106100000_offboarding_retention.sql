@@ -1,4 +1,4 @@
--- Offboarding and retention (ADR 0049).
+-- Offboarding and retention (ADR 0050).
 -- Spec: delete one person or one whole school on request, keep every audit row by detaching the actor instead of
 -- destroying it, age out operational data on a fixed schedule, strip PII from imported plans, and keep a phone
 -- number only for someone who opted in. Everything here is idempotent and safe to re-run.
@@ -161,7 +161,7 @@ begin
       ('canvas_assignments', 'created_by'), ('canvas_overrides', 'set_by'), ('canvas_push_batches', 'created_by'),
       ('checkout_proposals', 'decided_by'), ('door_scans', 'actor_id'), ('events', 'created_by'),
       ('hours_entries', 'created_by'), ('hours_entries', 'voided_by'), ('hours_requests', 'reviewed_by'),
-      ('import_runs', 'created_by'), ('kiosk_devices', 'paired_by'), ('kiosk_pairings', 'created_by'),
+      ('import_runs', 'created_by'), ('join_links', 'created_by'), ('kiosk_devices', 'paired_by'), ('kiosk_pairings', 'created_by'),
       ('officer_actions', 'actor_id'), ('officer_actions', 'reviewed_by'), ('outbound_messages', 'created_by'),
       ('paper_scans', 'scanned_by'), ('people', 'officer_by'), ('scan_tickets', 'redeemed_by'),
       ('schedule_batches', 'actor'), ('schedule_batches', 'undone_by'), ('schedule_edits', 'actor'),

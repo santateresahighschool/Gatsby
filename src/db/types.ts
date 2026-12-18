@@ -86,3 +86,8 @@ export type ImportRun = {
   undoneAt?: string;
   undoReason?: string;
 };
+
+export type JoinKind = "student" | "staff";
+export type JoinLink = { kind: JoinKind; token: string };
+export type JoinInfo = { name: string; kind: JoinKind; member: boolean };
+export type PendingMember = { id: string; name: string; email: string; role: "student" | "staff"; grade: number | null };

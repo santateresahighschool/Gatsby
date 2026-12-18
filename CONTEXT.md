@@ -10,10 +10,11 @@
 - Capability: one verb a grant carries: plan, review, door, message, people or grades.
 - Scope: what a grant reaches: everything, students only or staff only, one group, or one event.
 - Grant: one capability over one scope for one person, with an optional end date. Revoking keeps the row and the log line.
-- ASB: the associated student body, the school's student government; Gatsby's buyer is the advisor who runs it.
+- ASB: the associated student body, the school's student government and the money it holds; Gatsby's buyer is the advisor who runs it.
 - Advisor: the admin who runs a student body. In code an advisor is an admin.
 - Officer: a student who holds grants, such as the treasurer or a commissioner. Students without grants keep the three student things.
-- Daisy: ourdaisy.com, the separate club-facing hub that owns RPOs (purchase requests), club accounts and the paper and PDF forms; Gatsby does not own the money ledger (ADR 0045).
+- Account: one pot of student-body money, such as general fund or a class account.
+- Purchase request: an officer's ask to spend from an account, which the advisor approves or denies with a reason. Decided, never edited or deleted.
 - Student: a roster member who signs in with a school Google account.
 - Roster: the list of students a school recognizes, with name, email and grade (a phone number is kept only if the student opts in to reminders). Signing in with an unknown email is refused politely.
 - Event: what a teacher plans, such as "Homecoming setup" or "After-school help". An event has one or more shifts.

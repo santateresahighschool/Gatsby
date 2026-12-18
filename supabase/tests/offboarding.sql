@@ -1,4 +1,4 @@
--- Offboarding and retention test (migration 20270106100000, ADR 0049).
+-- Offboarding and retention test (migration 20270106100000, ADR 0050).
 -- Builds two rich schools, deletes a student, a staff member and a whole school, ages out old rows, strips import
 -- plan PII and checks phone numbers are opt-in only. Every name is invented. Always rolls back. Run as postgres:
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/offboarding.sql
@@ -177,6 +177,7 @@ begin
   values (sc, room, 'Kiosk', decode(md5(p_slug), 'hex'), t, '10.0.0.1', now()) returning id into dev;
   insert into public.kiosk_pairings (code, school_id, room_id, name, created_by)
   values (substr(md5(p_slug), 1, 6), sc, room, 'Kiosk', t);
+  update public.join_links set created_by = t where school_id = sc and kind = 'student' and revoked_at is null;
   insert into public.scan_tickets (school_id, device_id, shift_id, room_id, method, redeemed_by)
   values (sc, dev, sh2, room, 'kiosk_code', s);
 
