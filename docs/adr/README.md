@@ -29,3 +29,4 @@
 - [0027 Email-code sign-in, and a public front page that says what Gatsby is](0027-email-sign-in-and-front-page.md)
 - [0028 One feedback kit: write() with a global undo stack](0028-feedback-kit-and-navigation.md)
 - [0029 Open Door: a failed Google sign-in lands on the email-code step](0029-open-door-google-fallback.md)
+- [0031 Futura Bold wordmark, a generic public front page, and Antiwhisper as the named operator](0031-brand-identity-futura.md)

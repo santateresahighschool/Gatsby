@@ -7,7 +7,6 @@ import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
 import { NOTICE } from "./google-error";
-import { usePick } from "./pick";
 
 // Email step, then code step, on the same route. The step lives in the URL so a reload or a trip to Mail keeps its place.
 export function SignInForm({
@@ -24,8 +23,7 @@ export function SignInForm({
   const [notice, setNotice] = useState(initialNotice);
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
-  const { shiftId } = usePick();
-  const destination = shiftId ? `/shifts?shift=${shiftId}` : next;
+  const destination = next;
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
@@ -63,10 +61,13 @@ export function SignInForm({
           history.replaceState(null, "", url({ step: "code", email: sent }));
         }}
       />
-      <GoogleButton fallback={<GoogleRedirect next={destination} />} onMiss={() => {
+      <GoogleButton
+        fallback={<GoogleRedirect next={destination} />}
+        onMiss={() => {
           setNotice("failed");
           document.getElementById("signin-email")?.focus();
-        }} />
+        }}
+      />
     </div>
   );
 }

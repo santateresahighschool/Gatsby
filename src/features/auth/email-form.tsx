@@ -9,22 +9,35 @@ import { useBusy } from "./use-busy";
 
 const LAST = "gatsby:last-email";
 
-const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+});
 
 function words(reason: string, retryAt?: string): string {
   switch (reason) {
     case "domain_not_allowed":
       return "Use your school email.";
     case "disabled":
-      return "This account is turned off. Ask Mr. Pham.";
+      return "This account is turned off. Ask your admin.";
     case "throttled":
-      return retryAt ? `Too many codes. Try again at ${clock.format(new Date(retryAt))}.` : "Too many codes. Try again later.";
+      return retryAt
+        ? `Too many codes. Try again at ${clock.format(new Date(retryAt))}.`
+        : "Too many codes. Try again later.";
     default:
-      return "Email isn't sending right now. Ask Mr. Pham for a code.";
+      return "Email isn't sending right now. Ask your admin for a code.";
   }
 }
 
-export function EmailForm({ initial, autoFocus, onSent }: { initial: string; autoFocus?: boolean; onSent: (email: string) => void }) {
+export function EmailForm({
+  initial,
+  autoFocus,
+  onSent,
+}: {
+  initial: string;
+  autoFocus?: boolean;
+  onSent: (email: string) => void;
+}) {
   const [value, setValue] = useState(initial);
   const [remembered, setRemembered] = useState(false);
   const [error, setError] = useState("");
@@ -76,30 +89,32 @@ export function EmailForm({ initial, autoFocus, onSent }: { initial: string; aut
   return (
     <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
       <div className="flex flex-col gap-2">
-        <input
-          ref={input}
-          autoFocus={autoFocus}
-          id="signin-email"
-          type="email"
-          name="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="School email"
-          aria-label="School email"
-          aria-invalid={!!error}
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setError("");
-            setRemembered(false);
-          }}
-          className="h-[52px] w-full rounded-sheet border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3"
-        />
+        <label className="-my-0.5 block py-0.5">
+          <input
+            ref={input}
+            autoFocus={autoFocus}
+            id="signin-email"
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="School email"
+            aria-label="School email"
+            aria-invalid={!!error}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError("");
+              setRemembered(false);
+            }}
+            className="h-10 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3"
+          />
+        </label>
         {error ? (
-          <p role="alert" className="text-[15px] text-bad">
+          <p role="alert" className="text-base text-bad">
             {error}
           </p>
         ) : suggestion ? (
@@ -109,9 +124,10 @@ export function EmailForm({ initial, autoFocus, onSent }: { initial: string; aut
               setValue(suggestion);
               input.current?.focus();
             }}
-            className="text-left text-[15px] text-ink-2"
+            className="text-left text-base text-ink-2"
           >
-            Did you mean <span className="font-medium text-ink">{suggestion}</span>?
+            Did you mean{" "}
+            <span className="font-medium text-ink">{suggestion}</span>?
           </button>
         ) : remembered ? (
           <button
@@ -124,13 +140,18 @@ export function EmailForm({ initial, autoFocus, onSent }: { initial: string; aut
               setRemembered(false);
               input.current?.focus();
             }}
-            className="text-left text-[15px] text-ink-2"
+            className="text-left text-base text-ink-2"
           >
             Not you
           </button>
         ) : null}
       </div>
-      <Button type="submit" variant="primary" size="lg" disabled={!valid || pending}>
+      <Button
+        type="submit"
+        variant="primary"
+        size="pill"
+        disabled={!valid || pending}
+      >
         {busy ? <ThreadArc /> : remembered ? "Send code" : "Continue"}
       </Button>
     </form>

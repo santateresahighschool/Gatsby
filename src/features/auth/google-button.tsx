@@ -114,9 +114,9 @@ export function GoogleButton({ fallback, onMiss }: { fallback: ReactNode; onMiss
         theme: "outline",
         size: "large",
         text: "continue_with",
-        shape: "rectangular",
+        shape: "pill",
         logo_alignment: "left",
-        width: Math.min(400, el!.clientWidth),
+        width: Math.min(400, Math.round(el!.clientWidth)),
       });
     }
 
@@ -148,7 +148,7 @@ export function GoogleButton({ fallback, onMiss }: { fallback: ReactNode; onMiss
   if (state === "failed") return fallback;
   return (
     <>
-      <div ref={slot} className="flex h-[52px] w-full items-center justify-center" />
+      <div ref={slot} className="flex h-10 w-full items-center justify-center overflow-hidden rounded-full" />
       <noscript>{fallback}</noscript>
     </>
   );

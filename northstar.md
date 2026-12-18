@@ -10,6 +10,10 @@ One app where a student signs up, walks in, scans in and out on their own phone,
 
 The pilot is the Santa Teresa High School ASB after-school help and event program. If it replaces the paper sheet there, it goes to the other clubs at that school (NHS, CSF, Key Club, counselors), then the district, then any school that tracks service hours.
 
+## Positioning
+
+Gatsby is a product for any school or organization that runs sign-ups, and Santa Teresa High School is its first customer. The enemy is the clunky sign-up apps people tolerate today, and Gatsby wins by being better designed. Public pages never name a customer or a competitor, and a customer's own app lives on its own subdomain, such as sths.ourgatsby.com later.
+
 ## Who
 
 - Student: signs in with Google and does exactly three things, which are sign up, check hours and see the leaderboard. Nothing else earns a place on their screen.
