@@ -18,13 +18,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   if (data?.claims) redirect(safeNext(next, await claimAndRoute()));
 
   const email = normalizeEmail(params.email ?? "");
-  const domains = await listSignInDomains();
+  const { domains, shapes } = await listSignInDomains();
   return (
     <SignInPage
       initialEmail={looksLikeEmail(email) ? email : ""} initialStep={params.step === "code" ? "code" : "email"}
       initialNotice={params.google === "blocked" || params.google === "failed" ? params.google : null}
       next={next}
       domains={domains}
+      shapes={shapes}
     />
   );
 }

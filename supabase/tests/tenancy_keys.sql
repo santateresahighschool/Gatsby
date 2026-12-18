@@ -1,4 +1,4 @@
--- Tenancy and keys test (migration 20270104100000_tenancy_keys). Always rolls back; run as postgres:
+-- Tenancy and keys test (migration 20270104110000_tenancy_keys). Always rolls back; run as postgres:
 --   psql -v ON_ERROR_STOP=1 -f supabase/tests/tenancy_keys.sql
 -- Each section fails on the old migrations: import keys were global, any signed-in caller of schools_update could
 -- be the only gate on the network ranges, and a STOP opted out every person sharing a number.

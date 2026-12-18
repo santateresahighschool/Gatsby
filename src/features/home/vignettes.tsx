@@ -27,17 +27,17 @@ function Qr({ size }: { size: number }) {
 export function DoorVignette() {
   return (
     <Stage>
-      <div className={cn(sheet, "top-2 left-6 flex h-[180px] w-[150px] flex-col items-center px-3 pt-3")}>
+      <div className={cn(sheet, "top-3 left-[23px] flex h-[172px] w-[150px] flex-col items-center px-3 pt-4")}>
         <span className="font-medium">Library tutoring</span>
         <span className="relative mt-0.5 h-4 w-full text-center text-ink-2">
           <span className={cn(s.countOld, "absolute inset-0")}>4 checked in</span>
           <span className={cn(s.countNew, "absolute inset-0")}>5 checked in</span>
         </span>
-        <span className="mt-3 text-ink">
+        <span className="mt-4 text-ink">
           <Qr size={100} />
         </span>
       </div>
-      <div className={cn(s.phone, sheet, "top-12 left-[172px] flex h-[136px] w-[82px] flex-col items-center rounded-[16px] border-[3px] border-ink/85 p-1.5")}>
+      <div className={cn(s.phone, sheet, "top-[30px] left-[195px] flex h-[136px] w-[82px] flex-col items-center rounded-[16px] border-[3px] border-ink/85 p-1.5")}>
         <span className="mt-1 h-1 w-6 rounded-full bg-ink/15" />
         <div className={cn(s.toast, "mt-6 flex flex-col items-center gap-1.5 text-center")}>
           <span className="grid size-7 place-items-center rounded-full bg-ok text-bg">
@@ -61,7 +61,7 @@ const SESSIONS = [
 export function HoursVignette() {
   return (
     <Stage>
-      <div className={cn(sheet, "inset-x-6 top-2 bottom-2 px-4 py-3")}>
+      <div className={cn(sheet, "inset-3 flex flex-col justify-center px-5")}>
         <div className="flex items-baseline justify-between">
           <span className="text-[28px] leading-8 font-semibold tracking-[-0.02em]">
             11.5<span className="ml-1 text-[13px] font-medium text-ink-2">hours</span>
@@ -71,9 +71,9 @@ export function HoursVignette() {
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/[0.06]">
           <div className={cn(s.bar, "h-full w-full rounded-full bg-accent")} />
         </div>
-        <ul className="mt-3 flex flex-col">
+        <ul className="mt-2 flex flex-col">
           {SESSIONS.map(([what, day, h], i) => (
-            <li key={what} className={cn(s.session, "flex justify-between border-t border-line py-1.5")} style={{ animationDelay: `${i * 0.95 - 6}s` }}>
+            <li key={what} className={cn(s.session, "flex justify-between border-t border-line py-1")} style={{ animationDelay: `${i * 0.95 - 6}s` }}>
               <span>
                 {what} <span className="text-ink-3">{day}</span>
               </span>
@@ -95,7 +95,7 @@ const QUEUE = [
 export function ReviewVignette() {
   return (
     <Stage>
-      <div className="absolute inset-x-[42px] top-[38px]">
+      <div className="absolute inset-x-[42px] top-[22px]">
         {QUEUE.map((c) => (
           <div key={c.name} className={cn(s.card, !c.present && s.left, sheet, "inset-x-0 top-0 h-[104px] px-4 py-3")}>
             <div className="flex items-center gap-3">
@@ -117,7 +117,7 @@ export function ReviewVignette() {
           </div>
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-1 flex justify-between px-6 text-[11px] text-ink-3">
+      <div className="absolute inset-x-0 bottom-[21px] flex justify-between px-6 text-[11px] text-ink-3">
         <span>← Absent</span>
         <span>Present →</span>
       </div>
@@ -152,27 +152,27 @@ const GRADES = [
 export function GradesVignette() {
   return (
     <Stage>
-      <div className={cn(sheet, "inset-x-4 top-2 bottom-2 px-4 py-3")}>
+      <div className={cn(sheet, "inset-3 flex flex-col justify-center px-5")}>
         <div className="flex items-center justify-between">
           <span className="font-medium">Hours grade</span>
           <CanvasLogo />
         </div>
-        <div className="mt-3 grid grid-cols-[1fr_52px_52px] text-ink-3">
+        <div className="mt-2 grid grid-cols-[1fr_52px_52px] text-ink-3">
           <span className="py-1">Student</span>
           <span className="py-1 text-right">Hours</span>
           <span className="py-1 text-right">Points</span>
         </div>
         {GRADES.map(([name, h, pts]) => (
           <div key={name} className="grid grid-cols-[1fr_52px_52px] items-center border-t border-line">
-            <span className="py-2">{name}</span>
-            <span className="py-2 text-right text-ink-2">{h}</span>
+            <span className="py-1.5">{name}</span>
+            <span className="py-1.5 text-right text-ink-2">{h}</span>
             {pts ? (
-              <span className="py-2 text-right font-medium">{pts}</span>
+              <span className="py-1.5 text-right font-medium">{pts}</span>
             ) : (
-              <span className="relative py-2 text-right font-medium">
+              <span className="relative py-1.5 text-right font-medium">
                 <span className={cn(s.focus, "absolute inset-y-[3px] right-[-6px] left-2 rounded-[5px] ring-2 ring-accent")} />
                 <span className={cn(s.typed, "relative inline-block")}>13</span>
-                <svg className={cn(s.cursor, "absolute top-[14px] right-[-14px] drop-shadow-[0_1px_1px_oklch(0.2_0.01_285/0.3)]")} viewBox="0 0 16 20" width="14" height="18">
+                <svg className={cn(s.cursor, "absolute top-[12px] right-[-14px] drop-shadow-[0_1px_1px_oklch(0.2_0.01_285/0.3)]")} viewBox="0 0 16 20" width="14" height="18">
                   <path d="M1 1v15l4-3.6 2.6 6 2.6-1.1-2.6-5.9h5.4z" fill="var(--ink)" stroke="white" strokeWidth="1.2" strokeLinejoin="round" />
                 </svg>
               </span>
@@ -187,12 +187,12 @@ export function GradesVignette() {
 export function ScheduleVignette() {
   return (
     <Stage>
-      <div className={cn(sheet, "inset-x-4 top-2 bottom-2 px-3 py-3")}>
-        <div className="flex items-center justify-between px-1">
+      <div className={cn(sheet, "inset-3 flex flex-col justify-center px-4")}>
+        <div className="flex items-center justify-between">
           <span className="font-medium">March, Tue and Thu</span>
           <span className="text-ink-3">Repeats weekly</span>
         </div>
-        <div className="mt-3 grid grid-cols-5 gap-1">
+        <div className="mt-2 grid grid-cols-5 gap-1">
           {Array.from({ length: 20 }, (_, i) => {
             const week = Math.floor(i / 5);
             const day = i % 5;
@@ -223,9 +223,9 @@ const SHIFTS = [
 export function SignupsVignette() {
   return (
     <Stage>
-      <div className={cn(sheet, "inset-x-6 top-2 bottom-2 px-4 py-1.5")}>
+      <div className={cn(sheet, "inset-3 flex flex-col justify-center px-5")}>
         {SHIFTS.map((x, i) => (
-          <div key={x.title} className={cn("flex items-center justify-between py-3", i > 0 && "border-t border-line")}>
+          <div key={x.title} className={cn("flex items-center justify-between py-2", i > 0 && "border-t border-line")}>
             <span className="flex flex-col">
               <span className="text-[13px] font-medium">{x.title}</span>
               <span className="text-ink-2">

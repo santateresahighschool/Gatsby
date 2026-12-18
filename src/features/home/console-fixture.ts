@@ -114,7 +114,7 @@ function build() {
 }
 
 export function consoleFixture() {
-  return { clubName: "Northside High", goal: 20, students, ...build() };
+  return { clubName: "Your School", goal: 20, students, ...build() };
 }
 
 export const kioskFixture = {

@@ -15,8 +15,10 @@ export function SignInForm({
   initialNotice,
   next,
   domains,
+  shapes,
 }: {
   domains: string[];
+  shapes: Record<string, string>;
   initialEmail: string;
   initialStep: "email" | "code";
   initialNotice: keyof typeof NOTICE | null;
@@ -78,6 +80,7 @@ export function SignInForm({
         initial={email}
         autoFocus={!!notice}
         domains={domains}
+        shapes={shapes}
         onSent={(sent) => {
           setEmail(sent);
           setStep("code");
