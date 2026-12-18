@@ -33,11 +33,11 @@ export function PillBar({ tabs, fixed, className, children }: { tabs: PillTab[];
           );
           const cls = cn(item, on ? "bg-black/[0.06] text-ink" : "text-ink-3");
           return href ? (
-            <Link key={label} href={href} aria-label={label} title={title ?? label} aria-current={on ? "page" : undefined} className={cls}>
+            <Link key={label} href={href} aria-label={badge ? `${label}, ${badge}` : label} title={title ?? label} aria-current={on ? "page" : undefined} className={cls}>
               {body}
             </Link>
           ) : (
-            <button key={label} type="button" onClick={onClick} aria-label={label} title={title ?? label} className={cls}>
+            <button key={label} type="button" onClick={onClick} aria-label={badge ? `${label}, ${badge}` : label} title={title ?? label} className={cls}>
               {body}
             </button>
           );

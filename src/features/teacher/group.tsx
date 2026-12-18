@@ -36,7 +36,7 @@ export function GroupHeader({
         />
         {glyph && <Glyph state={glyph} />}
         <span className="truncate text-[13px] font-medium max-[899px]:flex-1 max-[899px]:text-[16px]">{label}</span>
-        {meta && <span className="truncate text-[13px] text-ink-3 max-[899px]:order-last max-[899px]:basis-full max-[899px]:pl-[46px] max-[899px]:text-[14px]">{meta}</span>}
+        {meta && <span className="truncate text-[13px] text-ink-3 max-[899px]:order-last max-[899px]:basis-full max-[899px]:pl-11 max-[899px]:text-[14px]">{meta}</span>}
         <span className="num text-[13px] text-ink-3 max-[899px]:text-[14px]">{count}</span>
       </button>
       {onCopy && (

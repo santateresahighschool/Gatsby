@@ -78,10 +78,10 @@ function Form() {
           <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Start">
-          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[96px] bg-transparent max-[899px]:text-[16px] outline-none" />
+          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="End">
-          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[96px] bg-transparent max-[899px]:text-[16px] outline-none" />
+          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Capacity">
           <input

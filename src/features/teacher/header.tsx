@@ -79,7 +79,7 @@ export function ViewHeader({
         <span className="contents max-[899px]:hidden">{display}</span>
         {switcher && <span className="flex max-[899px]:order-5">{switcher}</span>}
         <span className={cn("max-[899px]:order-3", !phoneCreate && "max-[899px]:hidden")}>
-          <Tip label="New shift" k="C" align="end">
+          <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
             <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:hidden">
               New shift
             </Button>
