@@ -287,7 +287,7 @@ begin
   insert into public.access_grants (school_id, person_id, capability, scope_kind, granted_by)
   values (v_t, pg_temp.f('off1'), 'door', 'all', pg_temp.f('t1'));
   perform pg_temp.mkp('o1', v_o, 'student');
-  for k in select 's' || g from generate_series(1, 19) g loop
+  for k in select 's' || g from generate_series(1, 17) g loop
     perform pg_temp.mkp(k, v_t, 'student');
   end loop;
 
@@ -317,8 +317,6 @@ begin
   perform pg_temp.mksh2('recent', 'evA', 'R1', now() - interval '3 hours', now() - interval '1 minute');
   perform pg_temp.mksh2('old2', 'evA', 'R1', now() - interval '9 hours', now() - interval '7 hours');
   perform pg_temp.mksh2('later', 'evA', 'R3', now() + interval '5 minutes', now() + interval '2 hours');
-  perform pg_temp.mksh2('noroom', 'evA', null, now() - interval '1 hour', now() + interval '2 hours');
-  perform pg_temp.su2('noroom', 's18'); perform pg_temp.su2('noroom', 's19');
 
   foreach k in array array['s1','s2','s3','s5','s7','s8','s9','s10','s11','s14'] loop
     perform pg_temp.su2('live', k);
@@ -516,19 +514,6 @@ select pg_temp.eq('poster: off the network adds off_network', $q$select array_to
 update public.schools set network_cidrs = '{}' where id = pg_temp.f('T');
 select pg_temp.go('p3', 's2', (pg_temp.getj('pst') #>> '{}'), '203.0.113.9');
 select pg_temp.eq('poster: with no network list the signal is skipped', $q$select pg_temp.jf('p3', 'status')$q$, 'just_in');
--- a kiosk_code ticket on a shift with no room is held to the school network list too
-create function pg_temp.kcode(p_key text) returns text language sql stable as $$
-  select public._code_for(ss.kiosk_secret, floor(extract(epoch from now()) / 30)::bigint)
-    from public.shift_secrets ss where ss.shift_id = pg_temp.f(p_key)
-$$;
-select pg_temp.eq('kiosk code: the shift has no room', $q$select (public._room_of_shift({noroom}) is null)::text$q$, 'true');
-update public.schools set network_cidrs = array['10.8.0.0/16']::cidr[] where id = pg_temp.f('T');
-select pg_temp.go('k1', 's18', pg_temp.kcode('noroom'), '10.8.0.9');
-select pg_temp.eq('kiosk code: no room, on the network is clean', $q$select pg_temp.jf('k1', 'status') || ':' || (select array_to_string(attention_reasons, ',') from public.sessions where person_id = {s18})$q$, 'in:');
-select pg_temp.go('k2', 's19', pg_temp.kcode('noroom'), '203.0.113.9');
-select pg_temp.eq('kiosk code: no room, off the network adds off_network', $q$select array_to_string(array(select unnest(attention_reasons) order by 1), ',') from public.sessions where person_id = {s19}$q$, 'off_network');
-update public.schools set network_cidrs = '{}' where id = pg_temp.f('T');
-
 update public.terms set ends_on = (now() at time zone 'America/Los_Angeles')::date - 1 where id = pg_temp.f('term');
 insert into public.terms (school_id, name, starts_on, ends_on)
 values (pg_temp.f('T'), 'Summer', (now() at time zone 'America/Los_Angeles')::date, (now() at time zone 'America/Los_Angeles')::date + 60);

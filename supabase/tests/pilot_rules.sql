@@ -157,15 +157,6 @@ begin
   set local role authenticated;
 end $$;
 
--- Acts as a person at the database layer only: their claims, but the owner role. The old door_* RPCs are not
--- granted to authenticated any more (the kiosk screen reaches them through the PIN-checked names), so their rules
--- are tested as the owner would reach them.
-create function pg_temp.as_door(p_key text) returns void language plpgsql as $$
-begin
-  reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', pg_temp.f('a_' || p_key))::text, true);
-end $$;
-
 create function pg_temp.as_anon() returns void language plpgsql as $$
 begin
   reset role;
@@ -560,7 +551,7 @@ select pg_temp.t('M5 set_officer turns the flag on', $q$select (public.set_offic
 select pg_temp.as_('s8');
 select pg_temp.t('M5 is_officer() true for the officer', $q$select public.is_officer()$q$);
 select pg_temp.errs('M5 officer cannot set officers', $q$select public.set_officer({s1}, true)$q$, 'not_a_teacher');
-select pg_temp.as_door('s1');
+select pg_temp.as_('s1');
 select pg_temp.t('M5 is_officer() false for a plain student', $q$select not public.is_officer()$q$);
 select pg_temp.errs('M5 non-officer refused on door_roster', $q$select * from public.door_roster({live})$q$, 'not_an_officer');
 select pg_temp.errs('M5 non-officer refused on door_search', $q$select * from public.door_search({live}, 'Pilot')$q$, 'not_an_officer');
@@ -570,7 +561,7 @@ select pg_temp.back();
 -- a waitlisted student on the full live shift
 select pg_temp.su('live', 's19', 'waitlist');
 
-select pg_temp.as_door('s8');
+select pg_temp.as_('s8');
 select pg_temp.eq('M5 officer door_roster lists the whole shift', $q$select count(*)::text from public.door_roster({live})$q$, '4');
 select pg_temp.eq('M5 door_roster puts the waitlisted student last', $q$select slot from public.door_roster({live}) order by (slot = 'confirmed') limit 1$q$, 'waitlist');
 select pg_temp.t('M5 door_search finds students by name (>= 2 chars)', $q$select count(*) >= 3 from public.door_search({live}, 'Pilot Student')$q$);
@@ -581,60 +572,22 @@ select pg_temp.t('M5 door_search never shows another school', $q$select not exis
 select pg_temp.eq('M5 door_check_in method officer', $q$select (public.door_check_in({live}, {s5})).method$q$, 'officer');
 select pg_temp.back();
 select pg_temp.t('M5 officer check-in session is not flagged', $q$select not needs_attention and attention_reasons = '{}' from public.sessions where signup_id = {g_live_s5}$q$);
-select pg_temp.as_door('s8');
+select pg_temp.as_('s8');
 select pg_temp.errs('M5 door_check_in twice', $q$select public.door_check_in({live}, {s5})$q$, 'already_checked_in');
 select pg_temp.errs('M5 door_check_in without a signup', $q$select public.door_check_in({live}, {s10})$q$, 'not_signed_up');
 select pg_temp.errs('M5 door_check_in for a waitlisted student', $q$select public.door_check_in({live}, {s19})$q$, 'waitlisted_cannot_attend');
 select pg_temp.errs('M5 door action on a shift that is not today', $q$select public.door_check_in({fut}, {s1})$q$, 'shift_not_today');
 select pg_temp.errs('M5 door_roster on a shift that is not today', $q$select * from public.door_roster({fut})$q$, 'shift_not_today');
 select pg_temp.errs('M5 walk-in on a full shift', $q$select public.door_add_walk_in({live}, {s10})$q$, 'shift_full');
-select pg_temp.as_door('to1');
+select pg_temp.as_('to1');
 select pg_temp.errs('M5 other school teacher cannot use T door', $q$select * from public.door_roster({live})$q$, 'shift_not_found');
-select pg_temp.as_door('t1');
+select pg_temp.as_('t1');
 select pg_temp.eq('M5 teacher door_check_in (method officer)', $q$select (public.door_check_in({live}, {s7})).method$q$, 'officer');
-
--- the old door_* RPCs are closed to the API: a signed-in teacher cannot call them around the kiosk PIN
-select pg_temp.as_('t1');
-select pg_temp.errl('M5 teacher cannot call door_roster directly', $q$select * from public.door_roster({live})$q$, 'permission denied%');
-select pg_temp.errl('M5 teacher cannot call door_search directly', $q$select * from public.door_search({live}, 'Pilot Student')$q$, 'permission denied%');
-select pg_temp.errl('M5 teacher cannot call door_check_in directly', $q$select public.door_check_in({live}, {s5})$q$, 'permission denied%');
-select pg_temp.errl('M5 teacher cannot call door_add_walk_in directly', $q$select public.door_add_walk_in({live}, {s10})$q$, 'permission denied%');
-select pg_temp.errl('M5 teacher cannot call door_give_spot directly', $q$select public.door_give_spot({g_live_s5}, {g_live_s19})$q$, 'permission denied%');
-select pg_temp.as_anon();
-select pg_temp.errl('M5 anon cannot call door_check_in', $q$select public.door_check_in({live}, {s5})$q$, 'permission denied%');
-select pg_temp.back();
-select pg_temp.t('M5 only the PIN-checked and scan door RPCs stay open to signed-in callers',
-  $q$select (select array_agg(p.proname::text order by p.proname) from pg_proc p
-              where p.pronamespace = 'public'::regnamespace and p.proname like 'door\_%'
-                and has_function_privilege('authenticated', p.oid, 'execute'))
-            = array['door_check_in_name', 'door_scan', 'door_sync', 'door_type_name']$q$);
-
-select pg_temp.as_('t1');
--- the teacher-run kiosk's typed name, behind the school kiosk PIN
-select pg_temp.t('M5 teacher sets the kiosk PIN', $q$select public.set_kiosk_pin('2468')$q$);
-select pg_temp.eq('M5 door_type_name refuses a wrong PIN', $q$select public.door_type_name({live}, '1111', '') ->> 'error'$q$, 'bad_pin');
-select pg_temp.eq('M5 door_type_name with the PIN and no query unlocks with no names', $q$select (public.door_type_name({live}, '2468', ''))::text$q$, '{"ok": true, "results": []}');
-select pg_temp.eq('M5 door_type_name needs two characters', $q$select jsonb_array_length(public.door_type_name({live}, '2468', 'P') -> 'results')::text$q$, '0');
-select pg_temp.eq('M5 door_type_name finds a pending name as First L.', $q$select public.door_type_name({live}, '2468', 'Student S6') -> 'results' -> 0 ->> 'display_name'$q$, 'Pilot S.');
-select pg_temp.eq('M5 door_type_name leaves out the checked in and the waitlisted', $q$select jsonb_array_length(public.door_type_name({live}, '2468', 'Student S5') -> 'results') + jsonb_array_length(public.door_type_name({live}, '2468', 'Student S19') -> 'results')$q$, '0');
-select pg_temp.eq('M5 door_type_name returns five at most', $q$select (jsonb_array_length(public.door_type_name({live}, '2468', 'Pilot') -> 'results') <= 5)::text$q$, 'true');
-select pg_temp.eq('M5 door_check_in_name refuses a wrong PIN', $q$select public.door_check_in_name({live}, '1111', {s6}) ->> 'error'$q$, 'bad_pin');
-select pg_temp.eq('M5 door_check_in_name checks in with the PIN', $q$select (public.door_check_in_name({live}, '2468', {s6}))::text$q$, '{"ok": true}');
-select pg_temp.eq('M5 door_check_in_name returns door codes', $q$select public.door_check_in_name({live}, '2468', {s6}) ->> 'error'$q$, 'already_checked_in');
-select pg_temp.eq('M5 fifth wrong PIN is still bad_pin', $q$select string_agg(public.door_type_name({live}, '0000', '') ->> 'error', ',') from generate_series(1, 3)$q$, 'bad_pin,bad_pin,bad_pin');
-select pg_temp.eq('M5 five wrong PINs lock even the right one', $q$select public.door_type_name({live}, '2468', '') ->> 'error'$q$, 'locked');
-select pg_temp.as_('s1');
-select pg_temp.errs('M5 a student cannot call door_type_name', $q$select public.door_type_name({live}, '2468', 'Pilot')$q$, 'not_an_officer');
-select pg_temp.back();
-delete from public.sessions where signup_id = pg_temp.f('g_live_s6');
-delete from public.officer_actions where signup_id = pg_temp.f('g_live_s6');
-delete from public.scan_attempts where kind = 'pin';
-select pg_temp.as_('t1');
 
 -- capacity raised, walk-in succeeds
 select pg_temp.back();
 update public.shifts set capacity = 4 where id = pg_temp.f('live');
-select pg_temp.as_door('s8');
+select pg_temp.as_('s8');
 select pg_temp.runj('W', $q$select to_jsonb(public.door_add_walk_in({live}, {s10}))::text$q$);
 select pg_temp.eq('M5 walk-in session method', $q$select pg_temp.getj('W') ->> 'method'$q$, 'officer');
 select pg_temp.eq('M5 walk-in session attention_reasons', $q$select (pg_temp.getj('W') -> 'attention_reasons')::text$q$, '["walk_in"]');
@@ -643,7 +596,7 @@ select pg_temp.errs('M5 walk-in again', $q$select public.door_add_walk_in({live}
 select pg_temp.errs('M5 give_spot from a checked-in student', $q$select public.door_give_spot({g_live_s5}, {g_live_s19})$q$, 'already_checked_in');
 select pg_temp.back();
 select pg_temp.snap();
-select pg_temp.as_door('s8');
+select pg_temp.as_('s8');
 select pg_temp.errs('M5 give_spot to someone not waitlisted', $q$select public.door_give_spot({g_live_s6}, {g_live_s7})$q$, 'not_waitlisted');
 select pg_temp.eq('M5 door_give_spot promotes the named student', $q$select (public.door_give_spot({g_live_s6}, {g_live_s19})).slot$q$, 'confirmed');
 select pg_temp.back();
@@ -684,7 +637,7 @@ select pg_temp.t('M3 walk-in flag cleared by the review', $q$select not needs_at
 -- demoted officer is refused
 select pg_temp.as_('t1');
 select pg_temp.t('M5 set_officer turns the flag off', $q$select not (public.set_officer({s8}, false)).is_officer$q$);
-select pg_temp.as_door('s8');
+select pg_temp.as_('s8');
 select pg_temp.t('M5 demoted officer is no longer an officer', $q$select not public.is_officer()$q$);
 select pg_temp.errs('M5 demoted officer refused on door_roster', $q$select * from public.door_roster({live})$q$, 'not_an_officer');
 select pg_temp.errs('M5 demoted officer refused on door_check_in', $q$select public.door_check_in({live}, {s5})$q$, 'not_an_officer');

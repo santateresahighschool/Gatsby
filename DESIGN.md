@@ -139,3 +139,4 @@ A reviewer runs every item on screenshots at 390x844 and 1280x800 plus a short c
 ## Taste log
 
 Corrections from Josh, one dated line each, written so a reviewer can check them on a screenshot and enforced by the Review gate from the day they are added.
+- 2026-12-18: Phone chrome is one floating icon-only pill tab bar (src/ui/pill-bar.tsx) for every role, and a root screen opens with a 28px title on its own row with air under it, no rule beneath, the 20px gutter, and at most one quiet round plus for New shift where shifts are listed.

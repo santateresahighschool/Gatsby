@@ -4613,10 +4613,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      door_check_in_name: {
-        Args: { p_person_id: string; p_pin: string; p_shift_id: string }
-        Returns: Json
-      }
       door_give_spot: {
         Args: { p_from_signup_id: string; p_to_signup_id: string }
         Returns: {
@@ -4686,10 +4682,6 @@ export type Database = {
         }[]
       }
       door_sync: { Args: { p_items: Json }; Returns: Json }
-      door_type_name: {
-        Args: { p_pin: string; p_query: string; p_shift_id: string }
-        Returns: Json
-      }
       duplicate_event: {
         Args: { p_batch_id: string; p_date: string; p_event_id: string; p_start?: string }
         Returns: Json

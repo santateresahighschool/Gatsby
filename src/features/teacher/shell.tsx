@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Mark } from "@/ui/wordmark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -17,6 +17,7 @@ import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
 import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
+import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
 import { SyncStatus } from "./sync-status";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
@@ -155,14 +156,6 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
           </span>
           <span className="truncate">{t.clubName}</span>
         </div>
-        <button
-          onClick={() => t.setPaletteOpen(true)}
-          className="mt-1 flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
-        >
-          <Search size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-          <span className="flex-1 text-left">Search</span>
-          <Kbd>⌘K</Kbd>
-        </button>
         <Suspense fallback={<div className="flex-1" />}>
           <Rail />
         </Suspense>
@@ -196,7 +189,7 @@ function Rail() {
   };
 
   return (
-    <nav className="mt-2 flex flex-1 flex-col gap-0.5">
+    <nav className="mt-3 flex flex-1 flex-col gap-0.5">
       <Row href="/teacher" icon={Sun} active={is("/teacher")}>Today</Row>
       <Row href="/teacher/review" icon={Inbox} active={is("/teacher/review")} badge={t.reviewCount}>Review</Row>
       <Row href="/teacher/signups" icon={ListChecks} active={is("/teacher/signups")}>Signups</Row>
@@ -212,6 +205,13 @@ function Rail() {
         <SyncStatus />
         <Row href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</Row>
         {kiosk && <Row href="/kiosk" icon={Monitor}>Kiosk</Row>}
+        <button
+          onClick={() => t.setPaletteOpen(true)}
+          className="flex h-7 items-center justify-between rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
+        >
+          Search
+          <Kbd>⌘K</Kbd>
+        </button>
         <form action={signOut}>
           <button type="submit" className="flex h-7 w-full items-center rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
             Sign out
@@ -266,24 +266,17 @@ function TabBar() {
   const [more, setMore] = useState(false);
   const on = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
   const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/paper") || pathname.startsWith("/teacher/settings");
-  const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 active:scale-[0.98]";
   const close = () => setMore(false);
   const link = "flex h-12 items-center gap-3 rounded-control px-2 text-[16px] text-ink";
   return (
     <>
-      <nav aria-label="Sections" className="flex shrink-0 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] min-[900px]:hidden">
-        {TABS.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={on(href) ? "page" : undefined} className={cn(tab, on(href) && "text-ink")}>
-            <Icon size={20} strokeWidth={1.5} />
-            {label}
-            {href === "/teacher/review" && !!t.reviewCount && <span className="num absolute top-1.5 left-1/2 ml-2 rounded-full bg-black/[0.08] px-1.5 text-[11px] leading-4 text-ink-2">{t.reviewCount}</span>}
-          </Link>
-        ))}
-        <button onClick={() => setMore(true)} aria-label="More" className={cn(tab, inMore && "text-ink")}>
-          <Ellipsis size={20} strokeWidth={1.5} />
-          More
-        </button>
-      </nav>
+      <PillBar
+        className="bg-bg min-[900px]:hidden"
+        tabs={[
+          ...TABS.map(({ href, label, icon }) => ({ href, label, Icon: icon, on: on(href), badge: href === "/teacher/review" ? t.reviewCount : undefined })),
+          { label: "More", Icon: Ellipsis, on: inMore, onClick: () => setMore(true) },
+        ]}
+      />
       <Sheet open={more} onOpenChange={setMore} title="More">
         <div className="flex flex-col">
           <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>

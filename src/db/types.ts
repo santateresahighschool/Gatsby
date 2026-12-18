@@ -62,9 +62,6 @@ export type KioskCode = { code: string; secondsLeft: number };
 export type HoursRequest = { id: string; studentId: string; label: string; hours: number; status: "pending" };
 
 export type ShiftWithCounts = Shift & { filled: number; waitlist: number; checkedIn: number };
-// A name the teacher-run kiosk offers as it is typed: never more than "First L.".
-export type DoorName = { person_id: string; display_name: string };
-
 export type SignupRow = Signup & { student: Student; shift: Shift };
 export type StudentWithHours = Student & { hours: number; rank: number };
 
