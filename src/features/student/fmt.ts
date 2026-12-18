@@ -1,3 +1,5 @@
+import { NOW, addDays, dayShort } from "@/lib/time";
+
 // Student-local until the shared formatter in src/lib/format.ts lands; swap the import then.
 export function fmtHours(n: number) {
   return (Math.round(n * 10) / 10).toFixed(1);
@@ -6,3 +8,8 @@ export function fmtHours(n: number) {
 // Phone sheets sit flush to the bottom edge with only the top corners rounded.
 export const FLUSH_SHEET =
   "inset-x-0 bottom-0 max-w-none rounded-t-[12px] rounded-b-none pb-[calc(env(safe-area-inset-bottom)+16px)]";
+
+// Day heading on the shifts list: today and tomorrow in words, every other day by weekday and date.
+export function dayHeading(date: string) {
+  return date === NOW.date ? "Today" : date === addDays(NOW.date, 1) ? "Tomorrow" : dayShort(date);
+}

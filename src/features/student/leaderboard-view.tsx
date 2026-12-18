@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import type { StudentWithHours } from "@/db";
 import { cn } from "@/lib/cn";
+import { useDeviceChoice } from "@/lib/device";
 import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { fmtHours } from "./fmt";
 import { Header, Pills } from "./header";
 
 export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
   const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
-  const [pick, setScope] = useState<"grade" | "school">("grade");
+  const [pick, setScope] = useDeviceChoice<"grade" | "school">("gatsby.board", "grade", ["grade", "school"]);
   const gradeOnly = useSetting("feature.leaderboard") === "grade";
   const ranks = useFlag("ranks_to_students");
   const scope = gradeOnly ? "grade" : pick;
@@ -25,6 +25,10 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   const tied = (h: number) => scoped.filter((r) => key(r.hours) === key(h)).length > 1;
   const earned = scoped.filter((r) => key(r.hours) > 0);
   const zeros = scoped.filter((r) => key(r.hours) === 0);
+  // The one extra line under my row: how far the next person up is, by the same tenth-of-an-hour ties the ranks use.
+  const mine = scoped.find((r) => r.id === viewerId);
+  const above = mine && earned.length ? scoped.filter((r) => key(r.hours) > key(mine.hours)).sort((a, b) => a.hours - b.hours)[0] : undefined;
+  const catchUp = above && mine ? `${fmtHours(above.hours - mine.hours)} h to catch ${short(above.name)}` : null;
   const list: { id: string; label: string; rank: string; hours: number; me: boolean }[] = earned.map((r) => ({
     id: r.id,
     label: r.id === viewerId ? "You" : short(r.name),
@@ -53,10 +57,21 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
       <div className="px-5 pt-2">
         {list.length === 0 && <p className="pt-4 text-ink-2">No one yet.</p>}
         {list.map((r) => (
-          <div key={r.id} className={cn("-mx-5 flex min-h-14 items-center justify-between px-5", r.me && "bg-wash")}>
+          <div
+            key={r.id}
+            className={cn(
+              "-mx-5 flex min-h-14 items-center justify-between px-5",
+              // My row stays on screen above the tab bar when it is off the top or the bottom of the list. Sticky offsets measure from
+              // the scroller's content box, which ends 128px (pb-32 in the layout) above the screen bottom, hence the minus.
+              r.me && "sticky top-0 bottom-[calc(env(safe-area-inset-bottom)-52px)] z-10 bg-wash",
+            )}
+          >
             <div className="flex items-center">
-              {ranks && <span className="num w-12 font-medium text-ink-3">{r.rank}</span>}
-              <span className={cn(r.me && "font-medium")}>{r.label}</span>
+              {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
+              <div className="py-2">
+                <div className={cn(r.me && "font-medium")}>{r.label}</div>
+                {r.me && ranks && catchUp && <div className="num text-ink-2">{catchUp}</div>}
+              </div>
             </div>
             <span className="num font-medium">{fmtHours(r.hours)}</span>
           </div>

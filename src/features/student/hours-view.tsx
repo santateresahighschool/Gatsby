@@ -10,8 +10,10 @@ import { cn } from "@/lib/cn";
 import { dayShort } from "@/lib/time";
 import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { useFlag } from "@/features/settings/use-flags";
+import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
 import { Header } from "./header";
+import { fmtHoursMinutes, parseHours } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn" },
@@ -51,15 +53,20 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
   const [note, setNote] = useState("");
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState<Set<string>>(new Set());
+  const [clock, setClock] = useState(false);
+  const counted = useCountUp(total);
 
   const current = items.filter((i) => i.term === term);
+  // Hours not yet credited, drawn as a hatched stretch of the bar right after what is credited.
+  const waiting = current.reduce((n, i) => n + (i.state === "waiting" ? (i.hours ?? 0) : 0), 0);
+  const parsed = parseHours(amount);
   const prior = new Map<string, HoursItem[]>();
   items.filter((i) => i.term !== term).forEach((i) => prior.set(i.term, [...(prior.get(i.term) ?? []), i]));
   const tap = (it: HoursItem) => requests && !flagged.has(it.id) && setWrong(it);
 
   function send() {
-    const h = Number(amount);
-    if (!label.trim() || !(h > 0)) return;
+    const h = parseHours(amount);
+    if (!label.trim() || !h) return;
     const req: HoursItem = { id: `rq-${Date.now()}`, label: label.trim(), date: "2026-12-18", hours: h, state: "waiting", term };
     setItems((r) => [req, ...r]);
     setOpen(false);
@@ -87,13 +94,25 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
     <>
       <Header title="Hours" />
       <div className="px-5">
-        <div className="display num mt-8 text-[56px] leading-[60px] tracking-[-0.02em]">
-          {fmtHours(total)}
+        <button
+          type="button"
+          onClick={() => setClock((c) => !c)}
+          aria-label={`${fmtHoursMinutes(total)} of ${goal} hours, tap to switch the format`}
+          className="display num mt-8 block text-left text-[56px] leading-[60px] tracking-[-0.02em]"
+        >
+          {clock ? fmtHoursMinutes(total) : fmtHours(counted)}
           <span className="ml-2 text-[20px] font-medium text-ink-3">/ {goal} h</span>
-        </div>
-        <div className="mt-5 h-1.5 overflow-hidden rounded-[3px] bg-line">
+        </button>
+        <div className="relative mt-5 h-1.5 overflow-hidden rounded-[3px] bg-line">
           <div className="fill h-full bg-accent" style={{ transform: `scaleX(${Math.min(1, total / goal)})` }} />
+          {waiting > 0 && total < goal && (
+            <div
+              className="enter-fade absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--accent)_0_2px,transparent_2px_5px)] opacity-60"
+              style={{ left: `${Math.min(100, (total / goal) * 100)}%`, width: `${Math.min(100 - (total / goal) * 100, (waiting / goal) * 100)}%` }}
+            />
+          )}
         </div>
+        {waiting > 0 && <div className="num mt-2 text-ink-3">{fmtHours(waiting)} h waiting</div>}
         {total === 0 && next && (
           <Link href={`/shifts?open=${next.id}`} className="mt-2 flex min-h-11 items-center py-2 text-ink-2">
             Next open: {next.title}, {next.when}
@@ -136,24 +155,37 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
 
       <Sheet open={open} onOpenChange={setOpen} title="Request hours" className={FLUSH_SHEET}>
         <h2 className="display text-[20px] leading-[26px]">Request hours</h2>
-        <div className="mt-5 flex flex-col gap-3">
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder="What you did"
-            className={input}
-          />
-          <input
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            placeholder="Hours"
-            className={`num ${input}`}
-          />
-        </div>
-        <Button size="lg" variant="primary" className="mt-5" onClick={send} disabled={!label.trim() || !(Number(amount) > 0)}>
-          Send
-        </Button>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send();
+          }}
+        >
+          <div className="mt-5 flex flex-col gap-3">
+            <input
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder="What you did"
+              aria-label="What you did"
+              enterKeyHint="next"
+              autoCapitalize="sentences"
+              className={input}
+            />
+            <input
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              inputMode="decimal"
+              placeholder="Hours"
+              aria-label="Hours"
+              enterKeyHint="send"
+              autoComplete="off"
+              className={`num ${input}`}
+            />
+          </div>
+          <Button type="submit" size="lg" variant="primary" className="mt-5" disabled={!label.trim() || !parsed}>
+            Send
+          </Button>
+        </form>
       </Sheet>
 
       <Sheet open={!!wrong} onOpenChange={(o) => !o && setWrong(null)} title="This is wrong" className={FLUSH_SHEET}>
