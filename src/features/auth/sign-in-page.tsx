@@ -20,9 +20,11 @@ export function SignInPage({
   return (
     <div data-sign-in className="grid min-h-dvh grid-cols-1 lg:grid-cols-[2fr_3fr]">
       <main className="flex min-h-dvh flex-col px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] text-base lg:px-12">
+        <div className="mx-auto w-full max-w-[340px]">
         <Link href="/" aria-label="Gatsby home" className="hit inline-flex h-11 w-fit items-center">
           <Wordmark className="text-[24px]" />
         </Link>
+        </div>
         <div className="mx-auto flex w-full max-w-[340px] flex-1 flex-col justify-center py-10">
           <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} domains={domains} />
         </div>

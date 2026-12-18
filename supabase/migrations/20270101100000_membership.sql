@@ -1,4 +1,4 @@
--- Membership and the active school (ADR 0038). One login may belong to several schools: each membership
+-- Membership and the active school (ADR 0039). One login may belong to several schools: each membership
 -- is a (login, school, person) row, and the person row that holds people.auth_user_id is the login's
 -- active school. Every existing `where auth_user_id = auth.uid()` lookup therefore keeps answering
 -- "who am I here" with exactly one row, and switching school moves that link server-side in one
@@ -108,6 +108,7 @@ declare
   v_person public.people;
   v_schools uuid[];
   v_school public.schools;
+  v_alt uuid;
   v_n integer;
 begin
   if v_uid is null then raise exception 'not_signed_in'; end if;
@@ -121,7 +122,15 @@ begin
   on conflict do nothing;
 
   select * into v_person from public.people where auth_user_id = v_uid;
-  if found and (p_school_id is null or v_person.school_id = p_school_id) then return v_person; end if;
+  if found and (p_school_id is null or v_person.school_id = p_school_id) then
+    -- A school that turned this login off must not lock it out of the others it still belongs to.
+    if v_person.status = 'disabled' and p_school_id is null then
+      select m.school_id into v_alt from public.memberships m join public.people p on p.id = m.person_id
+       where m.auth_user_id = v_uid and p.status = 'active' order by m.created_at limit 1;
+      if found then return public.switch_school(v_alt); end if;
+    end if;
+    return v_person;
+  end if;
 
   if p_school_id is not null
      and exists (select 1 from public.memberships where auth_user_id = v_uid and school_id = p_school_id) then
@@ -235,7 +244,7 @@ language sql stable security definer set search_path = '' as $$
     join public.shifts s on s.school_id = sc.id
     join public.events e on e.id = s.event_id and e.school_id = s.school_id
    where sc.slug = p_slug
-     and e.archived_at is null
+     and e.archived_at is null and e.audience = 'students'
      and s.starts_at >= now() and s.starts_at < now() + interval '14 days'
      and (s.publish_at is null or s.publish_at <= now())
      and s.capacity > s.confirmed_count
@@ -280,6 +289,79 @@ $$;
 alter table public.schools drop constraint if exists schools_no_webmail_domains;
 alter table public.schools add constraint schools_no_webmail_domains
   check (not public.has_webmail_domain(student_domains) and not public.has_webmail_domain(staff_domains));
+
+-- ============================================================================ import undo
+
+-- Same as before, except an imported person that a login holds as a non-active membership keeps its row:
+-- deleting it would cascade the membership away.
+create or replace function public.undo_import(p_run uuid, p_reason text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  r public.import_runs;
+  v_actor uuid := public.current_person_id();
+  v_bl jsonb;
+  v_res jsonb := '{}';
+  v_n integer;
+  x record;
+begin
+  if length(trim(coalesce(p_reason, ''))) = 0 then raise exception 'reason_required'; end if;
+  select * into r from public.import_runs where id = p_run for update;
+  if not found or r.kind <> 'sug' then raise exception 'run_not_found'; end if;
+  if not public._import_allowed(r.school_id) then raise exception 'not_an_admin'; end if;
+  if r.status not in ('applied', 'locked') then raise exception 'run_not_applied'; end if;
+
+  if r.status = 'applied' then
+    v_bl := public._import_blockers(r.id);
+    if v_bl <> '{}'::jsonb then raise exception 'undo_blocked' using detail = v_bl::text; end if;
+
+    perform set_config('gatsby.ledger_delete', r.id::text, true);
+    delete from public.hours_entries where import_run_id = r.id;
+    get diagnostics v_n = row_count; v_res := v_res || jsonb_build_object('entries', v_n);
+    perform set_config('gatsby.ledger_delete', '', true);
+
+    delete from public.outbound_messages where signup_id in (select id from public.signups where import_run_id = r.id);
+    delete from public.signups where import_run_id = r.id;
+    get diagnostics v_n = row_count; v_res := v_res || jsonb_build_object('signups', v_n);
+    delete from public.shifts where import_run_id = r.id;
+    get diagnostics v_n = row_count; v_res := v_res || jsonb_build_object('shifts', v_n);
+    delete from public.events where import_run_id = r.id;
+    get diagnostics v_n = row_count; v_res := v_res || jsonb_build_object('events', v_n);
+
+    -- people the run made and nobody holds as a login or a membership go; the rest keep their row and lose the tag
+    v_n := 0;
+    for x in select id, auth_user_id from public.people where import_run_id = r.id loop
+      -- a login's membership (ADR 0039) holds the row even while another school is its active one
+      if x.auth_user_id is null and not exists (select 1 from public.memberships where person_id = x.id) then
+        begin
+          delete from public.people where id = x.id;
+          v_n := v_n + 1;
+          continue;
+        exception when foreign_key_violation then
+          null;
+        end;
+      end if;
+      update public.people set import_run_id = null, import_key = null where id = x.id;
+    end loop;
+    v_res := v_res || jsonb_build_object('people', v_n);
+  else
+    update public.hours_entries
+       set voided_at = now(), voided_by = v_actor, void_reason = 'import undone: ' || trim(p_reason)
+     where import_run_id = r.id and voided_at is null;
+    get diagnostics v_n = row_count; v_res := v_res || jsonb_build_object('entries_voided', v_n);
+    v_n := 0;
+    for x in select g.id from public.signups g join public.shifts s on s.id = g.shift_id
+              where g.import_run_id = r.id and g.state = 'active' and s.starts_at > now() order by g.id loop
+      perform public._remove_signup(x.id, 'import undone: ' || trim(p_reason), v_actor);
+      v_n := v_n + 1;
+    end loop;
+    v_res := v_res || jsonb_build_object('future_signups_removed', v_n);
+  end if;
+
+  update public.import_runs set status = 'undone', undone_at = now(), undo_reason = trim(p_reason),
+         report = coalesce(report, '{}') || jsonb_build_object('undo', v_res)
+   where id = r.id;
+  return v_res;
+end $$;
 
 -- ============================================================================ API
 

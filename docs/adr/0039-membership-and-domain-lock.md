@@ -1,4 +1,4 @@
-# 0038 Membership and the active school, and school domains only an operator can change
+# 0039 Membership and the active school, and school domains only an operator can change
 
 Status: accepted (2026-12-18)
 

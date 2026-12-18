@@ -4,7 +4,7 @@ import { untypedRpc } from "./untyped-rpc";
 
 export type SchoolChoice = { id: string; slug: string; name: string; active: boolean };
 
-// The schools this login may open (ADR 0038): its memberships, or before it has one, the schools its email domain may join.
+// The schools this login may open (ADR 0039): its memberships, or before it has one, the schools its email domain may join.
 export async function listSchoolChoices(): Promise<SchoolChoice[]> {
   const supabase = await createClient();
   const { data, error } = await untypedRpc<SchoolChoice[]>(supabase as never, "school_choices");

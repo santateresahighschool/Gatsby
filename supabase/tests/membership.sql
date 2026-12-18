@@ -1,4 +1,4 @@
--- Membership, the active school and the domain lock (migration 20270101100000_membership, ADR 0038).
+-- Membership, the active school and the domain lock (migration 20270101100000_membership, ADR 0039).
 -- Self-asserting, always rolls back. Addresses end in .invalid.
 
 \set ON_ERROR_STOP on
@@ -152,8 +152,52 @@ select pg_temp.eq('M23b joining B from the domain waits as pending', $q$select (
 select pg_temp.eq('M23c and switching back to A restores admin', $q$select (select is_admin from public.claim_person({A}))::text$q$, 'true');
 select pg_temp.eq('M23d and the admin check reads A again', $q$select public.is_admin()::text$q$, 'true');
 
+-- ===================================================================== review findings
+
+-- A school that disables the login must not strand it: sign-in falls back to a school where it is active.
+select pg_temp.as_('twin');
+select pg_temp.eq('M23i twin opens B', $q$select (select school_id = {B} from public.switch_school({B}))$q$, 'true');
+select pg_temp.back();
+update public.people set status = 'disabled' where auth_user_id = pg_temp.f('a_twin');
+select pg_temp.as_('twin');
+select pg_temp.eq('M23j a disabled active school falls back to the other membership', $q$select (select school_id = {A} and status = 'active' from public.claim_person())$q$, 'true');
+select pg_temp.back();
+
+-- Staff-only shifts never reach the public front page.
+update public.events set audience = 'staff' where school_id = pg_temp.f('B');
+select pg_temp.as_anon();
+select pg_temp.eq('M23k a staff-only event stays off the front page', $q$select count(*)::text from public.front_page_shifts('m-b')$q$, '0');
+select pg_temp.back();
+update public.events set audience = 'students' where school_id = pg_temp.f('B');
+
+-- ===================================================================== import undo
+
+-- An imported person that a login holds as a non-active membership must survive the undo.
+select pg_temp.back();
+select pg_temp.login('imp', 'imp@kids.ab-dist.invalid');
+do $$
+declare v_run uuid; v_kept uuid; v_gone uuid;
+begin
+  insert into public.import_runs (school_id, kind, source_sha256, status)
+  values (pg_temp.f('A'), 'sug', 'm-undo', 'applied') returning id into v_run;
+  insert into public.people (school_id, email, full_name, role, import_run_id, import_key)
+  values (pg_temp.f('A'), 'imp@kids.ab-dist.invalid', 'Imp', 'student', v_run, 'p_kept') returning id into v_kept;
+  insert into public.people (school_id, email, full_name, role, import_run_id, import_key)
+  values (pg_temp.f('A'), 'gone@kids.ab-dist.invalid', 'Gone', 'student', v_run, 'p_gone') returning id into v_gone;
+  insert into public.memberships (auth_user_id, school_id, person_id) values (pg_temp.f('a_imp'), pg_temp.f('A'), v_kept);
+  perform pg_temp.put('run', v_run); perform pg_temp.put('kept', v_kept); perform pg_temp.put('gone', v_gone);
+end $$;
+select pg_temp.as_('boss');
+select pg_temp.eq('M23e undoing an import reports the people it deleted', $q$select (public.undo_import({run}, 'test') ->> 'people')$q$, '1');
+select pg_temp.back();
+select pg_temp.eq('M23f the held person keeps its row and membership', $q$select (select count(*) from public.people where id = {kept})::text
+  || (select count(*) from public.memberships where person_id = {kept})$q$, '11');
+select pg_temp.eq('M23g and loses only the import tag', $q$select (import_run_id is null)::text from public.people where id = {kept}$q$, 'true');
+select pg_temp.eq('M23h an unheld imported person is deleted', $q$select count(*)::text from public.people where id = {gone}$q$, '0');
+
 -- ===================================================================== domain lock
 
+select pg_temp.as_('boss');
 select pg_temp.errs('M24 an admin cannot change the student domains', $q$update public.schools set student_domains = array['x.invalid'] where id = {A}$q$, 'permission denied for table schools');
 select pg_temp.errs('M25 nor the staff domains', $q$update public.schools set staff_domains = array['x.invalid'] where id = {A}$q$, 'permission denied for table schools');
 select pg_temp.eq('M26 but still edits the name', $q$with u as (update public.schools set name = 'School A2' where id = {A} returning 1) select count(*)::text from u$q$, '1');
