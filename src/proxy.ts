@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const { pathname } = request.nextUrl;
-  const open = pathname === "/" || pathname.startsWith("/auth/");
+  // API routes answer for themselves (401 or a cron secret), and the service worker must load without a session.
+  const open = pathname === "/" || pathname === "/sw.js" || pathname.startsWith("/auth/") || pathname.startsWith("/api/");
   if (!data?.claims && !open) {
     const redirect = NextResponse.redirect(new URL("/", request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));

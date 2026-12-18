@@ -8,6 +8,7 @@ import { toast } from "@/ui/toast";
 import { clock, dayLabel, range } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
+import { CalendarButton } from "@/features/reminders/calendar-button";
 import { Header, Pills } from "./header";
 
 type Mine = Record<string, { slot: "confirmed" | "waitlist"; position?: number }>;
@@ -43,7 +44,7 @@ export function ShiftsView({ shifts, mine: initial }: { shifts: ShiftWithCounts[
     const { left } = state(s);
     const entry = left > 0 ? { slot: "confirmed" as const } : { slot: "waitlist" as const, position: s.waitlist + 1 };
     setMine((p) => ({ ...p, [s.id]: entry }));
-    setOpenId(null);
+    if (left <= 0) setOpenId(null);
     toast(left > 0 ? `You're in for ${dayLabel(s.date).replace("Today, ", "")} ${clock(s.start)}` : "You're on the waitlist", () =>
       setMine((p) => {
         const { [s.id]: _, ...rest } = p;
@@ -126,6 +127,7 @@ export function ShiftsView({ shifts, mine: initial }: { shifts: ShiftWithCounts[
                 {Math.max(0, state(open).left)} of {open.capacity} left
               </dd>
             </dl>
+            {state(open).m?.slot === "confirmed" && <CalendarButton shift={open} />}
             {state(open).m ? (
               <Button size="lg" variant="outline" onClick={() => leave(open)}>
                 Cancel signup
