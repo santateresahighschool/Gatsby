@@ -131,7 +131,8 @@ export function TeacherProvider({
       const prev = signups.filter((r) => set.has(r.id));
       setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r)));
       const undo = () => setSignups((cur) => cur.map((r) => prev.find((p) => p.id === r.id) ?? r));
-      if (!quiet) toast(label, undo);
+      const redo = () => setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r)));
+      if (!quiet) toast(label, undo, redo);
       return undo;
     },
     [signups],
@@ -161,12 +162,16 @@ export function TeacherProvider({
       const before = signups;
       const gone = before.filter((r) => set.has(r.id));
       const order = new Map(before.map((r, i) => [r.id, i]));
-      setSignups((cur) => cur.filter((r) => !set.has(r.id)));
-      toast(gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`, () =>
-        setSignups((cur) => {
-          const have = new Set(cur.map((r) => r.id));
-          return [...cur, ...gone.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-        }),
+      const drop = () => setSignups((cur) => cur.filter((r) => !set.has(r.id)));
+      drop();
+      toast(
+        gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`,
+        () =>
+          setSignups((cur) => {
+            const have = new Set(cur.map((r) => r.id));
+            return [...cur, ...gone.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+          }),
+        drop,
       );
     },
     [signups],
