@@ -86,3 +86,19 @@ export type ImportRun = {
   undoneAt?: string;
   undoReason?: string;
 };
+
+export type PurchaseStatus = "requested" | "approved" | "denied" | "withdrawn";
+
+export type PurchaseRequest = {
+  id: string;
+  title: string;
+  amountCents: number;
+  account: string;
+  note?: string;
+  status: PurchaseStatus;
+  requestedBy: { id: string; name: string };
+  requestedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  reason?: string;
+};

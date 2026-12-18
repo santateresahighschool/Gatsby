@@ -11,6 +11,7 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
       ["New shift", ["C"]],
       ["Go to Today, Review, Signups", ["G", "T / R / S"]],
       ["Go to Calendar, Students, Paper", ["G", "C / U / P"]],
+      ["Go to Purchases", ["G", "M"]],
       ["Shortcuts", ["?"]],
       ["Back one layer", ["Esc"]],
     ],

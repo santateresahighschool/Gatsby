@@ -7,7 +7,7 @@ test("route tree: detail routes name their parent, sections are roots", () => {
   assert.equal(routeOf("/teacher/students/st-1")?.id, "student");
   assert.equal(parentOf("/teacher/students/st-1")?.path, "/teacher/students");
   assert.equal(parentOf("/teacher/signups?shift=sh-1&view=all")?.id, "signups");
-  for (const root of ["/teacher", "/teacher/calendar", "/teacher/signups?view=all", "/teacher/review", "/teacher/students?q=ma", "/teacher/settings"]) {
+  for (const root of ["/teacher", "/teacher/calendar", "/teacher/signups?view=all", "/teacher/review", "/teacher/students?q=ma", "/teacher/purchases", "/teacher/settings"]) {
     assert.ok(routeOf(root), root);
     assert.equal(parentOf(root), undefined, root);
   }
