@@ -99,7 +99,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
           </section>
         ))}
         {list.length === 0 && (
-          <div className="pt-10">
+          <div className="pt-12">
             {open && (open.week || open.month) ? (
               <>
                 <p className="text-ink-2">{open.week ? `${open.week} open this week.` : `${open.month} open in the next 30 days.`}</p>

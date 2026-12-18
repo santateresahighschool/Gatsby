@@ -180,7 +180,7 @@ export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; titl
         </div>
       )}
       <div className="px-5">
-        {days.length === 0 && <p className="pt-10 text-ink-2">{shifts.length ? "Nothing open for this chip." : "Nothing open right now."}</p>}
+        {days.length === 0 && <p className="pt-12 text-ink-2">{shifts.length ? "Nothing open for this chip." : "Nothing open right now."}</p>}
         {days.map(([date, items]) => (
           <section key={date}>
             <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayLabel(date)}</h2>

@@ -12,7 +12,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <Header title="Duty" />
-      <div className="px-5 pt-10">
+      <div className="px-5 pt-12">
         <p className="text-ink-2">{shift === "students" ? "This one is for students." : "This shift is gone or already started."}</p>
         <Link href="/duties/open" className="mt-4 inline-flex h-[52px] items-center rounded-sheet bg-accent px-5 font-medium text-white">
           See Open
