@@ -96,7 +96,7 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
     <div className="flex flex-col gap-4">
       <p className="text-[17px] text-ink-2">
         Code sent to{" "}
-        <button type="button" onClick={onBack} className="font-medium text-ink underline decoration-line underline-offset-4">
+        <button type="button" onClick={onBack} className="-my-3 min-h-11 max-w-full break-all py-3 text-left font-medium text-ink underline decoration-line underline-offset-4">
           {email}
         </button>
       </p>
@@ -120,7 +120,7 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
             e.preventDefault();
             change(e.clipboardData.getData("text"));
           }}
-          className={`num h-10 w-full rounded-full border border-line bg-bg text-center text-[20px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
+          className={`num h-10 w-full rounded-full border border-line bg-bg pl-[0.4em] text-center text-[20px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
         />
         {error && (
           <p role="alert" className="text-base text-bad">
@@ -139,15 +139,15 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
           Verify
         </Button>
       )}
-      <div className="flex flex-col gap-2 text-base text-ink-2">
+      <div className="flex flex-col text-base text-ink-2">
         {resends >= 3 ? (
-          <p>Ask your admin for a code.</p>
+          <p className="py-3">Ask your admin for a code.</p>
         ) : (
-          <button type="button" onClick={resend} disabled={wait > 0 || pending} className="self-start disabled:text-ink-3">
+          <button type="button" onClick={resend} disabled={wait > 0 || pending} className="min-h-11 self-start text-left disabled:text-ink-3">
             {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
           </button>
         )}
-        {slow && <p>No email? Check Spam, or ask your admin for a code.</p>}
+        {slow && <p className="py-2">No email? Check Spam, or ask your admin for a code.</p>}
       </div>
     </div>
   );

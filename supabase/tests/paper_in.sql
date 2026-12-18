@@ -1,4 +1,4 @@
--- Paper In backend test (migrations 20261231100000, 20261231110000). Self-asserting, builds its own school, always rolls back:
+-- Paper In backend test (migrations 20261231100000, 20261231110000, 20261231120000). Self-asserting, builds its own school, always rolls back:
 --   psql "$DB_URL" -f supabase/tests/paper_in.sql
 -- Addresses end in @pilot-test.invalid. Any failed assertion makes the script end with an error after the summary.
 
@@ -131,6 +131,13 @@ select pg_temp.put('scanx', (public.paper_scan_start(pg_temp.f('sh')) ->> 'scan_
 select pg_temp.eq('quota: a failed read gives the scan back', $q$select public.paper_scan_finish({scanx}, false)::text$q$, '29');
 select pg_temp.eq('quota: a successful read keeps it spent', $q$select public.paper_scan_finish({scan1}, true, 'test-model')::text$q$, '29');
 select pg_temp.eq('quota: a read scan cannot be given back', $q$select public.paper_scan_finish({scan1}, false)::text$q$, '29');
+select pg_temp.back();
+
+-- A read that never finished (tab closed, server died) stops counting once it is stale.
+insert into public.paper_scans (school_id, scanned_by, month, scanned_at)
+values (pg_temp.f('T'), pg_temp.f('adm'), public._paper_month(pg_temp.f('T'), now()), now() - interval '10 minutes');
+select pg_temp.as_('adm');
+select pg_temp.eq('quota: a scan stuck reading does not use up the quota', $q$select public.paper_quota()::text$q$, '29');
 select pg_temp.back();
 
 -- Fill the month: 29 more this month, plus 30 last month that must not count.
