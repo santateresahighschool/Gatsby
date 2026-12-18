@@ -16,14 +16,14 @@ import { omit, undoLast, write } from "./use-save";
 
 const GRACE = 5 * 60_000;
 
-// Inside the cutoff, a confirmed duty claimed more than 5 minutes ago needs a reason to drop (staff_drop mirrors this).
+// Inside the cutoff, a confirmed duty needs a reason to drop unless it was first claimed under 5 minutes ago (mirrors _staff_late).
 const isLate = (d: Duty, cutoffHours: number) =>
-  d.slot === "confirmed" && Date.now() - Date.parse(d.claimedAt) > GRACE && Date.parse(d.startsAt) - Date.now() < cutoffHours * 3_600_000;
+  d.slot === "confirmed" && (d.redrop || Date.now() - Date.parse(d.claimedAt) > GRACE) && Date.parse(d.startsAt) - Date.now() < cutoffHours * 3_600_000;
 
 export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cutoffHours: number; open: { week: number; month: number } | null }) {
   const [gone, setGone] = useState<Record<string, true>>({});
   // After Undo the duty comes back as a new signup; later drops must use the new id.
-  const [swap, setSwap] = useState<Record<string, Pick<Duty, "id" | "slot" | "claimedAt">>>({});
+  const [swap, setSwap] = useState<Record<string, Pick<Duty, "id" | "slot" | "claimedAt" | "redrop">>>({});
   const [ask, setAsk] = useState<Duty | null>(null);
   const [reason, setReason] = useState("");
   const [peek, setPeek] = useState<Duty | null>(null);
@@ -53,7 +53,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
       commit: () => dropDuty(signupId, why),
       undoCommit: async () => {
         const r = await undoDrop(signupId, crypto.randomUUID());
-        if (r.ok) setSwap((s) => ({ ...s, [d.id]: { id: r.signup.id, slot: r.signup.slot, claimedAt: new Date().toISOString() } }));
+        if (r.ok) setSwap((s) => ({ ...s, [d.id]: { id: r.signup.id, slot: r.signup.slot, claimedAt: new Date().toISOString(), redrop: true } }));
         return r;
       },
       fail: (error) => {

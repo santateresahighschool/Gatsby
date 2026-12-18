@@ -18,6 +18,8 @@ export type OpenShift = {
 export type Duty = {
   id: string; shiftId: string; slot: Slot; claimedAt: string; title: string; role: string; location: string;
   date: string; start: string; end: string; startsAt: string; paid: boolean;
+  // Dropped this shift before: the five-minute grace no longer applies (mirrors _staff_late).
+  redrop: boolean;
 };
 export type StaffAlert = { id: string; name: string; role: string; title: string; startsAt: string; reason: string };
 
@@ -88,13 +90,19 @@ export async function getMyDuties(from: string, to: string): Promise<Duty[]> {
     .gte("shifts.starts_at", new Date(Math.max(lo.getTime(), Date.now())).toISOString())
     .lt("shifts.starts_at", hi.toISOString());
   if (error) throw new Error(error.message);
-  return (data as unknown as DutyRow[])
+  const rows = data as unknown as DutyRow[];
+  const { data: gone } = rows.length
+    ? await db.from("signups").select("shift_id").eq("person_id", person.id).eq("state", "cancelled").in("shift_id", rows.map((r) => r.shift_id))
+    : { data: [] };
+  const dropped = new Set(((gone ?? []) as { shift_id: string }[]).map((g) => g.shift_id));
+  return rows
     .map((r) => {
       const a = local(r.shifts.starts_at, tz);
       return {
         id: r.id, shiftId: r.shift_id, slot: r.slot, claimedAt: r.created_at, title: r.shifts.events.title,
         role: r.shifts.role_name ?? r.shifts.events.title, location: r.shifts.events.location,
         date: a.date, start: a.time, end: local(r.shifts.ends_at, tz).time, startsAt: r.shifts.starts_at, paid: r.shifts.pay === "paid",
+        redrop: dropped.has(r.shift_id),
       };
     })
     .filter((d) => d.date >= from && d.date <= to)

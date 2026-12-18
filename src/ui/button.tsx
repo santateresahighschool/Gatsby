@@ -1,8 +1,12 @@
+"use client";
+
 import { cn } from "@/lib/cn";
+import { Spinner, useDelayed } from "./feedback";
 
 type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ink" | "quiet" | "outline";
   size?: "sm" | "md" | "lg";
+  pending?: boolean; // busy: disabled at once, the spinner replaces the label only after 200ms
 };
 
 const variants = {
@@ -18,16 +22,31 @@ const sizes = {
   lg: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full",
 };
 
-export function Button({ variant = "quiet", size = "sm", className, ...rest }: Props) {
+export function Button({ variant = "quiet", size = "sm", pending, className, children, disabled, ...rest }: Props) {
+  const spin = useDelayed(!!pending);
   return (
     <button
       {...rest}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
       className={cn(
-        "inline-flex items-center justify-center font-medium whitespace-nowrap transition-[transform,background-color,color] duration-150 ease-out-expo active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
+        "relative inline-flex items-center justify-center font-medium whitespace-nowrap transition-[transform,background-color,color] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
+        pending && "disabled:opacity-100",
         variants[variant],
         sizes[size],
         className,
       )}
-    />
+    >
+      {spin ? (
+        <>
+          <span className="invisible contents">{children}</span>
+          <span className="absolute inset-0 grid place-items-center">
+            <Spinner />
+          </span>
+        </>
+      ) : (
+        children
+      )}
+    </button>
   );
 }

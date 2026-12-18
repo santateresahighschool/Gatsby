@@ -15,15 +15,10 @@ export const getPerson = cache(async (): Promise<Person | null> => {
   return person;
 });
 
-// The last surface a staffer with console access used; src/proxy.ts writes it on every /duties or /teacher visit.
-export const SURFACE_COOKIE = "gatsby_surface";
-export type Surface = "duties" | "console";
-
 // Where each person belongs (ADR 0030). Admins get the console, staff get /duties, students get /shifts.
-// A staffer whose grants open the console goes back to whichever surface they used last.
-export function homeFor(p: Pick<Person, "is_admin" | "role">, opts: { console?: boolean; surface?: Surface } = {}) {
+export function homeFor(p: Pick<Person, "is_admin" | "role">) {
   if (p.is_admin) return "/teacher";
-  if (p.role === "staff") return opts.console && opts.surface === "console" ? "/teacher" : "/duties";
+  if (p.role === "staff") return "/duties";
   return "/shifts";
 }
 

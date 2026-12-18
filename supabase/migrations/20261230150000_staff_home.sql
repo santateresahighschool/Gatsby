@@ -12,9 +12,9 @@ create table if not exists public.staff_alerts (
   id uuid primary key default gen_random_uuid(),
   school_id uuid not null references public.schools (id) on delete cascade,
   kind text not null check (kind in ('dropped_late')),
-  person_id uuid not null references public.people (id),
-  shift_id uuid not null references public.shifts (id),
-  signup_id uuid not null references public.signups (id),
+  person_id uuid not null references public.people (id) on delete cascade,
+  shift_id uuid not null references public.shifts (id) on delete cascade,
+  signup_id uuid not null references public.signups (id) on delete cascade,
   reason text not null check (length(trim(reason)) > 0 and length(reason) <= 200),
   created_at timestamptz not null default now(),
   withdrawn_at timestamptz,
@@ -111,11 +111,14 @@ end $$;
 
 -- ---------- dropping ----------
 
--- The late-drop rule in one place. A signup made in the last five minutes is an Undo, not a drop.
+-- The late-drop rule in one place. A signup made in the last five minutes is an Undo, not a drop, unless the
+-- person already dropped this shift once (an Undo of a late drop re-creates the signup, and must not reset the clock).
 create or replace function public._staff_late(p_row public.signups, s public.shifts) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select p_row.created_at < now() - interval '5 minutes'
-     and now() >= s.starts_at - public._staff_drop_cutoff(s.school_id)
+  select now() >= s.starts_at - public._staff_drop_cutoff(s.school_id)
+     and (p_row.created_at < now() - interval '5 minutes'
+          or exists (select 1 from public.signups o
+                      where o.shift_id = s.id and o.person_id = p_row.person_id and o.id <> p_row.id and o.state = 'cancelled'))
 $$;
 
 -- Student or staff cancels their own signup, never after the shift starts. Staff inside the cutoff go through staff_drop.

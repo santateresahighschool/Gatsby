@@ -131,7 +131,7 @@ export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; titl
           : { kind: "retry" };
         setStops((x) => ({ ...x, [s.id]: stop }));
         if (stop.kind === "full") toast("Someone just took it.");
-        else if (stop.kind === "retry") toast(error === "offline" ? "Not saved. You're offline." : "Not saved");
+        else if (stop.kind === "retry") toast.error(error === "offline" ? "Not saved. You're offline." : "Not saved", { retry: () => claim(s) });
       },
     });
   }

@@ -28,7 +28,7 @@ export function GroupHeader({
         <ChevronDown
           size={14}
           strokeWidth={1.5}
-          className={cn("shrink-0 text-ink-3 transition-transform duration-150 ease-out-expo", !open && "-rotate-90")}
+          className={cn("shrink-0 text-ink-3 transition-transform ease-out-expo", !open && "-rotate-90")}
         />
         {glyph && <Glyph state={glyph} />}
         <span className="truncate text-[13px] font-medium max-[899px]:flex-1 max-[899px]:text-[16px]">{label}</span>

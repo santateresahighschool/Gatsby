@@ -194,6 +194,14 @@ select pg_temp.back();
 select pg_temp.eq('undo: the alert is withdrawn',
   $q$select count(*)::text from public.staff_alerts where school_id = {T} and withdrawn_at is not null$q$, '1');
 
+-- the Undo re-created the signup seconds ago, but this shift was already dropped once: the grace does not apply again
+select pg_temp.as_('k1');
+select pg_temp.put('g_again', pg_temp.val($q$select id::text from public.signups where shift_id = {late} and person_id = {k1} and state = 'active'$q$)::uuid);
+select pg_temp.errs('regrab: dropping again inside the grace still needs a reason',
+  $q$select public.staff_drop({g_again}, null)$q$, 'reason_required');
+select pg_temp.errs('regrab: cancel_signup refuses too', $q$select public.cancel_signup({g_again})$q$, 'reason_required');
+select pg_temp.back();
+
 -- a fresh signup (under five minutes old) is an Undo, not a late drop
 select pg_temp.as_('k2');
 select pg_temp.put('g_late2', pg_temp.val($q$select (public.sign_up({late})).id::text$q$)::uuid);
