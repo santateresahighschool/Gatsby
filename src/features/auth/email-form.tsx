@@ -33,8 +33,10 @@ export function EmailForm({
   initial,
   autoFocus,
   onSent,
+  domains,
 }: {
   initial: string;
+  domains: string[];
   autoFocus?: boolean;
   onSent: (email: string) => void;
 }) {
@@ -61,7 +63,7 @@ export function EmailForm({
 
   const email = normalizeEmail(value);
   const valid = looksLikeEmail(email);
-  const suggestion = suggestEmail(value);
+  const suggestion = suggestEmail(value, domains);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();

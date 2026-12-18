@@ -9,7 +9,9 @@ export function SignInPage({
   initialStep,
   initialNotice,
   next,
+  domains,
 }: {
+  domains: string[];
   initialEmail: string;
   initialStep: "email" | "code";
   initialNotice: "blocked" | "failed" | null;
@@ -22,7 +24,7 @@ export function SignInPage({
           <Wordmark className="text-[24px]" />
         </Link>
         <div className="mx-auto flex w-full max-w-[340px] flex-1 flex-col justify-center py-10">
-          <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} />
+          <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} domains={domains} />
         </div>
         <p className="mx-auto max-w-[340px] text-center text-[13px] leading-5 text-ink-3 lg:text-[12px]">
           By continuing, you agree to Gatsby&apos;s{" "}

@@ -1,6 +1,8 @@
 # Context: the words Gatsby uses
 
 - School: the tenant. Holds the email domains, bell schedule, school calendar, hours goal and branding.
+- Membership: one login's place in one school, pointing at that school's roster row. A login may have several.
+- Active school: the membership a login is using right now, stored in the database and changed by switching school. A login in one school never sees a picker.
 - Staff: a person who signs in with a school staff address. Staff hold no power until an admin grants some.
 - Admin: staff who can do everything and who manage everyone else's access. At least one always exists.
 - Teacher: the old word for what an admin does in the console; in code `is_teacher()` now means admin.
