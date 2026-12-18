@@ -31,6 +31,8 @@ Color is computed in OKLCH from a warm-neutral base, one accent and a contrast l
 
 Type: Inter Display for page titles (22px, weight 600, letter-spacing -0.015em) and Inter for everything else, with tabular numbers wherever hours, counts or ranks appear. Desktop body is 13px on 20px with 500 for emphasis and 12px for secondary. Phone body is 16px, which also stops iOS from zooming into inputs, with 28px titles.
 
+The brand is the Gatsby mark (`src/ui/wordmark.tsx`, a left/right symmetric interlocking shape) set beside "Gatsby" in Inter semibold with tight tracking, in ink on light surfaces and white on dark ones; the app icons and favicon are the same mark in black on white, and this replaces the spaced Futura wordmark from ADR 0011.
+
 Spacing is a 4px grid using 4, 8, 12, 16, 24, 32 and 48. Desktop rows are 36px in lists, 32px in dense tables and 28px in the sidebar, and phone touch targets are at least 44px. Radius is 6px on controls, 8px on menus and 12px on drawers and dialogs. Icons are Lucide at 15px on desktop and 20px on phones with a 1.5px stroke.
 
 Motion runs 120 to 200ms on `cubic-bezier(0.23, 1, 0.32, 1)`, animating only transform and opacity. Keyboard-triggered actions such as the palette and J or K never animate. Everything respects `prefers-reduced-motion`. A spinner appears only after 200ms and then stays at least 400ms.

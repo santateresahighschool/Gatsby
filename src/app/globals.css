@@ -32,7 +32,6 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-wordmark: Futura, "Futura PT", var(--font-jost), sans-serif;
   --radius-control: 6px;
   --radius-menu: 8px;
   --radius-sheet: 12px;
@@ -101,15 +100,6 @@
   font-variation-settings: "opsz" 32;
 }
 
-.wordmark {
-  font-family: var(--font-wordmark);
-  text-transform: uppercase;
-  letter-spacing: 0.32em;
-  font-weight: 500;
-  color: var(--accent);
-  line-height: 1;
-}
-
 /* Student app is phone first and never shows a scrollbar. */
 .student {
   font-size: 16px;
@@ -175,94 +165,4 @@
 
 @theme inline {
   --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-/* The thread: the wordmark draws once per browser session (ADR 0027). stroke-dashoffset is the one
-   sanctioned exception to "transform and opacity only", and nothing else on a screen may use it. */
-@keyframes thread-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes thread-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes thread-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-@keyframes thread-letter {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--dy) + 4px));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(var(--dy));
-  }
-}
-@keyframes thread-settle {
-  from {
-    transform: translateY(var(--dy));
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-@keyframes thread-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.thread-arc,
-.thread-loop {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.thread-arc {
-  animation:
-    thread-draw 300ms var(--ease) both,
-    thread-fade-out 250ms 900ms both;
-}
-.thread-loop {
-  animation:
-    thread-draw 600ms 300ms var(--ease) both,
-    thread-fade-out 250ms 900ms both;
-}
-.thread-taut {
-  animation:
-    thread-fade-in 200ms 900ms both,
-    thread-fade-out 250ms 1150ms both;
-}
-.thread-play .thread-letter {
-  animation:
-    thread-letter 300ms calc(300ms + var(--i) * 90ms) var(--ease) backwards,
-    thread-settle 250ms 1150ms var(--ease) forwards;
-  transform: translateY(var(--dy));
-}
-.thread-spin {
-  animation: thread-spin 900ms linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .thread-spin {
-    animation: none;
-  }
-}
-
-@keyframes code-shake {
-  25% {
-    transform: translateX(-6px);
-  }
-  75% {
-    transform: translateX(6px);
-  }
-}
-.code-shake {
-  animation: code-shake 80ms 3 var(--ease);
 }
