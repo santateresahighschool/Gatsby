@@ -26,9 +26,10 @@ export type StaffAlert = { id: string; name: string; role: string; title: string
 const ctx = cache(async () => {
   const [person, supabase] = await Promise.all([requirePerson(), createClient()]);
   const { data: school } = await supabase.from("schools").select("timezone, settings").eq("id", person.school_id).single();
-  const settings = (school?.settings ?? {}) as Record<string, unknown>;
+  if (!school) throw new Error("school_not_found");
+  const settings = (school.settings ?? {}) as Record<string, unknown>;
   const cutoff = Number(settings["staff.drop_cutoff_hours"] ?? 48);
-  return { person, db: supabase as unknown as SupabaseClient, tz: school?.timezone ?? "America/Los_Angeles", cutoffHours: cutoff };
+  return { person, db: supabase as unknown as SupabaseClient, tz: school.timezone, cutoffHours: cutoff };
 });
 
 export const dropCutoffHours = async () => (await ctx()).cutoffHours;

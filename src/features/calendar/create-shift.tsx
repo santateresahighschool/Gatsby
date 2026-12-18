@@ -7,7 +7,7 @@ import { Dialog } from "@/ui/dialog";
 import { Kbd } from "@/ui/kbd";
 import { Switch } from "@/ui/switch";
 import { cn } from "@/lib/cn";
-import { NOW } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
 import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
 import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
@@ -30,9 +30,10 @@ export function CreateShift() {
 function Form() {
   const { creating, createShifts, closeCreate } = useTeacher();
   const recurring = useFlag("recurring");
+  const clock = useSchoolClock();
   const [d, setD] = useState<Draft>({
     title: "",
-    date: NOW.date,
+    date: clock.now().date,
     start: "15:00",
     end: "16:30",
     capacity: 12,

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanCode, cleanNext, normalizeEmail, safeNext, suggestEmail } from "./email.ts";
+import { cleanCode, cleanNext, normalizeEmail, offShape, safeNext, suggestEmail } from "./email.ts";
 
 test("pasted codes keep only the digits", () => {
   assert.equal(cleanCode("Your code is 482 913"), "482913");
@@ -47,4 +47,21 @@ test("next falls back to the role home when the role may not open it", () => {
   assert.equal(safeNext("/join/abc/../x", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
   assert.equal(safeNext("/teacher/review", "/teacher"), "/teacher/review");
   assert.equal(safeNext("/shifts", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
+});
+
+const SHAPES = { "students.esuhsd.org": "^[a-z]+[0-9]{4}$" };
+
+test("a student address that misses its school's shape is flagged, never blocked", () => {
+  assert.equal(offShape("smithjo1234@students.esuhsd.org", SHAPES), false);
+  assert.equal(offShape("  SmithJo1234@Students.ESUHSD.org ", SHAPES), false);
+  assert.equal(offShape("jsmith@students.esuhsd.org", SHAPES), true);
+  assert.equal(offShape("smithjo12@students.esuhsd.org", SHAPES), true);
+});
+
+test("the shape applies only to the domain that publishes it, and a bad pattern is ignored", () => {
+  assert.equal(offShape("coach@esuhsd.org", SHAPES), false);
+  assert.equal(offShape("kid@gmail.com", SHAPES), false);
+  assert.equal(offShape("jsmith", SHAPES), false);
+  assert.equal(offShape("jsmith@students.esuhsd.org", {}), false);
+  assert.equal(offShape("jsmith@students.esuhsd.org", { "students.esuhsd.org": "([" }), false);
 });

@@ -37,6 +37,20 @@ export function suggestEmail(raw: string, domains: readonly string[]): string | 
   return null;
 }
 
+// True when `raw` is a full address on a student domain whose school publishes a shape (a local-part regex) and the
+// local part does not fit it, which at sign-in usually means a typo. A hint only: it never blocks anyone.
+export function offShape(raw: string, shapes: Readonly<Record<string, string>>): boolean {
+  const value = normalizeEmail(raw);
+  const at = value.lastIndexOf("@");
+  const shape = at > 0 ? shapes[value.slice(at + 1)] : undefined;
+  if (!shape) return false;
+  try {
+    return !new RegExp(shape).test(value.slice(0, at));
+  } catch {
+    return false; // a bad pattern in the school row turns the hint off, never sign-in
+  }
+}
+
 // A same-origin path, or null. Rejects protocol-relative and absolute URLs.
 export function cleanNext(next: string | null | undefined): string | null {
   if (!next || next.length > 300) return null;

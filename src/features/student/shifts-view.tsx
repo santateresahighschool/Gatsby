@@ -5,7 +5,8 @@ import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
 import { Sheet } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
-import { NOW, addDays, clock, dayLabel, range, weekdayShort } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { addDays, clock, range, weekdayShort } from "@/lib/time";
 import { buzz } from "@/lib/device";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
@@ -60,6 +61,7 @@ async function share(s: ShiftWithCounts) {
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
 export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string }) {
+  const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
   const [mine, patch] = useOptimistic(initial, (cur: Mine, { shiftId, entry }: Patch): Mine => {
@@ -100,7 +102,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
   // When the first day with shifts is not today, say so and what is open then.
   const [firstDate, firstItems] = days[0] ?? [];
   const openFirst = firstItems?.filter((s) => !state(s).m && state(s).left > 0).length ?? 0;
-  const idle = tab === "upcoming" && firstDate && firstDate > NOW.date ? `Nothing today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(NOW.date, 1) ? "tomorrow" : weekdayShort(firstDate)}` : ""}` : null;
+  const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `Nothing today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : weekdayShort(firstDate)}` : ""}` : null;
 
   const open = shifts.find((s) => s.id === openId);
   const glyph = (s: ShiftWithCounts): GlyphState => {
@@ -111,7 +113,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
     return filled > 0 ? "filling" : "open";
   };
 
-  const when = (s: ShiftWithCounts) => `${dayLabel(s.date).replace("Today, ", "")} ${clock(s.start)}`;
+  const when = (s: ShiftWithCounts) => `${sc.dayLabel(s.date).replace("Today, ", "")} ${clock(s.start)}`;
   const clashOf = (s: ShiftWithCounts) => (mine[s.id] ? undefined : shifts.find((o) => mine[o.id] && overlaps(o, s)));
 
   // A failure shows in the sheet when it is open on that shift, otherwise as a toast.
@@ -184,7 +186,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         <div className="min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:items-start min-[900px]:gap-x-16">
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3 min-[900px]:pt-8">{dayHeading(date)}</h2>
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3 min-[900px]:pt-8">{dayHeading(date, sc.tz)}</h2>
             {items.map((s) => {
               const { m, left } = state(s);
               const full = !m && left <= 0;
@@ -233,7 +235,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
             <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
               <dt className="text-ink-3">When</dt>
               <dd>
-                {dayLabel(open.date).replace("Today, ", "")}, {range(open.start, open.end)}
+                {sc.dayLabel(open.date).replace("Today, ", "")}, {range(open.start, open.end)}
               </dd>
               <dt className="text-ink-3">Where</dt>
               <dd>{open.location}</dd>
