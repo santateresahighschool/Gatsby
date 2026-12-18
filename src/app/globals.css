@@ -245,6 +245,56 @@
   animation: fill 600ms var(--ease) both;
 }
 
+/* The mark loader: quarters grow out from the center clockwise, the whole mark holds, clears, loops.
+   The clear runs on the group so the quarters' overlap never shows as a seam. */
+.mark-q {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: 1600ms var(--ease) infinite;
+}
+.mark-q0 { animation-name: mark-q0; }
+.mark-q1 { animation-name: mark-q1; }
+.mark-q2 { animation-name: mark-q2; }
+.mark-q3 { animation-name: mark-q3; }
+@keyframes mark-q0 {
+  0% { opacity: 0; transform: scale(0.5); }
+  14%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes mark-q1 {
+  0%, 12% { opacity: 0; transform: scale(0.5); }
+  26%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes mark-q2 {
+  0%, 24% { opacity: 0; transform: scale(0.5); }
+  38%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes mark-q3 {
+  0%, 36% { opacity: 0; transform: scale(0.5); }
+  50%, 100% { opacity: 1; transform: scale(1); }
+}
+.mark-build {
+  animation: mark-clear 1600ms ease-in-out infinite;
+}
+@keyframes mark-clear {
+  0%, 76% { opacity: 1; }
+  94%, 100% { opacity: 0; }
+}
+@keyframes mark-pulse {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mark-q,
+  .mark-build {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+  .mark-loader {
+    animation: mark-pulse 1600ms ease-in-out infinite !important;
+  }
+}
+
 /* A 40px control that still answers a 44px tap. */
 .hit {
   position: relative;
