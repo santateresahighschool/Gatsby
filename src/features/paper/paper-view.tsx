@@ -52,19 +52,19 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [photo, setPhoto] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
-  const [done, setDone] = useState(false);
+  const [credited, setCredited] = useState<ReadonlySet<string>>(new Set()); // scans credited and not undone
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
 
   const shift = past.find((s) => s.id === shiftId);
+  const done = phase.kind === "draft" && credited.has(phase.scanId);
   const out = left === 0;
   const chosen = rows.filter((r) => r.include && r.personId && r.hours > 0);
 
   function reset() {
     setPhoto(null);
     setRows([]);
-    setDone(false);
     setPhase({ kind: "idle" });
   }
 
@@ -106,8 +106,9 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
       label,
       key: `paper:${scanId}`,
       fail: `Could not credit ${plural(payload.length)}`,
-      apply: () => setDone(true),
-      revert: () => setDone(false),
+      // Keyed by scan, so undoing a sheet after "Scan another" unlocks that sheet and never the one on screen.
+      apply: () => setCredited((c) => new Set(c).add(scanId)),
+      revert: () => setCredited((c) => new Set([...c].filter((x) => x !== scanId))),
       commit: async (id) => {
         batch = id;
         const r = await confirmSheet(id, scanId, payload);
