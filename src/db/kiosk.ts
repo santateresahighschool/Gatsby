@@ -21,7 +21,7 @@ export type NameHit = { person_id: string; display_name: string; grade: number |
 export type ScanResult = { action: "in" | "out" | "chained" | "just_in"; reasons?: string[]; [key: string]: unknown };
 export type Ticket = { ticket_id: string; method?: string; [key: string]: unknown };
 export type DoorItem = { id: string; shift_id: string; token: string; scanned_at: string };
-export type KioskPoll = { status: "unknown" | "revoked" | "ok" | "idle" | string; [key: string]: unknown };
+export type KioskPoll = { status: "unknown" | "revoked" | "ok" | "idle" | string; no_term?: boolean; [key: string]: unknown };
 
 type Fn = keyof Database["public"]["Functions"];
 type Args<F extends Fn> = Database["public"]["Functions"][F]["Args"];

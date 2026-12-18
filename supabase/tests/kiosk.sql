@@ -287,7 +287,7 @@ begin
   insert into public.access_grants (school_id, person_id, capability, scope_kind, granted_by)
   values (v_t, pg_temp.f('off1'), 'door', 'all', pg_temp.f('t1'));
   perform pg_temp.mkp('o1', v_o, 'student');
-  for k in select 's' || g from generate_series(1, 16) g loop
+  for k in select 's' || g from generate_series(1, 17) g loop
     perform pg_temp.mkp(k, v_t, 'student');
   end loop;
 
@@ -326,6 +326,9 @@ begin
   perform pg_temp.su2('recent', 's15');
   perform pg_temp.su2('old2', 's14');
   perform pg_temp.su2('gymA', 's16'); perform pg_temp.su2('later', 's16');
+  perform pg_temp.mksh2('oA', 'evA', 'R2', now() - interval '1 hour', now() - interval '8 minutes');
+  perform pg_temp.mksh2('oB', 'evA', 'R3', now() - interval '8 minutes', now() + interval '1 hour');
+  perform pg_temp.su2('oA', 's17'); perform pg_temp.su2('oB', 's17');
 end $$;
 
 -- ===================================================================== rooms
@@ -604,6 +607,19 @@ select pg_temp.runj('dsy', format($q$select public.door_sync(jsonb_build_array(
 select pg_temp.eq('door_sync: one final result per item', $q$select jsonb_array_length(pg_temp.getj('dsy'))::text || '/' || (pg_temp.getj('dsy') -> 0 ->> 'status') || '/' || (pg_temp.getj('dsy') -> 1 ->> 'error')$q$, '2/in/bad_pass');
 select pg_temp.back();
 select pg_temp.eq('door_sync: an old scan is flagged offline_door', $q$select ('offline_door' = any (attention_reasons))::text from public.sessions where person_id = {s14} and shift_id = {live}$q$, 'true');
+-- an offline door scan that syncs after a newer scan into another room never closes that newer session
+insert into public.pass_seeds (person_id) values (pg_temp.f('s17')) on conflict do nothing;
+insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method, device_id)
+values (pg_temp.f('g_oB_s17'), pg_temp.f('oB'), pg_temp.f('s17'), now() - interval '5 minutes', 'device_code', 'ck_s17');
+select pg_temp.as_('off1');
+select pg_temp.runj('ooo', format($q$select public.door_sync(jsonb_build_array(
+    jsonb_build_object('id', gen_random_uuid(), 'shift_id', %L, 'token', %L, 'scanned_at', now() - interval '10 minutes')))$q$,
+    pg_temp.f('oA'), pg_temp.pass('s17', -20)));
+select pg_temp.back();
+select pg_temp.eq('out of order: the old door scan lands', $q$select pg_temp.getj('ooo') -> 0 ->> 'status'$q$, 'in');
+select pg_temp.eq('out of order: the newer session stays open', $q$select (checked_out_at is null)::text from public.sessions where signup_id = {g_oB_s17}$q$, 'true');
+select pg_temp.eq('out of order: the old session ends when the newer one began, flagged', $q$select (checked_in_at = now() - interval '10 minutes' and checked_out_at = now() - interval '5 minutes' and 'out_of_order' = any (attention_reasons) and needs_attention)::text from public.sessions where signup_id = {g_oA_s17}$q$, 'true');
+select pg_temp.eq('out of order: nothing auto-closed, one session open', $q$select (select count(*) from public.sessions where person_id = {s17} and auto_closed)::text || '/' || (select count(*) from public.sessions where person_id = {s17} and checked_out_at is null)::text$q$, '0/1');
 select pg_temp.as_('st1');
 select pg_temp.errs('door: staff without a door grant are refused', $q$select public.door_scan({live}, 'junk')$q$, 'not_an_officer');
 select pg_temp.back();

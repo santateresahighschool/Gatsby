@@ -7,23 +7,7 @@
 --   success {"ok": true, ...}    problem {"ok": false, "error": "<code>", ...}
 -- Every rule lives here (ADR 0004). The server action only vouches for who the person is and the IP.
 
--- ===================================================================== roles
-
--- Staff scan and work the door like students do (ADR 0021 adds the role; this widens the check if it has not).
-do $$
-declare c record;
-begin
-  if not exists (select 1 from pg_constraint where conrelid = 'public.people'::regclass and contype = 'c'
-                  and pg_get_constraintdef(oid) like '%''staff''%') then
-    for c in select conname from pg_constraint
-              where conrelid = 'public.people'::regclass and contype = 'c'
-                and pg_get_constraintdef(oid) like '%role%' and pg_get_constraintdef(oid) like '%''teacher''%'
-                and pg_get_constraintdef(oid) not like '%grade%' loop
-      execute format('alter table public.people drop constraint %I', c.conname);
-    end loop;
-    alter table public.people add constraint people_role_check check (role in ('student', 'staff', 'teacher'));
-  end if;
-end $$;
+-- Roles are student and staff (ADR 0021, 20261221040000_access_grants); both scan and work the door alike.
 
 -- ===================================================================== rooms
 
@@ -208,10 +192,13 @@ revoke all on public.rooms, public.room_posters, public.kiosk_secrets, public.ki
 grant select on public.rooms to authenticated;
 grant insert (school_id, name, aliases, network_hint), update (name, aliases, network_hint, archived_at)
   on public.rooms to authenticated;
+drop policy if exists rooms_read on public.rooms;
 create policy rooms_read on public.rooms for select to authenticated
   using (public.is_teacher() and school_id = public.current_school_id());
+drop policy if exists rooms_insert on public.rooms;
 create policy rooms_insert on public.rooms for insert to authenticated
   with check (public.is_teacher() and school_id = public.current_school_id());
+drop policy if exists rooms_update on public.rooms;
 create policy rooms_update on public.rooms for update to authenticated
   using (public.is_teacher() and school_id = public.current_school_id())
   with check (school_id = public.current_school_id());
@@ -219,6 +206,7 @@ create policy rooms_update on public.rooms for update to authenticated
 -- Devices: teachers see everything except the secret, the token hash and the unlock state.
 grant select (id, school_id, room_id, name, paired_by, paired_at, last_seen_at, last_ip, revoked_at)
   on public.kiosk_devices to authenticated;
+drop policy if exists kiosk_devices_read on public.kiosk_devices;
 create policy kiosk_devices_read on public.kiosk_devices for select to authenticated
   using (public.is_teacher() and school_id = public.current_school_id());
 
@@ -395,7 +383,7 @@ declare
   v_target_id uuid; v_other uuid; v_id uuid;
   v_waitlisted boolean := false; v_live boolean := false;
   v_reasons text[] := coalesce(p_reasons, '{}');
-  v_out_at timestamptz;
+  v_out_at timestamptz; v_next timestamptz;
 begin
   perform pg_advisory_xact_lock(hashtextextended('scan:' || p_person.id::text, 0));
   select * into sc from public.schools where id = p_person.school_id;
@@ -532,13 +520,20 @@ begin
   end if;
 
   select * into g from public.signups where shift_id = v_target_id and person_id = p_person.id and state = 'active';
+  -- An offline door queue can land after the person already scanned in somewhere later. That newer session
+  -- stands; this one is recorded as having ended when the next one began, and flagged for review.
+  select min(x.checked_in_at) into v_next from public.sessions x
+   where x.person_id = p_person.id and x.checked_in_at > p_at;
+  if v_next is not null then
+    v_reasons := v_reasons || array['out_of_order'];
+  end if;
   begin
     -- Scanning in here while still open elsewhere (another room): walking in is the check-out there.
-    update public.sessions set checked_out_at = greatest(p_at, checked_in_at)
-     where person_id = p_person.id and checked_out_at is null;
-    insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method, device_id,
+    update public.sessions set checked_out_at = p_at
+     where person_id = p_person.id and checked_out_at is null and checked_in_at <= p_at;
+    insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, checked_out_at, method, device_id,
                                  scan_ticket_id, attention_reasons)
-    values (g.id, v_target_id, p_person.id, p_at, p_method, p_device_id, p_ticket, v_reasons)
+    values (g.id, v_target_id, p_person.id, p_at, v_next, p_method, p_device_id, p_ticket, v_reasons)
     returning * into v_row;
   exception when unique_violation then
     return public._err('device_in_use', jsonb_build_object('shift', public._shift_json(v_target_id)));
@@ -798,7 +793,9 @@ begin
     'code', v_code, 'seconds_left', v_secs, 'server_now', now(),
     'here', v_here, 'out', v_out, 'events', v_events,
     'next_since', now() - interval '10 seconds',
-    'poster_code', public._room_poster(d.room_id),
+    -- No term yet (a fresh school): the screen still runs, there is just no poster code to show.
+    'no_term', public.term_for(d.school_id) is null,
+    'poster_code', case when public.term_for(d.school_id) is not null then public._room_poster(d.room_id) end,
     'pin_set', coalesce((select pin_hash is not null from public.kiosk_secrets where school_id = d.school_id), false));
 end $$;
 
@@ -871,7 +868,7 @@ begin
            exists (select 1 from public.sessions se
                     where se.person_id = p.id and se.checked_out_at is null and se.shift_id = any (v_live)) as checked_in
       from public.people p
-     where p.school_id = d.school_id and p.status = 'active' and p.role in ('student', 'staff', 'teacher')
+     where p.school_id = d.school_id and p.status = 'active'
        and p.full_name ilike '%' || v_q || '%'
        and (exists (select 1 from public.signups g
                      where g.person_id = p.id and g.state = 'active' and g.slot = 'confirmed' and g.shift_id = any (v_live))
@@ -889,7 +886,7 @@ begin
   d := public._kiosk_unlocked(p_token, p_nonce);
   if d.id is null then return public._err('unlock_required'); end if;
   select * into v_p from public.people
-   where id = p_person_id and school_id = d.school_id and status = 'active' and role in ('student', 'staff', 'teacher');
+   where id = p_person_id and school_id = d.school_id and status = 'active';
   if not found then return public._err('not_allowed'); end if;
   update public.kiosk_devices set last_seen_at = now() where id = d.id;
   return public._scan_core(v_p, d.room_id, null, now(), 'kiosk', null, null, false, array['typed_name']);
@@ -1000,7 +997,7 @@ declare
   v_at timestamptz;
 begin
   select * into v_p from public.people where auth_user_id = p_auth_uid and status = 'active';
-  if not found or v_p.role not in ('student', 'staff', 'teacher') then return public._err('not_allowed'); end if;
+  if not found then return public._err('not_allowed'); end if;
   select * into t from public.scan_tickets where id = p_ticket_id for update;
   if not found then return public._err('bad_code'); end if;
   if t.school_id <> v_p.school_id then return public._err('not_allowed'); end if;
@@ -1097,7 +1094,7 @@ begin
     v_ws := floor(extract(epoch from v_at) / 30);
     select seed into v_seed from public.pass_seeds where person_id = v_pid;
     select * into v_p from public.people
-     where id = v_pid and school_id = v_a.school_id and status = 'active' and role in ('student', 'staff', 'teacher');
+     where id = v_pid and school_id = v_a.school_id and status = 'active';
     if v_seed is null or not found
        or v_parts[4] <> encode(substr(extensions.hmac(v_pid::text || '.' || v_w::text, v_seed, 'sha256'), 1, 8), 'hex') then
       v_res := public._err('bad_pass');
@@ -1168,7 +1165,9 @@ begin
    where se2.id = p_session_id and s.school_id = v_t.school_id;
   if not found then raise exception 'session_not_found'; end if;
   if se.claimed_out_at is null or not se.auto_closed then raise exception 'no_leave_time'; end if;
-  update public.sessions set checked_out_at = claimed_out_at, auto_closed = false where id = se.id;
+  update public.sessions set checked_out_at = claimed_out_at, auto_closed = false
+   where id = se.id and auto_closed and claimed_out_at is not null;
+  if not found then raise exception 'no_leave_time'; end if;
   return public._credit_signup(se.signup_id, v_t.id);
 end $$;
 

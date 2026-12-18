@@ -12,7 +12,10 @@ begin
    where se2.id = p_session_id and s.school_id = v_t.school_id;
   if not found then raise exception 'session_not_found'; end if;
   if se.claimed_out_at is null or not se.auto_closed then raise exception 'no_leave_time'; end if;
-  update public.sessions set checked_out_at = claimed_out_at, auto_closed = false where id = se.id;
+  -- Re-checked on write: a proposal applied meanwhile has already closed the session, and that answer stands.
+  update public.sessions set checked_out_at = claimed_out_at, auto_closed = false
+   where id = se.id and auto_closed and claimed_out_at is not null;
+  if not found then raise exception 'no_leave_time'; end if;
   update public.checkout_proposals set status = 'dismissed', decided_by = v_t.id, decided_at = now()
    where session_id = se.id and status = 'pending';
   return public._credit_signup(se.signup_id, v_t.id);
