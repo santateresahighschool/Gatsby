@@ -190,6 +190,8 @@ export function write(w: WriteSpec): Promise<boolean> {
 // Retry is the same intent, so it keeps its request id.
 function retry(e: Entry) {
   if (e.state !== "failed" || e.scope !== scope) return;
+  // A retry reaches the server after anything already queued, so it orders after them too.
+  e.seq = seq++;
   e.state = "pending";
   setLocal(e, true);
   remember(e);
@@ -261,7 +263,7 @@ function run(e: Entry, dir: "commit" | "undo"): Promise<boolean> {
   const w = e.w!;
   const lane = lanes.get(w.key) ?? { tail: Promise.resolve(), n: 0, entries: [] };
   lanes.set(w.key, lane);
-  if (!lane.entries.includes(e)) lane.entries = [...lane.entries, e].sort((a, b) => a.seq - b.seq);
+  lane.entries = [...lane.entries.filter((x) => x !== e), e].sort((a, b) => a.seq - b.seq);
   const goal = dir === "commit";
   const op: Op = { seq: seq++, id: goal ? e.commitId : e.undoId, commit: goal ? w.commit : w.undoCommit! };
   lane.n++;
@@ -276,7 +278,14 @@ function run(e: Entry, dir: "commit" | "undo"): Promise<boolean> {
         e.error = r.ok ? undefined : r.error;
         lane.n--;
         active--;
-        if (lane.n === 0) settle(w.key, lane);
+        if (lane.n === 0) {
+          try {
+            settle(w.key, lane);
+          } catch (err) {
+            // A throwing apply or revert must not strand the lane or reject its tail.
+            console.error(err);
+          }
+        }
       } finally {
         refresh();
         resolve(r.ok);

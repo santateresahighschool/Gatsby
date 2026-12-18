@@ -316,6 +316,24 @@ test("a failed write superseded by a newer one that landed stays silent and does
   assert.equal(await undo(), false, "the failed one left the stack");
 });
 
+test("a Retry queued behind a newer in-flight write counts as the newer one", async () => {
+  let v = "a";
+  const set = (to: string, commit: Commit) => {
+    const from = v;
+    return write({ label: `Set ${to}`, key: "shift:2:title", apply: () => (v = to), revert: () => (v = from), commit, undoCommit: ok });
+  };
+  let calls = 0;
+  const flaky: Commit = async () => (++calls === 1 ? { ok: false, error: "Nope" } : { ok: true });
+  assert.equal(await set("b", flaky), false);
+  const retry = getToasts().find((t: { tone: string }) => t.tone === "error")!.action!;
+  const pc = set("c", later(10, { ok: false, error: "Late" }));
+  retry.run();
+  assert.equal(await pc, false);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(v, "b", "the Retry reached the server last, so its value stands");
+  assert.ok(!getToasts().some((t: { tone: string; text: string }) => t.tone === "error" && t.text.includes("Late")), "the older failure is superseded");
+});
+
 test("every write gets its own request id; a replay and a Retry resend the same one; an undo has its own", async () => {
   const ids: string[] = [];
   let calls = 0;
