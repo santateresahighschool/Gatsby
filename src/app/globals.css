@@ -295,6 +295,11 @@
   }
 }
 
+/* J and K scroll a row into view clear of the sticky column and group headers. */
+[data-row] {
+  scroll-margin-top: 60px;
+}
+
 /* A 40px control that still answers a 44px tap. */
 .hit {
   position: relative;
@@ -303,4 +308,13 @@
   content: "";
   position: absolute;
   inset: -2px 0;
+}
+
+/* Print: the console prints as a plain landscape list, with no sidebar, header or floating bars. */
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  .teacher aside, .teacher nav, .teacher header, .teacher [role="tooltip"], [aria-live] { display: none !important; }
+  .teacher, .teacher main { display: block !important; height: auto !important; overflow: visible !important; border: 0 !important; margin: 0 !important; }
+  .teacher .scroll-y { overflow: visible !important; height: auto !important; }
+  .teacher [class*="sticky"] { position: static !important; }
 }

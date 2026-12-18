@@ -120,6 +120,20 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
     },
   });
 
+  // The pending review count rides in the tab title, "(5) Review · Gatsby", so a background tab still says there is work.
+  const count = t.reviewCount;
+  useEffect(() => {
+    const paint = () => {
+      const bare = document.title.replace(/^\(\d+\) /, "");
+      const want = count ? `(${count}) ${bare}` : bare;
+      if (document.title !== want) document.title = want;
+    };
+    paint();
+    const seen = new MutationObserver(paint);
+    seen.observe(document.head, { childList: true, characterData: true, subtree: true });
+    return () => seen.disconnect();
+  }, [count]);
+
   // Esc in a field lets go of the field first, so the next Esc can close a layer or go back.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

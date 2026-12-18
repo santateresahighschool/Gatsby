@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { Glyph } from "@/ui/glyph";
+import { GradeChip } from "@/ui/grade-chip";
 import { Kbd } from "@/ui/kbd";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
@@ -274,6 +275,7 @@ function Grid({
                       >
                         <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
                         <span className={cn("font-medium", r.flag && "text-warn")}>{r.student.name}</span>
+                        <GradeChip grade={r.student.grade} />
                         <span className={cn("num", r.flag ? "text-warn" : "text-ink-3")}>{missing(r) ? "—" : hours(credit(r))}</span>
                       </button>
                     );
