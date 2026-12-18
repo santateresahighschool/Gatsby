@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Mark } from "@/ui/wordmark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Receipt, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -60,6 +60,7 @@ const GO: Record<string, string> = {
   c: "/teacher/calendar",
   u: "/teacher/students",
   p: "/teacher/paper",
+  m: "/teacher/purchases",
   ",": "/teacher/settings",
 };
 
@@ -86,12 +87,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
       if (pending.current !== null) window.clearTimeout(pending.current);
       pending.current = window.setTimeout(() => (pending.current = null), 1200);
     },
-    t: (e) => void go("t")(e),
-    r: (e) => void go("r")(e),
-    s: (e) => void go("s")(e),
-    u: (e) => void go("u")(e),
-    p: (e) => void go("p")(e),
-    ",": (e) => void go(",")(e),
+    ...Object.fromEntries(Object.keys(GO).filter((k) => k !== "c").map((k) => [k, (e: KeyboardEvent) => void go(k)(e)])),
     c: (e) => {
       if (go("c")(e)) return;
       e.preventDefault();
@@ -203,6 +199,7 @@ function Rail() {
       <Row href="/teacher/calendar" icon={Calendar} active={is("/teacher/calendar")}>Calendar</Row>
       <Row href="/teacher/students" icon={Users} active={is("/teacher/students")}>Students</Row>
       <Row href="/teacher/paper" icon={FileScan} active={is("/teacher/paper")}>Paper</Row>
+      <Row href="/teacher/purchases" icon={Receipt} active={is("/teacher/purchases")}>Purchases</Row>
 
       <div className="mt-5 mb-1 px-2 text-[12px] text-ink-3">Views</div>
       <Row href="/teacher/signups?view=missing" icon={ListFilter} active={is("/teacher/signups", "missing")}>Missing check-out</Row>
@@ -266,7 +263,7 @@ function TabBar() {
   const kiosk = useFlag("kiosk");
   const [more, setMore] = useState(false);
   const on = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
-  const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/paper") || pathname.startsWith("/teacher/settings");
+  const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/paper") || pathname.startsWith("/teacher/purchases") || pathname.startsWith("/teacher/settings");
   const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 active:scale-[0.98]";
   const close = () => setMore(false);
   const link = "flex h-12 items-center gap-3 rounded-control px-2 text-[16px] text-ink";
@@ -289,6 +286,7 @@ function TabBar() {
         <div className="flex flex-col">
           <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
           <Link href="/teacher/paper" onClick={close} className={link}><FileScan size={20} strokeWidth={1.5} className="text-ink-3" />Paper</Link>
+          <Link href="/teacher/purchases" onClick={close} className={link}><Receipt size={20} strokeWidth={1.5} className="text-ink-3" />Purchases</Link>
           <Link href="/teacher/signups?view=missing" onClick={close} className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
           <Link href="/teacher/settings" onClick={close} className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
           {kiosk && <Link href="/kiosk" onClick={close} className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}

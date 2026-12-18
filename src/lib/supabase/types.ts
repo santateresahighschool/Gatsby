@@ -2231,6 +2231,102 @@ export type Database = {
           },
         ]
       }
+      purchase_requests: {
+        Row: {
+          account: string
+          amount_cents: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          requested_by: string
+          school_id: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          amount_cents: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          reason?: string | null
+          requested_by: string
+          school_id: string
+          status?: string
+          title: string
+        }
+        Update: {
+          account?: string
+          amount_cents?: number
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          reason?: string | null
+          requested_by?: string
+          school_id?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "purchase_requests_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -4531,6 +4627,29 @@ export type Database = {
       curve_state: { Args: { p_assignment: string }; Returns: Json }
       curve_target: { Args: { p_assignment: string }; Returns: number }
       decide_checkout_proposal: { Args: { p_apply: boolean; p_id: string }; Returns: undefined }
+      decide_purchase: {
+        Args: { p_approve: boolean; p_id: string; p_reason?: string }
+        Returns: {
+          account: string
+          amount_cents: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          requested_by: string
+          school_id: string
+          status: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "purchase_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       delete_empty_shifts: {
         Args: { p_batch_id: string; p_shift_ids: string[] }
         Returns: Json
@@ -5078,6 +5197,29 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reopen_purchase: {
+        Args: { p_id: string }
+        Returns: {
+          account: string
+          amount_cents: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          requested_by: string
+          school_id: string
+          status: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "purchase_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       request_hours: {
         Args: { p_description: string; p_hours: number }
         Returns: {
@@ -5096,6 +5238,29 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "hours_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      request_purchase: {
+        Args: { p_account: string; p_amount_cents: number; p_id: string; p_note?: string; p_title: string }
+        Returns: {
+          account: string
+          amount_cents: number
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          reason: string | null
+          requested_by: string
+          school_id: string
+          status: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "purchase_requests"
           isOneToOne: true
           isSetofReturn: false
         }

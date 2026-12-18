@@ -16,6 +16,7 @@ const PAGES = [
   { label: "Calendar", href: "/teacher/calendar", keys: ["G", "C"] },
   { label: "Students", href: "/teacher/students", keys: ["G", "U"] },
   { label: "Paper", href: "/teacher/paper", keys: ["G", "P"] },
+  { label: "Purchases", href: "/teacher/purchases", keys: ["G", "M"] },
   { label: "Settings", href: "/teacher/settings", keys: ["G", ","] },
 ];
 

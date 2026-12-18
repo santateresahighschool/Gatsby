@@ -18,6 +18,7 @@ export const ROUTES: Route[] = [
   root("review", "Review", "/teacher/review"),
   root("students", "Students", "/teacher/students"),
   root("paper", "Paper", "/teacher/paper"),
+  root("purchases", "Purchases", "/teacher/purchases"),
   root("settings", "Settings", "/teacher/settings"),
 ];
 
