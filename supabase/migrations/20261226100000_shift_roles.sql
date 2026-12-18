@@ -8,8 +8,11 @@ create or replace function pg_temp.extend_kinds(p_table regclass, p_col text, p_
 language plpgsql as $$
 declare c record; v text[];
 begin
+  -- Only pure kind-list checks: the whole definition is `CHECK ((<col> = ANY (ARRAY[...])))`. Anything else that mentions the
+  -- column (hours_entries_kind_link ties kind to signup_id / request_id) is left alone, so a second run cannot flatten it.
   for c in select conname, pg_get_constraintdef(oid) as d from pg_constraint
-            where conrelid = p_table and contype = 'c' and pg_get_constraintdef(oid) like '%' || p_col || ' = ANY%' loop
+            where conrelid = p_table and contype = 'c'
+              and pg_get_constraintdef(oid) ~ ('^CHECK \(+' || p_col || ' = ANY \(+ARRAY\[[^\]]*\]\)+(::text\[\])?\)*$') loop
     select array_agg(distinct x) into v from unnest(array_cat(
       (select array_agg(m[1]) from regexp_matches(c.d, '''([a-z_0-9]+)''::text', 'g') m), p_add)) x;
     execute format('alter table %s drop constraint %I', p_table, c.conname);
@@ -66,6 +69,51 @@ alter table public.schools
   add column if not exists minimum_days date[] not null default '{}',
   add column if not exists minimum_day_end time;
 grant update (minimum_days, minimum_day_end) on public.schools to authenticated;
+
+-- ---------- staff-only data stays out of students' reach ----------
+-- shifts_read: everyone in the school sees published shifts, but a student never sees an audience='staff' shift.
+-- (Non-students include teachers, admins and staff; is_teacher() stays the only teacher test.)
+drop policy if exists shifts_read on public.shifts;
+create policy shifts_read on public.shifts for select to authenticated
+  using (school_id = public.current_school_id()
+         and (public.is_teacher()
+              or ((publish_at is null or publish_at <= now())
+                  and (audience <> 'staff'
+                       or exists (select 1 from public.people p where p.auth_user_id = auth.uid() and p.role <> 'student')))));
+
+-- account_code is readable by nobody through the tables: the select grant is per column and leaves it out.
+-- Teachers read it through shift_account_codes() / hours_account_codes() (security definer, teacher only).
+-- A column added to shifts or hours_entries later needs its own `grant select (col)` for the app to read it.
+do $$
+declare v_cols text;
+begin
+  revoke select on public.shifts from authenticated;
+  select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols
+    from pg_attribute where attrelid = 'public.shifts'::regclass and attnum > 0 and not attisdropped and attname <> 'account_code';
+  execute 'grant select (' || v_cols || ') on public.shifts to authenticated';
+
+  revoke select on public.hours_entries from authenticated;
+  select string_agg(quote_ident(attname), ', ' order by attnum) into v_cols
+    from pg_attribute where attrelid = 'public.hours_entries'::regclass and attnum > 0 and not attisdropped and attname <> 'account_code';
+  execute 'grant select (' || v_cols || ') on public.hours_entries to authenticated';
+end $$;
+
+create or replace function public.shift_account_codes() returns table (shift_id uuid, account_code text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_teacher() then raise exception 'not_a_teacher'; end if;
+  return query select s.id, s.account_code from public.shifts s
+   where s.school_id = public.current_school_id() and s.account_code is not null;
+end $$;
+
+create or replace function public.hours_account_codes(p_person_id uuid default null) returns table (entry_id uuid, account_code text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_teacher() then raise exception 'not_a_teacher'; end if;
+  return query select h.id, h.account_code from public.hours_entries h
+   where h.school_id = public.current_school_id() and h.account_code is not null
+     and (p_person_id is null or h.person_id = p_person_id);
+end $$;
 
 -- ---------- templates ----------
 
@@ -491,6 +539,8 @@ begin
           jsonb_build_object('credited', true, 'review_status', g.review_status, 'reviewed_by', g.reviewed_by,
             'reviewed_at', g.reviewed_at, 'session_checked_out_at', se.checked_out_at, 'shift_id', s.id));
       else
+        -- Removing a signup voids its hours; one already reviewed present keeps its verified credit and is reported instead.
+        if g.review_status = 'present' then raise exception 'already_credited'; end if;
         perform public._remove_signup(g.id, 'cancelled: ' || trim(p_reason), v_t.id);
         insert into public.batch_items (batch_id, signup_id, before) values (p_batch_id, g.id,
           jsonb_build_object('credited', false, 'slot', g.slot, 'review_status', g.review_status, 'shift_id', s.id));
@@ -599,6 +649,7 @@ begin
                reviewed_by = (it.before ->> 'reviewed_by')::uuid,
                reviewed_at = (it.before ->> 'reviewed_at')::timestamptz
          where id = it.signup_id;
+        if it.before ->> 'review_status' = 'present' then perform public._credit_signup(it.signup_id, v_t.id); end if;
 
       elsif b.kind = 'create_night' then
         v_sid := (it.before ->> 'shift_id')::uuid;
@@ -626,12 +677,12 @@ revoke all on function
   public.create_night(uuid, text, date, text, jsonb, smallint[], date, text),
   public.duplicate_event(uuid, uuid, date, time), public.save_template(uuid, text),
   public.bulk_add_hours(uuid, uuid[], numeric, text, text, text, text, date),
-  public.cancel_shift(uuid, uuid, text, boolean)
+  public.cancel_shift(uuid, uuid, text, boolean), public.shift_account_codes(), public.hours_account_codes(uuid)
   from public, anon, authenticated;
 grant execute on function
   public.set_signup_note(uuid, text), public.series_preview(smallint[], date, date),
   public.create_night(uuid, text, date, text, jsonb, smallint[], date, text),
   public.duplicate_event(uuid, uuid, date, time), public.save_template(uuid, text),
   public.bulk_add_hours(uuid, uuid[], numeric, text, text, text, text, date),
-  public.cancel_shift(uuid, uuid, text, boolean)
+  public.cancel_shift(uuid, uuid, text, boolean), public.shift_account_codes(), public.hours_account_codes(uuid)
   to authenticated;

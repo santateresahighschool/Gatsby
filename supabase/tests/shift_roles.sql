@@ -231,6 +231,105 @@ select pg_temp.eq('undo cancel: the removed signup is restored', $q$select state
 select pg_temp.eq('undo cancel: the credit is voided',
   $q$select count(*)::text from public.hours_entries where person_id = {s1} and kind = 'shift' and voided_at is null$q$, '0');
 
+-- ===================================================================== staff-only data stays hidden from students
+
+do $$
+declare v_ev uuid;
+begin
+  insert into public.events (school_id, title, location, credit_rule, fixed_hours, created_by)
+  values (pg_temp.f('T'), 'Staff Night', 'Gate', 'fixed', 2, pg_temp.f('t1')) returning id into v_ev;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity, role_name, audience, pay, account_code)
+  values (v_ev, pg_temp.f('T'), now() + interval '2 days', now() + interval '2 days 2 hours', 2, 'Security', 'staff', 'paid', '4421');
+  insert into public.hours_entries (school_id, person_id, kind, hours, reason, created_by, pay, account_code)
+  values (pg_temp.f('T'), pg_temp.f('s1'), 'manual', 1, 'Paid gate', pg_temp.f('t1'), 'paid', '7788');
+end $$;
+
+select pg_temp.as_('s1');
+select pg_temp.eq('privacy: a student sees no staff-audience shift',
+  $q$select count(*)::text from public.shifts where audience = 'staff'$q$, '0');
+select pg_temp.eq('privacy: a student still sees the students shifts',
+  $q$select (count(*) > 0)::text from public.shifts where audience = 'students'$q$, 'true');
+select pg_temp.errs('privacy: a student cannot select shifts.account_code',
+  $q$select account_code from public.shifts$q$, 'permission denied for table shifts');
+select pg_temp.errs('privacy: a student cannot select hours_entries.account_code',
+  $q$select account_code from public.hours_entries$q$, 'permission denied for table hours_entries');
+select pg_temp.errs('privacy: select * on shifts is refused too', $q$select * from public.shifts$q$, 'permission denied for table shifts');
+select pg_temp.eq('privacy: a student still reads own ledger columns',
+  $q$select count(*)::text from (select id, person_id, kind, hours, reason, effective_at, void_reason from public.hours_entries) x where person_id = {s1} and reason = 'Paid gate'$q$, '1');
+select pg_temp.errs('privacy: a student cannot call shift_account_codes', $q$select * from public.shift_account_codes()$q$, 'not_a_teacher');
+select pg_temp.errs('privacy: a student cannot call hours_account_codes', $q$select * from public.hours_account_codes()$q$, 'not_a_teacher');
+select pg_temp.as_('t1');
+select pg_temp.eq('privacy: a teacher sees the staff shifts', $q$select (count(*) > 0)::text from public.shifts where audience = 'staff'$q$, 'true');
+select pg_temp.eq('privacy: a teacher reads shift account codes through the function',
+  $q$select bool_or(account_code = '4421')::text from public.shift_account_codes()$q$, 'true');
+select pg_temp.eq('privacy: a teacher reads ledger account codes through the function',
+  $q$select account_code from public.hours_account_codes({s1})$q$, '7788');
+select pg_temp.back();
+
+-- ===================================================================== cancel keeps verified hours; undo restores them
+
+do $$
+declare v_ev uuid; v_sh uuid; v_a uuid; v_b uuid;
+begin
+  insert into public.events (school_id, title, location, credit_rule, fixed_hours, created_by)
+  values (pg_temp.f('T'), 'Verified Night', 'Gym', 'fixed', 2, pg_temp.f('t1')) returning id into v_ev;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity, role_name)
+  values (v_ev, pg_temp.f('T'), now() - interval '3 hours', now() - interval '1 hour', 5, 'Usher') returning id into v_sh;
+  perform pg_temp.put('shD', v_sh);
+  insert into public.signups (shift_id, person_id, slot) values (v_sh, pg_temp.f('s1'), 'confirmed') returning id into v_a;
+  insert into public.signups (shift_id, person_id, slot) values (v_sh, pg_temp.f('s2'), 'confirmed') returning id into v_b;
+  perform pg_temp.put('gD1', v_a);
+  perform pg_temp.put('gD2', v_b);
+  perform public._credit_signup(v_a, pg_temp.f('t1'));
+end $$;
+
+select pg_temp.as_('t1');
+select pg_temp.put('b6', gen_random_uuid());
+select pg_temp.eq('cancel: a present signup is reported skipped',
+  $q$select (public.cancel_shift({b6}, {shD}, 'Power cut', false) -> 'skipped' -> 0 ->> 'reason')$q$, 'already_credited');
+select pg_temp.back();
+select pg_temp.eq('cancel: the verified hours survive', $q$select count(*)::text from public.hours_entries where signup_id = {gD1} and voided_at is null$q$, '1');
+select pg_temp.eq('cancel: the verified signup stays active', $q$select state from public.signups where id = {gD1}$q$, 'active');
+select pg_temp.eq('cancel: the unreviewed signup is still removed', $q$select state from public.signups where id = {gD2}$q$, 'removed');
+
+do $$
+declare v_ev uuid; v_sh uuid; v_a uuid;
+begin
+  insert into public.events (school_id, title, location, credit_rule, fixed_hours, created_by)
+  values (pg_temp.f('T'), 'Undo Night', 'Gym', 'fixed', 2, pg_temp.f('t1')) returning id into v_ev;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity, role_name)
+  values (v_ev, pg_temp.f('T'), now() - interval '1 hour', now() + interval '1 hour', 5, 'Usher') returning id into v_sh;
+  perform pg_temp.put('shE', v_sh);
+  insert into public.signups (shift_id, person_id, slot) values (v_sh, pg_temp.f('s3'), 'confirmed') returning id into v_a;
+  perform pg_temp.put('gE', v_a);
+  insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method)
+  values (v_a, v_sh, pg_temp.f('s3'), now() - interval '50 minutes', 'kiosk');
+  perform public._credit_signup(v_a, pg_temp.f('t1'));
+end $$;
+
+select pg_temp.as_('t1');
+select pg_temp.put('b7', gen_random_uuid());
+select pg_temp.val($q$select public.cancel_shift({b7}, {shE}, 'Fire drill', true)::text$q$);
+select pg_temp.val($q$select public.undo_batch({b7}, 'oops')::text$q$);
+select pg_temp.back();
+select pg_temp.eq('undo cancel: a signup that was present is re-credited',
+  $q$select count(*)::text || '/' || coalesce(max(hours)::text, '-') from public.hours_entries where signup_id = {gE} and kind = 'shift' and voided_at is null$q$, '1/2.00');
+select pg_temp.eq('undo cancel: and is present again', $q$select review_status from public.signups where id = {gE}$q$, 'present');
+
+-- ===================================================================== a second apply changes nothing
+
+\i supabase/migrations/20261226100000_shift_roles.sql
+select pg_temp.eq('rerun: hours_entries_kind_link keeps its signup_id and request_id checks',
+  $q$select (d like '%signup_id%' and d like '%request_id%' and d like '%stipend%' and d like '%retro%')::text from (select pg_get_constraintdef(oid) d from pg_constraint where conrelid = 'public.hours_entries'::regclass and conname = 'hours_entries_kind_link') x$q$, 'true');
+select pg_temp.eq('rerun: the kind list check still lists stipend and retro and is a pure list',
+  $q$select count(*)::text from pg_constraint where conrelid = 'public.hours_entries'::regclass and pg_get_constraintdef(oid) like '%kind = ANY%' and pg_get_constraintdef(oid) like '%stipend%' and pg_get_constraintdef(oid) not like '%signup_id%'$q$, '1');
+select pg_temp.errs('rerun: a shift entry without a signup is still refused',
+  $q$insert into public.hours_entries (school_id, person_id, kind, hours, reason) values ({T}, {s1}, 'shift', 1, 'x')$q$,
+  'new row for relation "hours_entries" violates check constraint "hours_entries_kind_link"');
+select pg_temp.as_('s1');
+select pg_temp.eq('rerun: a student still sees no staff shift', $q$select count(*)::text from public.shifts where audience = 'staff'$q$, '0');
+select pg_temp.back();
+
 -- ===================================================================== summary
 
 \o

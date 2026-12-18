@@ -2756,6 +2756,20 @@ export type Database = {
         Args: { p_event_id: string; p_name: string }
         Returns: string
       }
+      shift_account_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_code: string
+          shift_id: string
+        }[]
+      }
+      hours_account_codes: {
+        Args: { p_person_id?: string }
+        Returns: {
+          account_code: string
+          entry_id: string
+        }[]
+      }
       series_preview: {
         Args: { p_from: string; p_until?: string; p_weekdays: number[] }
         Returns: {
