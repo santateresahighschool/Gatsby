@@ -213,7 +213,8 @@ function Rail() {
         <Row href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</Row>
         {kiosk && <Row href="/kiosk" icon={Monitor}>Kiosk</Row>}
         <form action={signOut}>
-          <button type="submit" className="flex h-7 w-full items-center rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
+          <button type="submit" className="flex h-7 w-full items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
+            <span aria-hidden className="w-[15px] shrink-0" />
             Sign out
           </button>
         </form>
