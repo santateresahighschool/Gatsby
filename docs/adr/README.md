@@ -41,3 +41,4 @@
 - [0040 Gatsby is ASB management for any school](0040-asb-management-platform.md) (item 1, the ledger, superseded by 0045)
 - [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
 - [0045 Daisy owns club money and RPOs, Gatsby does not own the ledger, and Gatsby stays free for now](0045-daisy-owns-club-money-gatsby-stays-free.md)
+- [0046 Front page says ASB, done](0046-front-page-says-asb-done.md)
