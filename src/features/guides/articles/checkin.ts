@@ -348,7 +348,7 @@ export const CHECKIN: Guide[] = [
     faq: [
       {
         q: "Does Gatsby use student data to train AI?",
-        a: "No. Google user data is never used to train AI models, and the photos read by Paper In are never stored.",
+        a: "No. Google user data is never used to train AI models, and a photo read by Paper In is sent once to be read and never saved by Gatsby, with the reading service asked not to keep it.",
       },
     ],
     related: ["sign-up-without-collecting-student-info", "volunteer-hours-leaderboard", "stop-buddy-check-ins"],

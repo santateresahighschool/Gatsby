@@ -8,7 +8,9 @@ Gatsby publishes 30 plain-language articles that answer the questions a teacher,
 
 The content is static TypeScript in `src/features/guides/articles/`, three files by topic (sign-ups, service hours, check-in), each article a typed `Guide` with an answer-first lede, numbered steps, a "Where Gatsby fits" section, an FAQ and related slugs. Pages follow the joinvenn.org guides layout (a back link, a large tight title, the lede, a byline by Joshua Hwang with read time, a sticky table of contents on wide screens) and render it with Article, BreadcrumbList and FAQPage JSON-LD, and the sitemap is built from the same list so a new article is listed by adding it. A node test holds the shape: unique slugs, complete fields, every related and inline link resolving, no Gatsby price stated, and the sitemap and proxy wiring.
 
-An article never states a price for Gatsby: students are free forever, schools are free in the limited beta, and districts write to hello@antiwhisper.com. Statements about other products carry "at the time of writing" and point the reader to their current pages. The top-nav link to Articles is added with the front page, not here.
+An article never states a price for Gatsby: students are free forever, schools are free in the limited beta, and districts write to hello@antiwhisper.com. Statements about other products carry "at the time of writing" and point the reader to their current pages. The northstar rule that public pages never name a competitor is amended for these articles only: they name SignUp.com, SignUpGenius, MobileServe and Track It Forward because teachers search for "SignUpGenius alternative", and only the comparison steps do it, with facts that carry "at the time of writing". The front page and every other public page keep the rule (ADR 0031).
+
+The top-nav link to Articles is added with the front page, not here.
 
 ## Why
 

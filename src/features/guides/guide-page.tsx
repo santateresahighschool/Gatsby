@@ -64,7 +64,7 @@ export const AUTHOR = "Joshua Hwang";
 export const dateLabel = new Date(UPDATED).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export const wrap = "mx-auto w-full max-w-[768px] px-6";
-export const label = "text-[12px] font-medium uppercase tracking-[0.08em] text-ink-3";
+export const label = "text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2";
 
 // The frame shared by the index and every article: wordmark and Sign in on top, the page, the footer links.
 export function GuideFrame({ children }: { children: React.ReactNode }) {
@@ -127,7 +127,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
         </div>
       </div>
       <div className="mx-auto grid w-full max-w-[768px] px-6 pt-12 xl:max-w-none xl:grid-cols-[1fr_minmax(0,720px)_1fr]">
-        <div className="hidden justify-end pr-8 xl:flex">
+        <div className="hidden items-start justify-end pr-8 xl:flex">
           <Toc items={toc} />
         </div>
         <article className="flex min-w-0 flex-col gap-12">

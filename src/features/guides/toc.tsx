@@ -22,8 +22,9 @@ export function Toc({ items }: { items: { id: string; text: string }[] }) {
       {items.map((i) => (
         <a
           key={i.id}
+          aria-current={active === i.id ? "location" : undefined}
           href={`#${i.id}`}
-          className={cn("border-l-2 py-1 pl-3 leading-[18px]", active === i.id ? "border-ink text-ink" : "border-line text-ink-3 hover:text-ink")}
+          className={cn("border-l-2 py-1 pl-3 leading-[18px]", active === i.id ? "border-ink text-ink" : "border-line text-ink-2 hover:text-ink")}
         >
           {i.text}
         </a>
