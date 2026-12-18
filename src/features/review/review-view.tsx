@@ -180,6 +180,7 @@ function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decision) => v
   return (
     <div
       ref={card}
+      data-no-swipe
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}

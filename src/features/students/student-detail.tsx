@@ -24,7 +24,7 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
 
   return (
     <>
-      <ViewHeader crumbs={["Students", name]} />
+      <ViewHeader crumbs={[{ label: "Students", href: "/teacher/students" }, name]} />
       <div className="flex min-h-0 flex-1 max-[899px]:flex-col max-[899px]:overflow-y-auto">
         <div className="scroll-y flex-1 max-[899px]:flex-none max-[899px]:overflow-visible">
           <div className="max-w-[720px] px-8 py-8 max-[899px]:px-4 max-[899px]:py-6">
