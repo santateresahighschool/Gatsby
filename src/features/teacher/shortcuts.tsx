@@ -47,9 +47,9 @@ export function ShortcutSheet({ open, onOpenChange }: { open: boolean; onOpenCha
             <h2 className="mb-2 text-[12px] font-medium text-ink-3">{s.title}</h2>
             <ul>
               {s.rows.map(([label, keys]) => (
-                <li key={label} className="flex h-8 items-center justify-between gap-4 text-[13px]">
+                <li key={label} className="flex min-h-8 items-center justify-between gap-4 text-[13px]">
                   <span>{label}</span>
-                  <span className="flex items-center gap-1">
+                  <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
                     {keys.map((k) => (
                       <Kbd key={k}>{k}</Kbd>
                     ))}

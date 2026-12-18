@@ -67,7 +67,7 @@ export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
                   key={s.id}
                   data-row={s.id}
                   onMouseDown={() => nav.setCurrent(s.id)}
-                  className="group/row relative grid h-8 grid-cols-[16px_136px_minmax(0,1.3fr)_minmax(0,1fr)_88px_64px_48px] items-center gap-3 px-4 hover:bg-panel max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[16px_minmax(0,1fr)_auto] max-[899px]:gap-x-3 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
+                  className="group/row relative grid h-8 grid-cols-[14px_136px_minmax(0,1.3fr)_minmax(0,1fr)_88px_64px_48px] items-center gap-3 pr-4 pl-8 hover:bg-panel [&>svg:first-of-type]:ml-0.5 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[14px_minmax(0,1fr)_auto] max-[899px]:gap-x-2 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
                 >
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />

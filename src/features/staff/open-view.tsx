@@ -237,7 +237,7 @@ function OpenRow({ s, waitlist, selected, onOpen, onClaim }: { s: Row; waitlist:
         <Button
           size="md"
           variant={st.button === "Claim" || st.button === "Retry" ? "primary" : "outline"}
-          className="relative z-10 h-11 w-auto shrink-0 rounded-full px-4 text-[15px]"
+          className="relative z-10 h-11 w-auto min-w-24 shrink-0 rounded-full px-4 text-[15px]"
           title={st.button === "Claim" ? "Claim (C)" : undefined}
           onClick={onClaim}
         >
