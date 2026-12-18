@@ -13,7 +13,7 @@ const tabs = [
   { href: "/leaderboard", label: "Leaderboard", Icon: ListOrdered },
 ];
 
-// Floating capsule, plus one round Scan button that only exists while a shift is in its scan window.
+// Floating capsule, plus one round Scan button that only exists while a shift I am confirmed for is in its check-in window.
 export function TabBar({ canScan }: { canScan: boolean }) {
   const path = usePathname();
   const board = isFeatureOn(useSetting("feature.leaderboard"));

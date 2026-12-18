@@ -1,25 +1,82 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { ScanLine } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
+import { fmtDuration, type CheckInResult } from "./check-in-result";
 import { fmtHours } from "./fmt";
 
-// Scanning the kiosk code lands here; scanning again checks out (?out=1).
-export function CheckInDone({ title, time, out, total, goal }: { title: string; time: string; out: boolean; total: number; goal: number }) {
+// The result of a scan, read from the student's real session. Success fills the screen in the accent so it reads across a room;
+// "Not checked in" and scan errors stay on white.
+export function CheckInDone({ result, total, goal }: { result: CheckInResult; total: number; goal: number }) {
+  const ok = result.kind === "in" || result.kind === "out";
   return (
-    <div className="student relative flex h-dvh flex-col bg-accent px-6 pt-[env(safe-area-inset-top)] text-white">
-      <div className="flex flex-1 flex-col justify-center pb-[20dvh]">
-        <div className="rise grid size-[72px] place-items-center rounded-full border-2 border-white">
-          <Tick size={34} stroke={1.6} />
-        </div>
-        <h1 className="display mt-7 text-[28px] leading-9">{out ? "Checked out" : "Checked in"}</h1>
-        {!out && <p className="num mt-2 opacity-85">{title} · {time}</p>}
-        <p className="num mt-2 text-[20px] font-semibold">{fmtHours(total)} of {goal} h</p>
+    <div className={cn("student relative flex h-dvh flex-col px-6 pt-[env(safe-area-inset-top)]", ok ? "bg-accent text-white" : "bg-bg text-ink")}>
+      <div className="mx-auto flex w-full max-w-[382px] flex-1 flex-col justify-center pb-[20dvh]">
+        {ok ? (
+          <div className="rise grid size-[72px] place-items-center rounded-full border-2 border-white">
+            <Tick size={34} stroke={1.6} />
+          </div>
+        ) : (
+          <div className="grid size-[72px] place-items-center rounded-full border-2 border-line text-ink-3">
+            <ScanLine size={30} strokeWidth={1.5} />
+          </div>
+        )}
+        {result.kind === "in" && (
+          <>
+            <h1 className="display mt-7 text-[28px] leading-9">Checked in</h1>
+            <p className="mt-2 opacity-85">{result.title}</p>
+            <p className="num mt-1 opacity-85">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
+            <p className="num mt-4 text-[20px] font-semibold">{fmtHours(total)} of {goal} h</p>
+          </>
+        )}
+        {result.kind === "out" && (
+          <>
+            <h1 className="display mt-7 text-[28px] leading-9">Checked out</h1>
+            <p className="mt-2 opacity-85">{[result.title, result.room].filter(Boolean).join(" · ")}</p>
+            <p className="num mt-4 text-[20px] font-semibold">{fmtDuration(result.minutes)}</p>
+            <p className="num mt-1 opacity-85">{fmtHours(total)} of {goal} h</p>
+          </>
+        )}
+        {(result.kind === "none" || result.kind === "error") && (
+          <>
+            <h1 className="display mt-7 text-[28px] leading-9">Not checked in</h1>
+            {result.kind === "error" && <p role="alert" className="mt-2 text-bad">{result.message}</p>}
+            {result.live && <p className="mt-2 text-ink-2">{result.live}</p>}
+            {result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>}
+          </>
+        )}
       </div>
-      <Link
-        href="/hours"
-        className="absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+32px)] grid h-[52px] place-items-center rounded-sheet bg-white font-medium text-accent"
-      >
-        Done
-      </Link>
+      <DoneButton accent={ok} />
     </div>
+  );
+}
+
+// Done goes back to where the student came from, unless they arrived from the camera or the kiosk scan route,
+// where going back would land outside the app or replay the scan.
+function DoneButton({ accent }: { accent: boolean }) {
+  const router = useRouter();
+  const done = () => {
+    let from: URL | null = null;
+    try {
+      from = document.referrer ? new URL(document.referrer) : null;
+    } catch {}
+    const inApp = from && from.origin === location.origin && !/^\/(c|check-in)(\/|$)/.test(from.pathname);
+    if (inApp && history.length > 1) router.back();
+    else router.replace("/shifts");
+  };
+  return (
+    <button
+      type="button"
+      onClick={done}
+      className={cn(
+        "absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+32px)] mx-auto grid h-[52px] max-w-[382px] place-items-center rounded-sheet font-medium",
+        accent ? "bg-white text-accent" : "bg-ink text-bg",
+      )}
+    >
+      Done
+    </button>
   );
 }
