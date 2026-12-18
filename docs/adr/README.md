@@ -48,3 +48,4 @@
 - [0049 Roster import by CSV or paste is one undoable batch](0049-roster-import.md)
 - [0050 Offboarding, retention windows and opt-in phone numbers](0050-offboarding-and-retention.md)
 - [0051 Front page is for schools, with a live console and one section per feature](0051-front-page-for-schools.md)
+- [0053 Public articles for schools, at /guides, labeled Articles](0053-public-articles.md)
