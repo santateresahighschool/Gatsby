@@ -11,6 +11,7 @@ declare
   today constant date := (now() at time zone 'America/Los_Angeles')::date;
   sc uuid;
   hale uuid; raman uuid;
+  spring uuid; fall uuid;
   firsts constant text[] := array['Ava','Leo','Noah','Sofia','Mia','Ethan','Isla','Lucas','Zoe','Mateo','Chloe','Owen','Nina','Kai','Ruby','Jonah','Tessa','Arlo','Maya','Eli','Luna','Theo','Anya','Caleb','Priya','Diego','June','Felix','Rosa','Hugo','Ines','Silas','Nora','Dev','Cleo','Amir','Wren','Jasper','Lena','Omar'];
   lasts constant text[] := array['Kim','Tran','Patel','Lopez','Nguyen','Garcia','Chen','Brooks','Singh','Reyes','Ito','Morgan','Rossi','Khan','Novak','Duarte','Hayes','Lindqvist','Okoye','Barros','Castillo','Vance','Mercer','Sato','Ferrante','Abbas','Whitfield','Park','Moreau','Dasgupta','Ellis','Quinn','Soto','Tanaka','Bellamy','Yilmaz','Hart','Ramos','Holm','Cruz'];
   stu uuid[] := '{}';
@@ -34,12 +35,22 @@ declare
   i int; n int; cap int; h int; b int;
   v_start timestamptz; v_end timestamptz;
   g record; v_in timestamptz; v_out timestamptz; v_auto boolean;
+  v_ev2 uuid; v_sh1 uuid; v_sh2 uuid; v_ca uuid;
 begin
   insert into public.schools (slug, name, timezone, student_domains, staff_domains, hours_goal, bell_schedule, no_school_dates, branding)
-  values ('sths', 'Santa Teresa High School', tz, array['students.esuhsd.org'], array['esuhsd.org'], 40,
+  values ('sths', 'Santa Teresa High School', tz, array['students.sths.example'], array['sths.example'], 40,
           '[{"name":"Period 1","start":"08:30","end":"09:25"},{"name":"Period 2","start":"09:30","end":"10:25"},{"name":"Brunch","start":"10:25","end":"10:40"},{"name":"Period 3","start":"10:45","end":"11:40"},{"name":"Lunch","start":"11:40","end":"12:20"},{"name":"Period 4","start":"12:25","end":"13:20"},{"name":"Period 5","start":"13:25","end":"14:20"},{"name":"Period 6","start":"14:25","end":"15:20"}]',
           array[today + 13, today + 14], '{"wordmark":"GATSBY","accent":"violet"}')
   returning id into sc;
+
+  -- The pilot's goal is 25 hours a term (the insert above predates it).
+  update public.schools set hours_goal = 25 where id = sc;
+
+  -- Two terms relative to the run date: Fall just ended, Spring just began.
+  insert into public.terms (school_id, name, starts_on, ends_on)
+  values (sc, 'Fall semester', today - 150, today - 7) returning id into fall;
+  insert into public.terms (school_id, name, starts_on, ends_on)
+  values (sc, 'Spring semester', today - 6, today + 120) returning id into spring;
 
   -- Staff: an advisor, a second teacher, and one waiting for approval.
   insert into public.people (school_id, email, full_name, role, status) values
@@ -166,5 +177,56 @@ begin
   insert into public.hours_requests (school_id, person_id, hours, description, status, reviewed_by, reviewed_at, review_note)
   values (sc, stu[30], 6, 'Played video games for a charity stream', 'rejected', raman, now() - interval '6 days',
           'Please bring a signed form from the organizer.');
+
+  -- Two officers (trusted students who may run the door on the day of a shift).
+  update public.people set is_officer = true, officer_since = now(), officer_by = hale
+   where id in (stu[3], stu[9]);
+
+  -- A few flagged sessions waiting in the review deck (a walk-in the door added, say).
+  update public.sessions set attention_reasons = array['walk_in']
+   where id in (select se.id from public.sessions se join public.signups sg on sg.id = se.signup_id
+                 where sg.review_status = 'pending' and not se.needs_attention
+                 order by se.checked_in_at desc, se.id limit 2);
+
+  -- A scheduling clash: one student signed up for two evening shifts, then one shift moved onto the other.
+  insert into public.events (school_id, title, location, credit_rule, fixed_hours, created_by)
+  values (sc, 'Coat drive sorting', 'Gym lobby', 'fixed', 1, hale) returning id into v_ev2;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity)
+  values (v_ev2, sc, (today + 5 + time '18:30') at time zone tz, (today + 5 + time '19:30') at time zone tz, 10)
+  returning id into v_sh1;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity)
+  values (v_ev2, sc, (today + 5 + time '20:00') at time zone tz, (today + 5 + time '21:00') at time zone tz, 10)
+  returning id into v_sh2;
+  insert into public.signups (shift_id, person_id, slot) values (v_sh1, stu[40], 'confirmed'), (v_sh2, stu[40], 'confirmed');
+  update public.shifts set starts_at = (today + 5 + time '19:00') at time zone tz,
+                           ends_at = (today + 5 + time '20:00') at time zone tz where id = v_sh2;
+
+  -- A dispute: a student the roster marked absent says they were there ("This is wrong").
+  insert into public.hours_requests (school_id, person_id, hours, description, signup_id)
+  select sc, sg.person_id, e.fixed_hours,
+         'This is wrong: ' || e.title || ' on ' || to_char(s.starts_at at time zone tz, 'Dy Mon FMDD'), sg.id
+    from public.signups sg join public.shifts s on s.id = sg.shift_id join public.events e on e.id = s.event_id
+   where sg.state = 'active' and sg.slot = 'confirmed' and sg.review_status = 'absent' and s.ends_at < now()
+     and not exists (select 1 from public.sessions se where se.signup_id = sg.id)
+     and not exists (select 1 from public.hours_requests r where r.signup_id = sg.id)
+   order by s.ends_at desc, sg.seq limit 1;
+
+  -- Texting: fake 555 numbers in person_sms, most opted in and confirmed, one waiting to confirm, one who said STOP.
+  for i in 1..7 loop
+    insert into public.person_sms (person_id, phone, sms_opt_in_at, sms_opt_in_source, sms_consent_version,
+                                   sms_opt_out_at, sms_opt_out_source, phone_confirmed_at)
+    values (stu[i], '+141555501' || lpad(i::text, 2, '0'), now() - interval '10 days', 'hours_tab', 'v1',
+            case when i = 7 then now() - interval '2 days' end, case when i = 7 then 'stop_reply' end,
+            case when i <> 6 then now() - interval '10 days' end);
+  end loop;
+
+  -- Canvas: this term's assignment is planned (nothing is sent to Canvas until a teacher creates it), with a few fake links.
+  insert into public.canvas_assignments (school_id, term_id, canvas_course_id, name, hours_goal, created_by)
+  values (sc, spring, 1000001, 'Volunteer hours, spring semester', 25, hale) returning id into v_ca;
+  for i in 1..5 loop
+    insert into public.canvas_links (person_id, school_id, canvas_user_id, matched_by)
+    values (stu[i], sc, 9000000 + i, case when i % 2 = 0 then 'email' else 'sis_id' end);
+  end loop;
+  perform public._canvas_enqueue_term(v_ca);
 end
 $seed$;
