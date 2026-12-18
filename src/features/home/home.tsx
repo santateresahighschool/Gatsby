@@ -30,7 +30,7 @@ export function Home() {
         <section className="pt-24 lg:pt-32">
           <h1 className={`max-w-[16ch] ${display}`}>Student body software for schools.</h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-ink-2 lg:mt-8 lg:max-w-[44rem] lg:text-[22px] lg:leading-8">Sign-ups, QR check-in, volunteer hours and Canvas grades, in one place.</p>
-          <div className="mt-8 flex gap-3 text-[15px] lg:mt-12">
+          <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
             <Link href="/start" className={cn(pill, inkPill, "h-11 px-6")}>
               Get started
             </Link>

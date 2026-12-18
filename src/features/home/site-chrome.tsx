@@ -7,17 +7,13 @@ export const pill = "hit inline-flex items-center justify-center rounded-full fo
 export const inkPill = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 export const softPill = "bg-black/[0.05] text-ink hover:bg-black/[0.08]";
 
-// The booking link is one config value; until it is set the button writes an email, so it is never dead.
-const CAL = process.env.NEXT_PUBLIC_CALCOM_URL;
+// Antiwhisper's booking link is a company URL, not a school fact; NEXT_PUBLIC_CALCOM_URL overrides it.
+const CAL = process.env.NEXT_PUBLIC_CALCOM_URL || "https://cal.com/antiwhisper/15min";
 
 export function TalkLink({ className }: { className?: string }) {
-  return CAL ? (
+  return (
     <a href={CAL} target="_blank" rel="noopener" className={className}>
-      Talk to us
-    </a>
-  ) : (
-    <a href="mailto:hello@antiwhisper.com?subject=Gatsby%20intro" className={className}>
-      Talk to us
+      Book a call with Antiwhisper
     </a>
   );
 }

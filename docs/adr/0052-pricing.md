@@ -8,6 +8,8 @@ Students use Gatsby free forever. Schools join free during a limited beta, by si
 
 "Talk to us", on the front page and the district column, opens the Cal.com booking link held in `NEXT_PUBLIC_CALCOM_URL` (a 15-minute "Gatsby intro" call) in a new tab, and falls back to a mailto to hello@antiwhisper.com with the subject "Gatsby intro" while that variable is unset, so the button is never dead.
 
+"Talk to us" became "Book a call with Antiwhisper", so a visitor knows the call is with the company that makes Gatsby; it opens https://cal.com/antiwhisper/15min by default, `NEXT_PUBLIC_CALCOM_URL` can override it, and the mailto fallback is gone.
+
 ## Why
 
 The owner wants schools in now and a price only once a district asks for one; a published list price would anchor that conversation before there is proof to stand on, and the earlier "free for now" line left visitors with no page answering what Gatsby costs.
