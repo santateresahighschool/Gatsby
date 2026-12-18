@@ -11,6 +11,7 @@ import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
+import { Camera } from "./camera";
 import { confirmSheet, readSheet, undoSheet } from "./actions";
 import { draftRows, type Confidence } from "./match";
 
@@ -21,7 +22,7 @@ type Row = { line: number; written: string; personId: string | null; confidence:
 type Phase = { kind: "idle" } | { kind: "reading" } | { kind: "error"; error: string } | { kind: "draft"; scanId: string };
 
 // Long edge at most 1600px, JPEG 0.8: small enough for the action, sharp enough for handwriting.
-async function shrink(file: File): Promise<string> {
+async function shrink(file: Blob): Promise<string> {
   const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
   const k = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
@@ -53,7 +54,6 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const batch = useRef<string | null>(null);
 
   useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
 
@@ -66,10 +66,9 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
     setRows([]);
     setDone(false);
     setPhase({ kind: "idle" });
-    batch.current = null;
   }
 
-  async function scan(f: File | undefined) {
+  async function scan(f: Blob | undefined) {
     if (!f || !shift) return;
     reset();
     setPhoto(URL.createObjectURL(f));
@@ -101,6 +100,7 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
     if (phase.kind !== "draft" || !chosen.length || done) return;
     const scanId = phase.scanId;
     const payload = chosen.map((r) => ({ personId: r.personId!, hours: r.hours }));
+    let batch: string | null = null;
     const label = `Credited ${plural(payload.length)}`;
     void write({
       label,
@@ -109,13 +109,13 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
       apply: () => setDone(true),
       revert: () => setDone(false),
       commit: async (id) => {
-        batch.current = id;
+        batch = id;
         const r = await confirmSheet(id, scanId, payload);
         if (!r.ok) return r;
         if (r.skipped > 0) toast.info(`${r.skipped} skipped: ${r.why}.`);
         return { ok: true };
       },
-      undoCommit: async () => (batch.current ? undoSheet(batch.current) : { ok: true }),
+      undoCommit: async () => (batch ? undoSheet(batch) : { ok: true }),
     });
   }
 
@@ -150,16 +150,18 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
         {past.length === 0 ? (
           <Empty>No shift has started yet.</Empty>
         ) : !photo ? (
-          <Empty action={out ? undefined : "Scan sheet"} onAction={() => file.current?.click()}>
-            {out ? "30 of 30 used this month. Scans come back on the 1st." : quota ?? "Scan a paper sign-in sheet."}
-          </Empty>
+          out ? (
+            <Empty>30 of 30 used this month. Scans come back on the 1st.</Empty>
+          ) : (
+            <Camera note={quota ?? "Scan a paper sign-in sheet."} onCapture={(f) => void scan(f)} onUpload={() => file.current?.click()} />
+          )
         ) : (
           <div className="flex flex-1 gap-6 p-4 max-[899px]:flex-col">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL, never uploaded */}
             <img src={photo} alt="Sign-in sheet" className="max-h-[70vh] w-[min(360px,40%)] shrink-0 self-start rounded-control border border-line object-contain max-[899px]:w-full max-[899px]:max-h-[40vh]" />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               {busy && <Pending busy label="Reading" className="py-6" />}
-              {phase.kind === "error" && <InlineError reason={phase.error} onRetry={out ? undefined : () => file.current?.click()} />}
+              {phase.kind === "error" && <InlineError reason={phase.error} onRetry={out ? undefined : reset} />}
               {phase.kind === "draft" && (
                 <>
                   <div role="table" aria-label="Rows read from the sheet" className="flex flex-col">
@@ -170,7 +172,7 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
                   <div className="flex items-center justify-between gap-3 pt-1 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
                     <span className="num text-[12px] text-ink-3">{quota}</span>
                     <div className="flex items-center gap-2 max-[899px]:flex-col max-[899px]:items-stretch">
-                      <Button variant="quiet" size="md" onClick={() => file.current?.click()} disabled={out} className="max-[899px]:h-11">
+                      <Button variant="quiet" size="md" onClick={reset} disabled={out} className="max-[899px]:h-11">
                         Scan another
                       </Button>
                       {!done && (
