@@ -274,4 +274,5 @@ export async function getKioskCode(shiftId: string): Promise<KioskCode> {
 }
 export * from "./roles";
 export * from "./kiosk";
+export { dropCutoffHours, getMyDuties, getOpenStaffShifts, getStaffAlerts, getStaffOnNight, getStaffShift } from "./duties";
 export * from "./schedule";

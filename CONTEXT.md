@@ -24,3 +24,7 @@
 - Hours request: a student's claim for hours outside Gatsby, which a teacher approves or rejects.
 - Leaderboard: ranks by credited hours, per grade, within one school.
 - Triage: the teacher's queue of things to decide (requests, missing check-outs, flags), worked one card at a time with the keyboard.
+- Duty: a staffer's own signup on a staff or both shift, shown on `/duties`. Dropping one inside the school's cutoff (48 hours unless set) needs a reason and alerts the admins.
+- Supervisor: whoever holds a supervise shift on a night, which lends them the door and a roster view for that night's overlapping shifts. A role on the night, never a grant typed by hand.
+- Pay period: a calendar month of staff hours that locks on a cutoff day. Edits after the lock land as correction lines in the open period.
+- View as: an admin seeing Gatsby exactly as one student or staffer sees it, read-only by construction.

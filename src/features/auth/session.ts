@@ -15,7 +15,12 @@ export const getPerson = cache(async (): Promise<Person | null> => {
   return person;
 });
 
-export const homeFor = (p: Pick<Person, "is_admin">) => (p.is_admin ? "/teacher" : "/shifts");
+// Where each person belongs (ADR 0030). Admins get the console, staff get /duties, students get /shifts.
+export function homeFor(p: Pick<Person, "is_admin" | "role">) {
+  if (p.is_admin) return "/teacher";
+  if (p.role === "staff") return "/duties";
+  return "/shifts";
+}
 
 export async function requirePerson(): Promise<Person> {
   const person = await getPerson();
@@ -24,8 +29,21 @@ export async function requirePerson(): Promise<Person> {
   return person;
 }
 
+// Each guard sends a wrong-surface visit to that person's own home, which never routes back to the same guard.
 export async function requireTeacher(): Promise<Person> {
   const person = await requirePerson();
-  if (!person.is_admin) redirect("/shifts");
+  if (!person.is_admin) redirect(homeFor(person));
+  return person;
+}
+
+export async function requireStaff(): Promise<Person> {
+  const person = await requirePerson();
+  if (person.role !== "staff") redirect(homeFor(person));
+  return person;
+}
+
+export async function requireStudent(): Promise<Person> {
+  const person = await requirePerson();
+  if (person.role !== "student") redirect(homeFor(person));
   return person;
 }
