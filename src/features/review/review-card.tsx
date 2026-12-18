@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Check, X } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -15,13 +15,15 @@ export const missing = (r: SignupRow) => r.attendance === "missing_checkout";
 export const FLAG = { auto_closed: "Auto-closed", poster: "Poster code" } as const;
 
 // Drag the card: right is present, left is absent. A wash and a mark fade in with the drag, a buzz says it is armed, and letting go
-// past the line (or a quick flick) sends it. The tilt is capped so the card never leaves the screen while it is held.
+// past the line (or a quick flick) sends it. The tilt is capped and the resting card sits inside the gutter; a cancelled touch always springs back.
 export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decision) => void }) {
   const card = useRef<HTMLDivElement>(null);
   const yes = useRef<HTMLDivElement>(null);
   const no = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; dx: number; t: number; v: number; armed: boolean } | null>(null);
   const busy = useRef(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const lost = missing(row);
 
   const paint = (dx: number) => {
@@ -55,20 +57,20 @@ export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decisio
     }
     paint(dx);
   };
-  const onUp = () => {
+  const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
     const c = card.current;
     if (!d || !c) return;
     const flick = Math.abs(d.dx) > 40 && Math.abs(d.v) > 0.6 && Math.sign(d.v) === Math.sign(d.dx);
-    if (Math.abs(d.dx) > COMMIT || flick) {
+    if (e.type !== "pointercancel" && (Math.abs(d.dx) > COMMIT || flick)) {
       busy.current = true;
       const dir = d.dx > 0 ? 1 : -1;
       if (!d.armed) buzz();
       c.style.transition = "transform var(--dur-3) var(--ease), opacity var(--dur-3) var(--ease)";
       c.style.transform = `translateX(${dir * (window.innerWidth + 80)}px) rotate(${dir * 6}deg)`;
       c.style.opacity = "0";
-      window.setTimeout(() => onDecide(dir > 0 ? "present" : "absent"), 200);
+      timer.current = window.setTimeout(() => onDecide(dir > 0 ? "present" : "absent"), 200);
     } else {
       c.style.transition = "transform var(--dur-2) var(--ease)";
       paint(0);
@@ -85,9 +87,9 @@ export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decisio
       onPointerCancel={onUp}
       className="relative flex cursor-grab touch-pan-y flex-col gap-6 rounded-sheet bg-bg p-6 shadow-[0_8px_32px_oklch(0_0_0/0.08)] select-none active:cursor-grabbing"
     >
-      <Verdict ref={yes} tone="ok" icon={<Check size={32} strokeWidth={2} />} label="Present" />
-      <Verdict ref={no} tone="bad" icon={<X size={32} strokeWidth={2} />} label="Absent" />
-      <div className="flex min-w-0 flex-col gap-1">
+      <Verdict ref={yes} tone="ok" icon={<Check size={28} strokeWidth={2} />} label="Present" />
+      <Verdict ref={no} tone="bad" icon={<X size={28} strokeWidth={2} />} label="Absent" />
+      <div className="relative flex min-w-0 flex-col gap-1 pr-12">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="display truncate text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{row.student.name}</h2>
           <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>
@@ -96,7 +98,7 @@ export function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decisio
           {row.shift.title} <span className="text-ink-3">{dayShort(row.shift.date)}</span>
         </p>
       </div>
-      <div className="flex min-w-0 items-end justify-between gap-4">
+      <div className="relative flex min-w-0 items-end justify-between gap-4">
         <p className={cn("num min-w-0 truncate text-[13px] max-[899px]:text-[15px]", row.flag ? "text-warn" : "text-ink-2")}>
           {clock(row.checkedIn ?? row.shift.start, true)} – {row.flag ? FLAG[row.flag] : lost || !row.checkedOut ? "no check-out" : clock(row.checkedOut, true)}
         </p>
@@ -115,13 +117,12 @@ function Verdict({ ref, tone, icon, label }: { ref: React.Ref<HTMLDivElement>; t
       ref={ref}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-sheet text-[17px] font-medium opacity-0",
+        "pointer-events-none absolute inset-0 flex justify-end rounded-sheet p-5 opacity-0",
         tone === "ok" ? "text-ok" : "text-bad",
       )}
-      style={{ background: `color-mix(in oklch, var(--${tone}) 16%, var(--bg))` }}
+      style={{ background: `color-mix(in oklch, var(--${tone}) 12%, transparent)` }}
     >
-      {icon}
-      {label}
+      <span role="img" aria-label={label}>{icon}</span>
     </div>
   );
 }
