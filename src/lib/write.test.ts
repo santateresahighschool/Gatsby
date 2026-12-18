@@ -1,7 +1,7 @@
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { getSync, getToasts, pause, resetForTests, redo, resume, toast, undo, write, type Commit, type Result } from "./write.ts";
+import { getSync, getToasts, pause, resetForTests, redo, resume, setScope, toast, undo, write, type Commit, type Result } from "./write.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { gate } from "./gate.ts";
 
@@ -26,9 +26,11 @@ const tick = () => new Promise<void>((r) => setImmediate(r));
 const texts = () => getToasts().map((t: { text: string }) => t.text);
 
 // A row whose `present` flag is the local state an action changes.
+let rows = 0;
 function row() {
   const state = { present: false };
-  const mark = (to: boolean, commit: Commit = ok, undoCommit: Commit = ok, key?: string) =>
+  const key = `signup:${++rows}:present`;
+  const mark = (to: boolean, commit: Commit = ok, undoCommit: Commit = ok) =>
     write({ label: `Marked ${to ? "present" : "absent"}`, fail: "Could not mark", key, apply: () => (state.present = to), revert: () => (state.present = !to), commit, undoCommit });
   return { state, mark };
 }
@@ -172,7 +174,7 @@ test("an old toast with a redo callback redoes; without one there is nothing to 
 
 test("a write without undoCommit saves but offers no Undo", async () => {
   let n = 0;
-  await write({ label: "Sent", apply: () => n++, revert: () => n--, commit: ok });
+  await write({ label: "Sent", key: "text:1", apply: () => n++, revert: () => n--, commit: ok });
   assert.equal(n, 1);
   assert.equal(getToasts()[0].action, undefined);
   assert.equal(await undo(), false);
@@ -194,7 +196,7 @@ test("offline: writes apply, queue, and flush in order on reconnect", async () =
   const sent: string[] = [];
   const state: string[] = [];
   const add = (x: string, commit: Commit = async () => (sent.push(x), { ok: true })) =>
-    write({ label: `Add ${x}`, apply: () => state.push(x), revert: () => state.splice(state.indexOf(x), 1), commit, undoCommit: ok });
+    write({ label: `Add ${x}`, key: `item:${x}`, apply: () => state.push(x), revert: () => state.splice(state.indexOf(x), 1), commit, undoCommit: ok });
   goOffline();
   const all = [add("1"), add("2"), add("3", async () => (sent.push("3"), { ok: false, error: "Full" }))];
   await tick();
@@ -224,6 +226,172 @@ test("a commit that throws because the network dropped waits for the reconnect",
   goOnline();
   assert.equal(await p, true);
   assert.equal(r.state.present, true);
+});
+
+// A commit you settle by hand, and a log of when each server call starts and ends.
+function manual() {
+  const log: string[] = [];
+  const calls: { name: string; id: string; settle: (r?: Result) => void }[] = [];
+  const call = (name: string): Commit => (id) =>
+    new Promise((res) => {
+      log.push(`start ${name}`);
+      calls.push({ name, id, settle: (r = { ok: true }) => (log.push(`end ${name}`), res(r)) });
+    });
+  const settle = async (name: string, r?: Result) => {
+    await tick();
+    calls.find((c) => c.name === name)!.settle(r);
+    await tick();
+    await tick();
+  };
+  return { log, calls, call, settle };
+}
+
+test("writes to one key reach the server one at a time, in order; other keys run alongside", async () => {
+  const m = manual();
+  let v = "a";
+  const set = (key: string, to: string) => {
+    const from = v;
+    return write({ label: to, key, apply: () => (v = to), revert: () => (v = from), commit: m.call(to), undoCommit: ok });
+  };
+  set("k", "b");
+  set("k", "c");
+  set("other", "x");
+  await tick();
+  assert.deepEqual(m.log, ["start b", "start x"], "c waits for b, x does not");
+  await m.settle("b");
+  assert.deepEqual(m.log, ["start b", "start x", "end b", "start c"]);
+});
+
+test("an undo waits for its commit to land before undoing on the server", async () => {
+  const m = manual();
+  const r = row();
+  void r.mark(true, m.call("commit"), m.call("undo"));
+  const undone = undo();
+  assert.equal(r.state.present, false, "the screen reverts at once");
+  await tick();
+  assert.deepEqual(m.log, ["start commit"]);
+  await m.settle("commit");
+  assert.deepEqual(m.log, ["start commit", "end commit", "start undo"]);
+  await m.settle("undo");
+  assert.equal(await undone, true);
+  assert.equal(r.state.present, false);
+});
+
+test("undo while the commit is in flight, then the commit fails: one revert, no undo call, no Retry", async () => {
+  const m = manual();
+  let n = 0;
+  let reverts = 0;
+  const p = write({ label: "Added an hour", key: "ledger:1:hours", apply: () => n++, revert: () => (n--, reverts++), commit: m.call("commit"), undoCommit: m.call("undo") });
+  const u = undo();
+  assert.equal(n, 0);
+  await m.settle("commit", { ok: false, error: "Locked" });
+  assert.equal(await p, false);
+  assert.equal(await u, true);
+  assert.equal(n, 0, "a delta revert ran exactly once");
+  assert.equal(reverts, 1);
+  assert.ok(!m.log.includes("start undo"), "nothing to undo on the server");
+  assert.ok(!getToasts().some((t: { tone: string }) => t.tone === "error"), "the user got what he asked for");
+  const again = redo();
+  assert.equal(n, 1, "redo is still there");
+  await tick();
+  assert.equal(m.calls.filter((c) => c.name === "commit").length, 2, "and commits again");
+  assert.notEqual(m.calls[1].id, m.calls[0].id, "as a new intent");
+  await m.calls[1].settle();
+  assert.equal(await again, true);
+});
+
+test("a failed write superseded by a newer one that landed stays silent and does not offer Retry", async () => {
+  let v = "a";
+  const set = (to: string, commit: Commit) => {
+    const from = v;
+    return write({ label: `Set ${to}`, key: "shift:1:title", apply: () => (v = to), revert: () => (v = from), commit, undoCommit: ok });
+  };
+  const p1 = set("b", later(10, { ok: false, error: "Nope" }));
+  const p2 = set("c", later(5));
+  assert.deepEqual(await Promise.all([p1, p2]), [false, true]);
+  assert.equal(v, "c");
+  assert.ok(!getToasts().some((t: { tone: string }) => t.tone === "error"));
+  await undo();
+  assert.equal(v, "b", "the newer write is the one on the stack");
+  assert.equal(await undo(), false, "the failed one left the stack");
+});
+
+test("every write gets its own request id; a replay and a Retry resend the same one; an undo has its own", async () => {
+  const ids: string[] = [];
+  let calls = 0;
+  const flaky: Commit = async (id) => {
+    ids.push(id);
+    calls++;
+    if (calls === 1) {
+      isOnline = false;
+      throw new TypeError("Failed to fetch");
+    }
+    return calls === 2 ? { ok: false, error: "Locked" } : { ok: true };
+  };
+  const undoIds: string[] = [];
+  let n = 0;
+  const p = write({ label: "Marked", key: "signup:9:present", apply: () => n++, revert: () => n--, commit: flaky, undoCommit: async (id) => (undoIds.push(id), { ok: true }) });
+  await tick();
+  goOnline();
+  assert.equal(await p, false);
+  assert.equal(n, 0);
+  getToasts().find((t: { tone: string }) => t.tone === "error")!.action!.run();
+  await tick();
+  await tick();
+  assert.equal(n, 1);
+  assert.equal(ids.length, 3);
+  assert.equal(new Set(ids).size, 1, "replay and Retry are the same intent");
+  await undo();
+  assert.equal(undoIds.length, 1);
+  assert.notEqual(undoIds[0], ids[0]);
+  await write({ label: "Other", key: "signup:10:present", apply: () => {}, revert: () => {}, commit: async (id) => (ids.push(id), { ok: true }) });
+  assert.notEqual(ids.at(-1), ids[0]);
+});
+
+test("offline replay keeps send order even when an earlier call fails mid-flight", async () => {
+  const sent: string[] = [];
+  let drop: (() => void) | null = null;
+  const first: Commit = async () => {
+    if (!sent.includes("tried")) {
+      sent.push("tried");
+      await new Promise<void>((r) => (drop = r));
+      throw new TypeError("Failed to fetch");
+    }
+    sent.push("first");
+    return { ok: true };
+  };
+  const second: Commit = async () => (sent.push("second"), { ok: true });
+  const p1 = write({ label: "1", key: "a", apply: () => {}, revert: () => {}, commit: first });
+  await tick();
+  goOffline();
+  const p2 = write({ label: "2", key: "b", apply: () => {}, revert: () => {}, commit: second });
+  await tick();
+  drop!();
+  await tick();
+  await tick();
+  assert.deepEqual(getSync(), { pending: 0, queued: 2, offline: true });
+  goOnline();
+  assert.deepEqual(await Promise.all([p1, p2]), [true, true]);
+  assert.deepEqual(sent, ["tried", "first", "second"], "requeued in the order it was made, not the order it failed");
+});
+
+test("a new page empties the undo stack and takes Undo off its toasts; writes still finish and revert", async () => {
+  setScope("/teacher/signups");
+  const r = row();
+  await r.mark(true);
+  const m = manual();
+  const s = row();
+  const p = s.mark(true, m.call("slow"));
+  setScope("/teacher/students");
+  assert.ok(getToasts().every((t: { action?: unknown }) => !t.action), "no Undo for a page that is gone");
+  assert.equal(await undo(), false);
+  assert.equal(r.state.present, true, "nothing from the old page was reverted");
+  await m.settle("slow", { ok: false, error: "Locked" });
+  assert.equal(await p, false);
+  assert.equal(s.state.present, false, "a refused write still reverts");
+  const err = getToasts().find((t: { tone: string }) => t.tone === "error")!;
+  assert.equal(err.text, "Could not mark. Locked");
+  assert.equal(err.action, undefined, "no Retry into a page that is gone");
 });
 
 test("the spinner gate never flashes for 100ms and holds 400ms once shown", () => {

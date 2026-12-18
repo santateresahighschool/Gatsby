@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
-import { dismiss, getToasts, pause, resume, subscribe, type ToastItem } from "@/lib/write";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { dismiss, getToasts, pause, resume, setScope, subscribe, type ToastItem } from "@/lib/write";
 import { cn } from "@/lib/cn";
 
 // toast(), toast.success/error/info and write() live in src/lib/write.ts (ADR 0028); this renders them.
@@ -11,6 +12,8 @@ const none: ToastItem[] = [];
 
 export function Toaster() {
   const list = useSyncExternalStore(subscribe, getToasts, () => none);
+  const path = usePathname();
+  useEffect(() => setScope(path), [path]);
   return (
     <div
       aria-live="polite"
