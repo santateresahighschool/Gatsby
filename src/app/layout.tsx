@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Jost } from "next/font/google";
 import { Toaster } from "@/ui/toast";
 import "./globals.css";
 
@@ -11,6 +11,13 @@ const inter = Inter({
   display: "swap",
 });
 
+// Futura sets the wordmark where the device has it (every Apple device does); Jost is the geometric stand-in everywhere else.
+const jost = Jost({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-jost",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "Gatsby", template: "%s · Gatsby" },
@@ -37,7 +44,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${jost.variable}`}>
       <body>
         {children}
         <Toaster />

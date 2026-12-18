@@ -12,10 +12,11 @@ export function Mark({ className }: { className?: string }) {
   );
 }
 
+// "Gatsby" in Futura Bold (Jost where Futura is missing), heavy enough to stand beside the solid mark, with the mark as tall as the capitals.
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span role="img" aria-label="Gatsby" className={cn("inline-flex items-center gap-[0.32em] leading-none font-semibold tracking-[-0.03em] text-ink", className)}>
-      <Mark className="h-[0.74em]" />
+    <span role="img" aria-label="Gatsby" className={cn("inline-flex items-center gap-[0.3em] font-brand leading-none font-bold tracking-[0.01em] text-ink", className)}>
+      <Mark className="h-[0.72em]" />
       <span aria-hidden>Gatsby</span>
     </span>
   );
