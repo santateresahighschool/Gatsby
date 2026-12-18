@@ -6,9 +6,21 @@ import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
+import { NOTICE } from "./google-error";
 
 // Email step, then code step, on the same route. The step lives in the URL so a reload or a trip to Mail keeps its place.
-export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: string; initialStep: "email" | "code"; next: string }) {
+export function SignInForm({
+  initialEmail,
+  initialStep,
+  initialNotice,
+  next,
+}: {
+  initialEmail: string;
+  initialStep: "email" | "code";
+  initialNotice: keyof typeof NOTICE | null;
+  next: string;
+}) {
+  const [notice, setNotice] = useState(initialNotice);
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
   const destination = next;
@@ -35,15 +47,27 @@ export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: 
   }
   return (
     <div className="flex flex-col gap-3">
+      {notice && (
+        <p role="status" className="text-[15px] text-ink-2">
+          {NOTICE[notice]}
+        </p>
+      )}
       <EmailForm
         initial={email}
+        autoFocus={!!notice}
         onSent={(sent) => {
           setEmail(sent);
           setStep("code");
           history.replaceState(null, "", url({ step: "code", email: sent }));
         }}
       />
-      <GoogleButton fallback={<GoogleRedirect next={destination} />} />
+      <GoogleButton
+        fallback={<GoogleRedirect next={destination} />}
+        onMiss={() => {
+          setNotice("failed");
+          document.getElementById("signin-email")?.focus();
+        }}
+      />
     </div>
   );
 }

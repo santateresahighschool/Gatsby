@@ -31,9 +31,11 @@ function words(reason: string, retryAt?: string): string {
 
 export function EmailForm({
   initial,
+  autoFocus,
   onSent,
 }: {
   initial: string;
+  autoFocus?: boolean;
   onSent: (email: string) => void;
 }) {
   const [value, setValue] = useState(initial);
@@ -90,6 +92,7 @@ export function EmailForm({
         <label className="-my-0.5 block py-0.5">
           <input
             ref={input}
+            autoFocus={autoFocus}
             id="signin-email"
             type="email"
             name="email"
