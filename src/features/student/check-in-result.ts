@@ -29,7 +29,7 @@ export function scanError(code: string) {
 }
 
 // The kiosk contract: r is in | out | just_in | error:<code>. Only the error carries information the
-// session does not, so that is all this returns.
+// session does not, so that is all this returns. A real session wins over it (a double scan fails the second time).
 export function errorCode(r: string | undefined): string | null {
   const m = /^error:([a-z_]{1,40})$/.exec(r ?? "");
   return m ? m[1] : r?.startsWith("error") ? "unknown" : null;
@@ -37,8 +37,7 @@ export function errorCode(r: string | undefined): string | null {
 
 export function resolveCheckIn({ r, visit, live }: { r?: string; visit?: Visit; live?: string }): CheckInResult {
   const code = errorCode(r);
-  if (code) return { kind: "error", message: scanError(code), live };
-  if (!visit) return { kind: "none", live };
+  if (!visit) return code ? { kind: "error", message: scanError(code), live } : { kind: "none", live };
   if (visit.minutes === null) return { kind: "in", title: visit.title, room: visit.room, inTime: visit.inTime };
   return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes };
 }

@@ -13,7 +13,7 @@ const me = cache(async () => {
   return { person, supabase, school };
 });
 
-type Joined = { shifts: { starts_at: string; ends_at: string; events: { title: string; location: string } } };
+type Joined = { shifts: { starts_at: string; ends_at: string; events: { title: string; location: string } | null } | null };
 
 // A confirmed shift of mine whose check-in window is open right now: from "Check-in opens" minutes before start to the end.
 export const getMyLiveShift = cache(async (): Promise<{ title: string } | undefined> => {
@@ -29,8 +29,8 @@ export const getMyLiveShift = cache(async (): Promise<{ title: string } | undefi
     .lte("shifts.starts_at", opensBy)
     .gt("shifts.ends_at", new Date(now).toISOString());
   const rows = (data ?? []) as unknown as Joined[];
-  const first = rows.sort((a, b) => a.shifts.starts_at.localeCompare(b.shifts.starts_at))[0];
-  return first && { title: first.shifts.events.title };
+  const first = rows.filter((r) => r.shifts).sort((a, b) => a.shifts!.starts_at.localeCompare(b.shifts!.starts_at))[0];
+  return first && { title: first.shifts?.events?.title ?? "Shift" };
 });
 
 // My open session from today, else my latest session today, plus this term's total.
@@ -53,8 +53,8 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; to
   );
   const s = rows.find((x) => !x.checked_out_at) ?? rows[0];
   const visit: Visit | undefined = s && {
-    title: s.shifts.events.title,
-    room: s.shifts.events.location,
+    title: s.shifts?.events?.title ?? "Shift",
+    room: s.shifts?.events?.location ?? "",
     inTime: local(s.checked_in_at, tz).time,
     minutes: s.checked_out_at ? (new Date(s.checked_out_at).getTime() - new Date(s.checked_in_at).getTime()) / 60_000 : null,
   };

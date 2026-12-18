@@ -29,8 +29,9 @@ test("kiosk error codes become plain words", () => {
   assert.equal(errorCode("error:<script>"), "unknown");
   assert.equal(errorCode("in"), null);
   assert.equal(errorCode(undefined), null);
-  const r = resolveCheckIn({ r: "error:ticket_expired", visit: open });
+  const r = resolveCheckIn({ r: "error:ticket_expired" });
   assert.deepEqual(r, { kind: "error", message: "This code expired. Scan the screen again.", live: undefined });
+  assert.equal(resolveCheckIn({ r: "error:ticket_used", visit: open }).kind, "in");
   const unknown = resolveCheckIn({ r: "error:weird_thing" });
   assert.equal(unknown.kind === "error" && unknown.message, "That scan didn't go through. Scan the screen again.");
 });
