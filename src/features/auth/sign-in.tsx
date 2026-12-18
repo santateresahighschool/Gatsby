@@ -18,7 +18,7 @@ export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: Fr
       <div className="student mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+24px)] lg:max-w-[960px] lg:px-0">
         <main className="flex flex-1 flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-center lg:gap-24">
           <div className="flex flex-col gap-6">
-            <Wordmark animate className="self-center text-[28px] indent-[0.32em] lg:self-start lg:indent-0" />
+            <Wordmark className="self-center text-[30px] lg:self-start" />
             <div className="flex flex-col gap-3">
               <h1 className="display text-[22px] leading-7">Volunteer shifts and hours for Santa Teresa High School ASB</h1>
               <p className="text-[17px] leading-6 text-ink-2">

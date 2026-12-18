@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Jost } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Toaster } from "@/ui/toast";
 import "./globals.css";
 
@@ -11,12 +11,6 @@ const inter = Inter({
   display: "swap",
 });
 
-const jost = Jost({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jost",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: { default: "Gatsby", template: "%s · Gatsby" },
@@ -24,6 +18,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -42,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jost.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body>
         {children}
         <Toaster />
