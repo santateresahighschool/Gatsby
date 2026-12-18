@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/features/reminders/",
     "check:adr": "node scripts/check-adr-index.mjs",
     "shots": "node scripts/screenshots.mjs"
   },
@@ -23,13 +24,15 @@
     "react-dom": "19.3.1",
     "tailwind-merge": "^3.7.3",
     "uqr": "^0.1.3",
-    "vaul": "^1.1.2"
+    "vaul": "^1.1.2",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "playwright": "^1.66.1",

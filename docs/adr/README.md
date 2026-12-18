@@ -16,3 +16,4 @@
 - [0014 Reminders go by text, and the leaderboard is visible only inside the roster](0014-reminders-by-text-and-leaderboard-visibility.md)
 - [0015 Pilot rules: terms, partial Canvas credit, honest review, batches, door, cascades, texts and the kiosk contract](0015-pilot-rules.md)
 - [0016 Real school domains, and a pre-registered email wins before the domain check](0016-real-school-domains.md)
+- [0017 Reminders go through the calendar and web push, and SMS waits for verification](0017-reminders-calendar-and-push.md)

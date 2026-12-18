@@ -1,0 +1,38 @@
+"use client";
+
+import { Button } from "@/ui/button";
+import { buildIcs, googleCalendarUrl, zonedToDate, type CalendarShift } from "./ics";
+
+type Shift = { id: string; title: string; date: string; start: string; end: string; location: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Real signups download from the server route; fixture shifts carry the same file inline.
+export function CalendarButton({ shift }: { shift: Shift }) {
+  const cal: CalendarShift = {
+    uid: shift.id,
+    title: shift.title,
+    location: shift.location || undefined,
+    startsAt: zonedToDate(shift.date, shift.start),
+    endsAt: zonedToDate(shift.date, shift.end),
+  };
+
+  const ics = UUID.test(shift.id)
+    ? `/api/reminders/ics/${shift.id}`
+    : `data:text/calendar;charset=utf-8,${encodeURIComponent(buildIcs(cal))}`;
+
+  return (
+    <div className="mb-3 grid grid-cols-2 gap-3">
+      <a href={googleCalendarUrl(cal)} target="_blank" rel="noreferrer" className="contents">
+        <Button size="lg" variant="outline" tabIndex={-1}>
+          Google Calendar
+        </Button>
+      </a>
+      <a href={ics} download="gatsby-shift.ics" className="contents">
+        <Button size="lg" variant="outline" tabIndex={-1}>
+          Other calendar
+        </Button>
+      </a>
+    </div>
+  );
+}

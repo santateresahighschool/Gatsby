@@ -7,6 +7,7 @@ import { Sheet } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { dayShort, hours } from "@/lib/time";
+import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { Header } from "./header";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
@@ -65,7 +66,9 @@ export function HoursView({ total, goal, term, items: initial }: { total: number
         </div>
         <p className="num mt-2 text-[14px] text-ink-2">{hours(Math.max(0, goal - total))} h to go</p>
 
-        <h2 className="mt-9 mb-1 text-[13px] font-medium text-ink-3">{term}</h2>
+        <RemindToggle />
+
+        <h2 className="mt-4 mb-1 text-[13px] font-medium text-ink-3">{term}</h2>
         {items.map((it) => (
           <button
             key={it.id}
