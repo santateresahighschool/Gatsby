@@ -7,6 +7,8 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/ui/button";
 import { Switch } from "@/ui/switch";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
+import { InviteSection } from "@/features/join/invite-section";
+import type { JoinLink, PendingMember } from "@/db/types";
 import { formatValue } from "./format";
 import { OFF_NOTE, SETTINGS, featureKey, isFeatureOn, type FeatureId, type Json, type SettingEntry } from "./registry";
 import { useSetting, useWriter } from "./use-flags";
@@ -169,7 +171,7 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   );
 }
 
-export function SettingsView({ usage }: { usage: SettingsUsage }) {
+export function SettingsView({ usage, links, pending }: { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[] }) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
   const apis = useRef(new Map<string, RowApi>());
@@ -261,6 +263,7 @@ export function SettingsView({ usage }: { usage: SettingsUsage }) {
       <ViewHeader crumbs={["Settings"]} />
       <div onKeyDown={onKeyDown} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:pt-4">
+          <InviteSection links={links} pending={pending} />
           <Unused usage={usage} />
           {groups.map((g) => (
             <section key={g.section} className="mb-8">

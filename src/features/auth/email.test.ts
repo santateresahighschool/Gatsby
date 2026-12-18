@@ -43,6 +43,8 @@ test("next must be a same-origin path", () => {
 test("next falls back to the role home when the role may not open it", () => {
   assert.equal(safeNext("//evil.com", "/shifts"), "/shifts");
   assert.equal(safeNext("/teacher/review", "/shifts"), "/shifts");
+  assert.equal(safeNext("/join/abc_DEF-123", "/not-on-roster?why=pending"), "/join/abc_DEF-123");
+  assert.equal(safeNext("/join/abc/../x", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
   assert.equal(safeNext("/teacher/review", "/teacher"), "/teacher/review");
   assert.equal(safeNext("/shifts", "/not-on-roster?why=pending"), "/not-on-roster?why=pending");
 });

@@ -1,0 +1,58 @@
+import "server-only";
+import { getMe } from "@/features/auth/session";
+import { untypedRpc } from "@/features/auth/untyped-rpc";
+import { createClient } from "@/lib/supabase/server";
+import type { JoinInfo, JoinKind, JoinLink, PendingMember } from "./types";
+
+type Rpc<T> = { data: T | null; error: unknown };
+const code = (e: unknown) => (e as { message?: string } | null)?.message ?? "error";
+export type Done<T = object> = ({ ok: true } & T) | { ok: false; code: string };
+
+// TODO(F3): move onto call() and Result when core.ts lands; until then each command returns its own Done.
+async function rpc<T>(fn: string, args?: object): Promise<Rpc<T>> {
+  const supabase = await createClient();
+  return untypedRpc<T>(supabase as never, fn, args);
+}
+
+// What the join page shows for a token, for anyone. Null when the link is dead.
+export async function getJoinInfo(token: string): Promise<JoinInfo | null> {
+  const { data } = await rpc<JoinInfo>("join_link_info", { p_token: token });
+  return data;
+}
+
+// The admin's two live links.
+export async function listJoinLinks(): Promise<JoinLink[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("join_links" as never).select("kind, token").is("revoked_at", null).order("kind", { ascending: false }).limit(2);
+  if (error) throw new Error("join_links failed");
+  return (data ?? []) as unknown as JoinLink[];
+}
+
+// Everyone waiting for an admin, newest first, capped at 200.
+export async function listPendingMembers(): Promise<PendingMember[]> {
+  const supabase = await createClient();
+  const school = (await getMe())?.school?.id;
+  if (!school) return [];
+  const { data, error } = await supabase.from("people").select("id, full_name, email, role, grade").eq("school_id", school).eq("status", "pending").order("created_at", { ascending: false }).limit(200);
+  if (error) throw new Error("pending failed");
+  return (data ?? []).map((p) => ({ id: p.id, name: p.full_name, email: p.email, role: p.role as PendingMember["role"], grade: p.grade }));
+}
+
+export async function joinWithLink(token: string, grade: number | null): Promise<Done<{ status: string; home: { is_admin: boolean; role: "student" | "staff" } }>> {
+  const r = await rpc<{ status: string; is_admin: boolean; role: "student" | "staff" }>("join_with_link", { p_token: token, p_grade: grade });
+  if (r.error || !r.data) return { ok: false, code: code(r.error) };
+  return { ok: true, status: r.data.status, home: r.data };
+}
+
+export async function rotateJoinLink(kind: JoinKind): Promise<Done<{ token: string }>> {
+  const r = await rpc<string>("join_link_rotate", { p_kind: kind });
+  return r.error || !r.data ? { ok: false, code: code(r.error) } : { ok: true, token: r.data };
+}
+
+const member = (fn: "approve_member" | "decline_member" | "requeue_member") => async (id: string): Promise<Done> => {
+  const r = await rpc<unknown>(fn, { p_person_id: id });
+  return r.error ? { ok: false, code: code(r.error) } : { ok: true };
+};
+export const approveMember = member("approve_member");
+export const declineMember = member("decline_member");
+export const requeueMember = member("requeue_member");
