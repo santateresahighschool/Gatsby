@@ -16,6 +16,10 @@
   --warn: oklch(0.7 0.13 75);
   --bad: oklch(0.56 0.17 25);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Motion tokens (ADR 0028): every duration comes from here. */
+  --dur-1: 120ms;
+  --dur-2: 160ms;
+  --dur-3: 200ms;
 }
 
 @theme inline {
@@ -37,6 +41,9 @@
   --radius-menu: 8px;
   --radius-sheet: 12px;
   --ease-out: var(--ease);
+  /* A bare transition-* utility runs on the tokens, so components never write duration-*. */
+  --default-transition-duration: var(--dur-2);
+  --default-transition-timing-function: var(--ease);
 }
 
 /* Resets live in the base layer so utility classes can override them. */
@@ -122,12 +129,12 @@
 
 /* View transitions: quick crossfade between student tabs. */
 ::view-transition-group(*) {
-  animation-duration: 160ms;
+  animation-duration: var(--dur-2);
   animation-timing-function: var(--ease);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 160ms;
+  animation-duration: var(--dur-2);
 }
 
 @keyframes rise {
@@ -137,7 +144,28 @@
   }
 }
 .rise {
-  animation: rise 220ms var(--ease) both;
+  animation: rise var(--dur-3) var(--ease) both;
+}
+
+/* Enter and exit utilities: opacity and a 6px rise only. Reduced motion keeps the fade, drops the move. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.enter-fade {
+  animation: fade var(--dur-2) var(--ease) both;
+}
+.enter-up {
+  animation: rise var(--dur-2) var(--ease) both;
+}
+.exit-fade {
+  animation: fade-out var(--dur-2) var(--ease) both;
 }
 
 @keyframes sweep {
@@ -161,6 +189,10 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .rise,
+  .enter-up {
+    animation-name: fade;
   }
 }
 
@@ -202,7 +234,7 @@
   }
 }
 .late {
-  animation: late 160ms var(--ease) 200ms both;
+  animation: late var(--dur-2) var(--ease) 200ms both;
 }
 @keyframes fill {
   from {

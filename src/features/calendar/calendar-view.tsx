@@ -209,7 +209,7 @@ function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; l
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=all`}
       className={cn(
-        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] px-2 py-1 text-[12px] leading-4 transition-colors duration-150",
+        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] px-2 py-1 text-[12px] leading-4 transition-colors",
         live ? "bg-wash" : "bg-panel hover:bg-hover",
         done && "text-ink-3",
       )}

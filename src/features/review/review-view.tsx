@@ -43,20 +43,19 @@ export function ReviewView() {
   const decide = (to: Decision) => {
     const row = queue[0];
     if (!row) return;
-    const undo = store.mark([row.id], to, true);
-    const entry: Entry = { id: row.id, undo };
+    const entry: Entry = { id: row.id, undo: store.mark([row.id], to, true) };
     setHistory((h) => [...h, entry]);
-    toast(`${to === "present" ? "Present" : "Absent"}: ${row.student.name}`, () => {
-      undo();
-      setHistory((h) => h.filter((e) => e !== entry));
-    });
-  };
-
-  const undoLast = () => {
-    const last = history[history.length - 1];
-    if (!last) return;
-    last.undo();
-    setHistory((h) => h.slice(0, -1));
+    toast(
+      `${to === "present" ? "Present" : "Absent"}: ${row.student.name}`,
+      () => {
+        entry.undo();
+        setHistory((h) => h.filter((e) => e !== entry));
+      },
+      () => {
+        entry.undo = store.mark([row.id], to, true);
+        setHistory((h) => [...h, entry]);
+      },
+    );
   };
 
   const confirmAll = () => {
@@ -70,11 +69,6 @@ export function ReviewView() {
   };
 
   useHotkeys({
-    z: undoLast,
-    "mod+z": (e) => {
-      e.preventDefault();
-      undoLast();
-    },
     ...(grid
       ? { "mod+enter": confirmAll }
       : {
@@ -276,7 +270,7 @@ function Grid({
                         key={r.id}
                         title={r.flag ? `${FLAG[r.flag]}: pick present or absent` : undefined}
                         onClick={() => setChoice((c) => ({ ...c, [r.id]: state === "present" ? "absent" : "present" }))}
-                        className="inline-flex h-8 max-[899px]:h-11 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors duration-150 hover:bg-panel"
+                        className="inline-flex h-8 max-[899px]:h-11 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors hover:bg-panel"
                       >
                         <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
                         <span className={cn("font-medium", r.flag && "text-warn")}>{r.student.name}</span>
