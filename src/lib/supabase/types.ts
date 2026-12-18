@@ -3450,6 +3450,7 @@ export type Database = {
         Returns: Json
       }
       my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_waitlist_positions: { Args: Record<PropertyKey, never>; Returns: { signup_id: string; place: number }[] }
       school_setting: { Args: { p_key: string; p_school: string }; Returns: Json }
       update_school_setting: { Args: { p_key: string; p_value: Json }; Returns: Json }
       void_hours_entry: {
