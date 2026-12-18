@@ -8,6 +8,7 @@ import { Kbd } from "@/ui/kbd";
 import { Switch } from "@/ui/switch";
 import { cn } from "@/lib/cn";
 import { NOW } from "@/lib/time";
+import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
 import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
 
@@ -28,6 +29,7 @@ export function CreateShift() {
 
 function Form() {
   const { creating, createShifts, closeCreate } = useTeacher();
+  const recurring = useFlag("recurring");
   const [d, setD] = useState<Draft>({
     title: "",
     date: NOW.date,
@@ -98,13 +100,15 @@ function Form() {
             className="w-24 bg-transparent outline-none placeholder:text-ink-3"
           />
         </Field>
-        <Menu
-          label="Series"
-          value={SERIES.find((s) => s.id === d.series)!.label}
-          options={SERIES}
-          current={d.series}
-          onPick={(v) => set("series", v)}
-        />
+        {recurring && (
+          <Menu
+            label="Series"
+            value={SERIES.find((s) => s.id === d.series)!.label}
+            options={SERIES}
+            current={d.series}
+            onPick={(v) => set("series", v)}
+          />
+        )}
         <Menu
           label="Credit"
           value={d.creditRule === "fixed" ? "Fixed" : "Actual"}

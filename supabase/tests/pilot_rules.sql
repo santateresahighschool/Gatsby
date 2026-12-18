@@ -754,6 +754,29 @@ update public.outbound_messages set expires_at = pg_temp.lt(8) where person_id =
 select count(*) from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone = 'none';
 select pg_temp.t('M6 an expired text is canceled, not sent', $q$select status = 'canceled' and error = 'expired' from public.outbound_messages where person_id = {m3}$q$);
 
+-- settings: texts off holds and cancels the queue; on again restores one text per signup and kind
+update public.outbound_messages set status = 'queued', error = null, expires_at = null, send_after = pg_temp.lt(1) - interval '1 day' where person_id = pg_temp.f('r4') and kind = 'shift_changed';
+select pg_temp.as_('t1');
+select pg_temp.errs('M6 texts off', $q$select public.update_school_setting('feature.texts', 'false'::jsonb)$q$, null);
+select pg_temp.back();
+select pg_temp.t('M6 texts off cancels the queue', $q$select count(*) = 0 from public.outbound_messages where school_id = {T} and status = 'queued'$q$);
+select pg_temp.eq('M6 texts off marks what it canceled', $q$select error from public.outbound_messages where person_id = {r4} and kind = 'shift_changed'$q$, 'texts_off');
+update public.outbound_messages set status = 'queued', error = null where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'canceled' and error = 'texts_off';
+select pg_temp.t('M6 claim_messages hands out nothing while texts are off',
+  $q$select count(*) = 0 from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone like '+141555501%'$q$);
+update public.outbound_messages set status = 'canceled', error = 'texts_off' where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'queued';
+-- an off, on, off, on cycle leaves two canceled copies of one key; only the newest may come back
+insert into public.outbound_messages (school_id, person_id, signup_id, kind, body, status, error, send_after, created_at)
+  select school_id, person_id, signup_id, kind, body, 'canceled', 'texts_off', send_after, created_at - interval '1 hour'
+    from public.outbound_messages where person_id = pg_temp.f('r4') and kind = 'shift_changed' and status = 'canceled' and error = 'texts_off' limit 1;
+select pg_temp.as_('t1');
+select pg_temp.errs('M6 texts on after repeated cycles', $q$select public.update_school_setting('feature.texts', 'true'::jsonb)$q$, null);
+select pg_temp.back();
+select pg_temp.eq('M6 texts on restores only the newest canceled copy',
+  $q$select count(*)::text from public.outbound_messages where person_id = {r4} and kind = 'shift_changed' and status = 'queued'$q$, '1');
+select pg_temp.t('M6 claim_messages hands out again once texts are on',
+  $q$select count(*) = 1 from public.claim_messages(1000, pg_temp.lt(18, 30)) where phone like '+141555501%'$q$);
+
 -- teacher message to a shift
 select pg_temp.as_('s1');
 select pg_temp.errs('M6 student cannot message a shift', $q$select public.message_shift({rem}, 'Hello')$q$, 'not_a_teacher');
@@ -929,6 +952,8 @@ select pg_temp.t('M8 still nothing before links', $q$select count(*) = 0 from pu
 select pg_temp.errs('M8 link s11', $q$select public.link_canvas_user({s11}, 880011, 'email')$q$, null);
 select pg_temp.errs('M8 link s12', $q$select public.link_canvas_user({s12}, 880012, 'sis_id')$q$, null);
 select pg_temp.errs('M8 link s13', $q$select public.link_canvas_user({s13}, 880013, 'manual')$q$, null);
+select pg_temp.t('M8 claim_canvas_pushes hands out nothing while Canvas sync is off', $q$select count(*) = 0 from public.claim_canvas_pushes(1000) where canvas_course_id = 9990001$q$);
+update public.schools set settings = settings || '{"feature.canvas_sync": true}' where id = pg_temp.f('T');
 select pg_temp.t('M8 claim hands out linked students only, with absolute scores',
   $q$select count(*) = 3 and bool_and(canvas_assignment_id = 777001)
         and sum(score) = 50 and bool_or(canvas_user_id = 880012 and score = 10.00)

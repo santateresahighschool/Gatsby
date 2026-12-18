@@ -7,6 +7,7 @@ import { Dialog } from "@/ui/dialog";
 import { Kbd } from "@/ui/kbd";
 import { hours } from "@/lib/time";
 import { useTeacher } from "@/features/teacher/store";
+import { useFlag } from "@/features/settings/use-flags";
 
 const PAGES = [
   { label: "Today", href: "/teacher", keys: ["G", "T"] },
@@ -14,6 +15,7 @@ const PAGES = [
   { label: "Signups", href: "/teacher/signups", keys: ["G", "S"] },
   { label: "Calendar", href: "/teacher/calendar", keys: ["G", "C"] },
   { label: "Students", href: "/teacher/students", keys: ["G", "U"] },
+  { label: "Settings", href: "/teacher/settings", keys: ["G", ","] },
 ];
 
 export function Palette() {
@@ -29,6 +31,7 @@ function Body() {
   const t = useTeacher();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const kiosk = useFlag("kiosk");
 
   const run = (fn: () => void) => () => {
     t.setPaletteOpen(false);
@@ -59,9 +62,11 @@ function Body() {
           <Item value="new shift create" onSelect={run(() => t.openCreate())} keys={["C"]}>
             New shift
           </Item>
-          <Item value="open kiosk" onSelect={run(() => router.push("/kiosk"))}>
-            Open kiosk
-          </Item>
+          {kiosk && (
+            <Item value="open kiosk" onSelect={run(() => router.push("/kiosk"))}>
+              Open kiosk
+            </Item>
+          )}
         </Command.Group>
 
         {t.hasRowActions && (
