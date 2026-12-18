@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { Mark } from "@/ui/wordmark";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Calendar, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, Sun, Users, type LucideIcon } from "lucide-react";
@@ -132,9 +133,11 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
     <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
       <div className="flex min-h-0 flex-1">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
-        <div className="flex h-9 items-center gap-2 px-2 text-[13px] font-medium">
-          <span className="size-4 rounded-[4px] bg-ink" />
-          {t.clubName}
+        <div className="flex h-9 items-center gap-2 px-2 text-[13px] font-semibold">
+          <span className="flex w-[15px] shrink-0 justify-center">
+            <Mark className="h-[10px]" />
+          </span>
+          <span className="truncate">{t.clubName}</span>
         </div>
         <Suspense fallback={<div className="flex-1" />}>
           <Rail />

@@ -36,7 +36,6 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-brand: Futura, "Futura PT", var(--font-jost), ui-sans-serif, sans-serif;
   --radius-control: 6px;
   --radius-menu: 8px;
   --radius-sheet: 12px;

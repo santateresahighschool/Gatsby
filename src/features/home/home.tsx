@@ -2,37 +2,52 @@ import Image from "next/image";
 import Link from "next/link";
 import { FEATURES } from "@/features/home/features";
 import { Wordmark } from "@/ui/wordmark";
-import { SignInForm } from "./sign-in-form";
 
-// The public front page: what Gatsby does, sign-in, and one section per capability, readable without an account.
-export function SignIn({ initialEmail, initialStep, next }: { initialEmail: string; initialStep: "email" | "code"; next: string }) {
+const pill = "hit inline-flex items-center rounded-full font-medium transition-colors";
+const ink = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
+
+// The public front page, laid out like linear.app: a hairline header, one left edge shared by the logo, the headline, the buttons and the console frame, then one section per capability.
+export function Home() {
   const shown = FEATURES.filter((f) => f.shot);
   const listed = FEATURES.filter((f) => !f.shot);
   return (
     <div className="overflow-x-clip text-base">
-      <header className="sticky top-0 z-10 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <nav className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-6 lg:px-10">
+      <header className="sticky top-0 z-10 border-b border-line bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <nav className="mx-auto flex h-[63px] max-w-[1120px] items-center justify-between px-6 lg:px-10">
           <Link href="/" aria-label="Gatsby home" className="flex h-11 items-center">
-            <Wordmark className="text-[22px]" />
+            <Wordmark className="text-[20px]" />
           </Link>
-          <a href="#sign-in" className="hit flex h-10 items-center rounded-full bg-ink px-5 font-medium text-bg transition-colors hover:bg-[oklch(0.3_0.01_285)] lg:text-[15px]">
-            Sign in
-          </a>
+          <div className="flex items-center gap-5 text-[14px]">
+            <Link href="/sign-in" className="flex h-11 items-center font-medium text-ink-2 transition-colors hover:text-ink">
+              Log in
+            </Link>
+            <Link href="/sign-in" className="group flex h-11 items-center">
+              <span className={`${pill} ${ink} h-8 px-3.5`}>Get started</span>
+            </Link>
+          </div>
         </nav>
       </header>
 
       <main className="mx-auto max-w-[1120px] px-6 lg:px-10">
-        <section className="pt-12 lg:pt-24">
-          <h1 className="display max-w-[15ch] text-[40px] leading-[1.05] tracking-[-0.03em] lg:text-[64px]">Sign-ups that know who showed up.</h1>
-          <p className="mt-5 max-w-[34rem] text-[17px] leading-7 text-ink-2 lg:text-[19px] lg:leading-8">
+        <section className="pt-16 lg:pt-[120px]">
+          <h1 className="text-[40px] leading-[1.08] font-medium tracking-[-0.03em] lg:text-[60px] lg:leading-[1.05]">
+            Sign-ups that know <br className="max-sm:hidden" />
+            who showed up.
+          </h1>
+          <p className="mt-5 max-w-[36rem] text-[17px] leading-7 text-ink-2">
             Gatsby runs sign-ups, check-in and hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.
           </p>
-          <div id="sign-in" className="mt-8 w-full max-w-[340px] scroll-mt-24">
-            <SignInForm initialEmail={initialEmail} initialStep={initialStep} next={next} />
+          <div className="mt-9 flex gap-3 text-[15px]">
+            <Link href="/sign-in" className={`${pill} ${ink} h-10 px-5`}>
+              Get started
+            </Link>
+            <a href="mailto:hello@antiwhisper.com" className={`${pill} h-10 bg-black/[0.05] px-5 text-ink hover:bg-black/[0.08]`}>
+              Talk to us
+            </a>
           </div>
         </section>
 
-        <div className="mt-16 w-[760px] rounded-[16px] border border-line bg-panel p-2 lg:mt-24 lg:w-full lg:p-3">
+        <div className="mt-16 w-[760px] rounded-[16px] border border-line bg-panel p-2 lg:mt-20 lg:w-full lg:p-3">
           <Image src="/home/console.png" width={2560} height={1520} alt="The Gatsby console listing shifts and who signed up" priority sizes="(min-width: 1024px) 1040px, 760px" className="h-auto w-full rounded-[10px] border border-line" />
         </div>
 

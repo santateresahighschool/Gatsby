@@ -1,6 +1,6 @@
 # 0031 Futura Bold wordmark, a generic public front page, and Antiwhisper as the named operator
 
-Status: accepted, 2026-12-18. Refines 0011 and supersedes the school-specific front page statement in 0027 and the Inter-semibold wordmark line in DESIGN.
+Status: accepted, 2026-12-18; the Futura wordmark and the sign-in stack on the front page are superseded by 0034. Refines 0011 and supersedes the school-specific front page statement in 0027 and the Inter-semibold wordmark line in DESIGN.
 
 ## Decision
 

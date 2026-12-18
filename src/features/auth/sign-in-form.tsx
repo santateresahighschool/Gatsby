@@ -18,7 +18,7 @@ export function SignInForm({ initialEmail, initialStep, next }: { initialEmail: 
     const n = cleanNext(destination);
     if (n) q.set("next", n);
     const s = q.toString();
-    return s ? `/?${s}` : "/";
+    return s ? `/sign-in?${s}` : "/sign-in";
   };
 
   if (step === "code") {
