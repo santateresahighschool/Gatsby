@@ -1,7 +1,13 @@
 # Context: the words Gatsby uses
 
 - School: the tenant. Holds the email domains, bell schedule, school calendar, hours goal and branding.
-- Teacher: a staff account that can create events and approve hours. "Staff" in the old codebase.
+- Staff: a person who signs in with a school staff address. Staff hold no power until an admin grants some.
+- Admin: staff who can do everything and who manage everyone else's access. At least one always exists.
+- Teacher: the old word for what an admin does in the console; in code `is_teacher()` now means admin.
+- Scoped admin: staff with grants instead of the admin flag, who run only part of Gatsby, such as one group or one event.
+- Capability: one verb a grant carries: plan, review, door, message, people or grades.
+- Scope: what a grant reaches: everything, students only or staff only, one group, or one event.
+- Grant: one capability over one scope for one person, with an optional end date. Revoking keeps the row and the log line.
 - Student: a roster member who signs in with a school Google account.
 - Roster: the list of students a school recognizes, with grade. Signing in with an unknown email is refused politely.
 - Event: what a teacher plans, such as "Homecoming setup" or "After-school help". An event has one or more shifts.
