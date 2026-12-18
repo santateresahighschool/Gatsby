@@ -52,13 +52,14 @@ begin
   insert into public.terms (school_id, name, starts_on, ends_on)
   values (sc, 'Spring semester', today - 6, today + 120) returning id into spring;
 
-  -- Staff: an advisor, a second teacher, and one waiting for approval.
+  -- Staff: an admin, a second staff member without admin, and one waiting for approval.
   insert into public.people (school_id, email, full_name, role, status) values
-    (sc, 'daniel.hale@sths.example', 'Daniel Hale', 'teacher', 'active') returning id into hale;
+    (sc, 'daniel.hale@sths.example', 'Daniel Hale', 'staff', 'active') returning id into hale;
   insert into public.people (school_id, email, full_name, role, status) values
-    (sc, 'priya.raman@sths.example', 'Priya Raman', 'teacher', 'active') returning id into raman;
+    (sc, 'priya.raman@sths.example', 'Priya Raman', 'staff', 'active') returning id into raman;
   insert into public.people (school_id, email, full_name, role, status) values
-    (sc, 'marcus.okafor@sths.example', 'Marcus Okafor', 'teacher', 'pending');
+    (sc, 'marcus.okafor@sths.example', 'Marcus Okafor', 'staff', 'pending');
+  update public.people set is_admin = true where id = hale;
 
   -- 40 students across four grades.
   for i in 1..40 loop

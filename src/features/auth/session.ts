@@ -15,7 +15,7 @@ export const getPerson = cache(async (): Promise<Person | null> => {
   return person;
 });
 
-export const homeFor = (p: Pick<Person, "role">) => (p.role === "teacher" ? "/teacher" : "/shifts");
+export const homeFor = (p: Pick<Person, "is_admin">) => (p.is_admin ? "/teacher" : "/shifts");
 
 export async function requirePerson(): Promise<Person> {
   const person = await getPerson();
@@ -26,6 +26,6 @@ export async function requirePerson(): Promise<Person> {
 
 export async function requireTeacher(): Promise<Person> {
   const person = await requirePerson();
-  if (person.role !== "teacher") redirect("/shifts");
+  if (!person.is_admin) redirect("/shifts");
   return person;
 }

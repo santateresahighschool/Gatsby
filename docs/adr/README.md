@@ -19,6 +19,7 @@
 - [0017 Reminders go through the calendar and web push, and SMS waits for verification](0017-reminders-calendar-and-push.md)
 - [0018 Design canon from three books](0018-design-canon-from-three-books.md)
 - [0020 Texts go through Textbelt](0020-texts-via-textbelt.md)
+- [0021 Staff and scoped admin: access is grants, and is_teacher() means admin](0021-staff-and-scoped-admin.md)
 - [0023 Kiosk devices, QR check-in and the door](0023-kiosk-devices.md)
 - [0025 Settings registry, smart search and the WASD keymap](0025-settings-smart-search-keymap.md)
 - [0026 Console for students and staff: roles, templates, series, stipends and cancelled shifts](0026-console-for-students-and-staff.md)
