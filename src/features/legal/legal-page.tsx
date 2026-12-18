@@ -35,7 +35,7 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
           Home
         </Link>
         <Link href="/privacy" className="py-3 hover:text-ink">
-          Privacy
+          Privacy Policy
         </Link>
         <Link href="/terms" className="py-3 hover:text-ink">
           Terms

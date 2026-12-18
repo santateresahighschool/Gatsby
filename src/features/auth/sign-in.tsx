@@ -47,7 +47,7 @@ export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: Fr
         <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-5 text-[15px] text-ink-2">
           <span className="basis-full pt-3 text-center">Santa Teresa High School ASB</span>
           <Link href="/privacy" className="py-3 hover:text-ink">
-            Privacy
+            Privacy Policy
           </Link>
           <Link href="/terms" className="py-3 hover:text-ink">
             Terms
