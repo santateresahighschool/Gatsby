@@ -5,7 +5,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { NOW, dayShort, range } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { dayShort, range } from "@/lib/time";
 import { toast, write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
@@ -37,13 +38,16 @@ const plural = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
 
 export function PaperView({ initialLeft }: { initialLeft: number | null }) {
   const { shifts, signups, students } = useTeacher();
+  const clock = useSchoolClock();
   const past = useMemo(
-    () =>
-      shifts
-        .filter((s) => s.date < NOW.date || (s.date === NOW.date && s.start <= NOW.time))
+    () => {
+      const now = clock.now();
+      return shifts
+        .filter((s) => s.date < now.date || (s.date === now.date && s.start <= now.time))
         .sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start))
-        .slice(0, 100),
-    [shifts],
+        .slice(0, 100);
+    },
+    [shifts, clock],
   );
   const roster = useMemo(() => [...students].sort((a, b) => a.name.localeCompare(b.name)), [students]);
 

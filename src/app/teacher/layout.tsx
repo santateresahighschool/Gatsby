@@ -30,7 +30,7 @@ async function Console({ children }: { children: React.ReactNode }) {
   const [school, shifts, signups, students, settings] = await Promise.all([getSchool(), getShifts(), getSignups(), getStudents(), getSettings()]);
   return (
     <FlagsProvider initial={settings} canWrite>
-      <TeacherShell clubName={school.name} goal={school.hoursGoal} shifts={shifts} signups={signups} students={students}>
+      <TeacherShell clubName={school.name} tz={school.timezone} goal={school.hoursGoal} shifts={shifts} signups={signups} students={students}>
         {children}
       </TeacherShell>
       <SplashReady />

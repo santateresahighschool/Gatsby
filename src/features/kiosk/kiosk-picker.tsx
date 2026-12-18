@@ -4,7 +4,7 @@ import type { Shift } from "@/db/types";
 import { dayLabel, range } from "@/lib/time";
 
 // What /kiosk shows when no shift is in progress: the QR shifts still ahead, each one tap from its kiosk screen.
-export function KioskPicker({ shifts }: { shifts: Pick<Shift, "id" | "title" | "date" | "start" | "end" | "location">[] }) {
+export function KioskPicker({ shifts, tz }: { shifts: Pick<Shift, "id" | "title" | "date" | "start" | "end" | "location">[]; tz: string }) {
   return (
     <div className="teacher flex min-h-dvh flex-col bg-bg text-ink">
       <header className="flex h-11 items-center px-3">
@@ -22,7 +22,7 @@ export function KioskPicker({ shifts }: { shifts: Pick<Shift, "id" | "title" | "
                 <Link href={`/kiosk/${s.id}`} className="-mx-2 flex min-h-14 flex-col justify-center rounded-control px-2 py-3 hover:bg-black/[0.03] sm:min-h-12">
                   <span className="text-[15px] font-medium">{s.title}</span>
                   <span className="num text-[13px] text-ink-2">
-                    {dayLabel(s.date)} · {range(s.start, s.end)} · {s.location}
+                    {dayLabel(s.date, tz)} · {range(s.start, s.end)} · {s.location}
                   </span>
                 </Link>
               </li>
