@@ -21,8 +21,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <div className="flex flex-col items-center gap-6 text-center">
         <Wordmark className="text-[30px]" />
-        <p className="text-[17px] text-ink-2">
-          <span className="font-medium text-ink">{email}</span> {text}
+        <p className="text-[17px] text-balance text-ink-2">
+          <span className="font-medium break-all text-ink">{email}</span> {text}
         </p>
       </div>
       <form action={signOut}>

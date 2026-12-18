@@ -124,7 +124,7 @@ export function EmailForm({
               setValue(suggestion);
               input.current?.focus();
             }}
-            className="text-left text-base text-ink-2"
+            className="min-h-11 text-left text-base text-ink-2"
           >
             Did you mean{" "}
             <span className="font-medium text-ink">{suggestion}</span>?
@@ -140,7 +140,7 @@ export function EmailForm({
               setRemembered(false);
               input.current?.focus();
             }}
-            className="text-left text-base text-ink-2"
+            className="min-h-11 self-start text-left text-base text-ink-2"
           >
             Not you
           </button>
