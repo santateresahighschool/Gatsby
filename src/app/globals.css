@@ -266,3 +266,22 @@
 .code-shake {
   animation: code-shake 80ms 3 var(--ease);
 }
+
+/* Student polish: skeletons appear only after 200ms, the progress bar fills once on mount. */
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
+.late {
+  animation: late 160ms var(--ease) 200ms both;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill {
+  transform-origin: left;
+  animation: fill 600ms var(--ease) both;
+}

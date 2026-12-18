@@ -55,7 +55,7 @@ export type HoursEntry = {
 };
 
 export type HoursState = "waiting" | "credited" | "absent";
-export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState };
+export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string };
 
 export type KioskCode = { code: string; secondsLeft: number };
 

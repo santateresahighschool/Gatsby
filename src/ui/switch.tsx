@@ -9,7 +9,7 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cn("relative h-5 w-8 rounded-full transition-colors duration-150", checked ? "bg-accent" : "bg-[oklch(0.9_0.004_85)]")}
+      className={cn("relative h-5 w-8 rounded-full transition-colors duration-150 before:absolute before:-inset-3 before:content-['']", checked ? "bg-accent" : "bg-[oklch(0.9_0.004_85)]")}
     >
       <span
         className={cn(
