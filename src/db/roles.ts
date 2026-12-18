@@ -24,7 +24,7 @@ const clock = (minutes: number) => {
 };
 const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-const roleJson = (r: RoleDraft): Json => ({
+export const roleJson = (r: RoleDraft): Json => ({
   role_name: r.roleName,
   quantity: r.quantity,
   start: r.start,

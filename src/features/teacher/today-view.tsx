@@ -70,7 +70,7 @@ export function TodayView() {
                 >
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />
-                  <span className="num truncate text-ink-3 max-[899px]:col-start-2 max-[899px]:row-start-2 max-[899px]:text-[14px]">
+                  <span className="num truncate text-ink-3 max-[899px]:col-start-2 max-[899px]:row-start-2 max-[899px]:text-[13px]">
                     {range(s.start, s.end)}
                     <span className="min-[900px]:hidden">{s.location && `  ${s.location}`}</span>
                   </span>
