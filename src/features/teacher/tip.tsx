@@ -20,7 +20,7 @@ export function Tip({
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute top-full z-50 mt-1.5 flex h-6 items-center gap-1.5 rounded-[5px] bg-ink px-2 text-[12px] whitespace-nowrap text-bg opacity-0 transition-opacity delay-0 duration-150 group-hover/tip:opacity-100 group-hover/tip:delay-500",
+          "pointer-events-none absolute top-full z-50 mt-1.5 flex h-6 items-center gap-1.5 rounded-[5px] bg-ink px-2 text-[12px] whitespace-nowrap text-bg opacity-0 transition-opacity delay-0 group-hover/tip:opacity-100 group-hover/tip:delay-500",
           align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
         )}
       >

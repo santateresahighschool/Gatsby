@@ -47,7 +47,8 @@ export type EditItem = {
 
 export type Skipped = { id: string; reason: string };
 export type ScheduleRowChange = { id: string; updatedAt: string; startsAt?: string; endsAt?: string; capacity?: number; location?: string | null };
-export type ScheduleResult = { batchId: string; applied: number; skipped: Skipped[]; texting?: number; rows?: ScheduleRowChange[] };
+// promoted > 0: a raised capacity moved waitlisted students in, which cannot be taken back, so offer no Undo.
+export type ScheduleResult = { batchId: string; applied: number; skipped: Skipped[]; texting?: number; promoted?: number; rows?: ScheduleRowChange[] };
 export type UndoResult = { batchId: string; reverted: number; skipped: Skipped[]; rows: ScheduleRowChange[] };
 
 // Dates are YYYY-MM-DD in the school's timezone, kept as picked: no-school days stay and are named in the result.
@@ -55,7 +56,7 @@ export type DatesDraft = { title: string; dates: string[]; location: string; rol
 export type DatesResult = { batchId: string; eventId: string; shiftIds: string[]; noSchoolDates: string[]; minimumDays: string[] };
 
 export type LocationPreset = { id: string; match: string; location: string; position: number };
-export type HistoryRow = { batchId: string; kind: "create" | "edit" | "delete"; createdAt: string; actor: string; actorName: string | null; count: number; undoneAt: string | null; quiet: boolean };
+export type HistoryRow = { batchId: string; kind: "create" | "edit" | "delete"; createdAt: string; actor: string; actorName: string | null; count: number; undoneAt: string | null; quiet: boolean; promoted: number };
 
 const must = <T>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error || r.data === null) throw new Error(r.error?.message ?? "no_data");
@@ -63,7 +64,7 @@ const must = <T>(r: { data: T | null; error: { message: string } | null }): T =>
 };
 
 type RawRowChange = { id: string; updated_at: string; starts_at?: string; ends_at?: string; capacity?: number; location?: string | null };
-type RawResult = { batch_id: string; applied: number; skipped: Skipped[]; texting?: number; rows?: RawRowChange[] };
+type RawResult = { batch_id: string; applied: number; skipped: Skipped[]; texting?: number; promoted?: number; rows?: RawRowChange[] };
 
 const rowChange = (r: RawRowChange): ScheduleRowChange => ({
   id: r.id,
@@ -79,6 +80,7 @@ const result = (r: RawResult): ScheduleResult => ({
   applied: r.applied,
   skipped: r.skipped ?? [],
   ...(r.texting !== undefined ? { texting: r.texting } : {}),
+  ...(r.promoted !== undefined ? { promoted: r.promoted } : {}),
   ...(r.rows ? { rows: r.rows.map(rowChange) } : {}),
 });
 
@@ -194,6 +196,7 @@ export async function scheduleHistory(limit?: number): Promise<HistoryRow[]> {
     count: r.count,
     undoneAt: r.undone_at,
     quiet: r.quiet,
+    promoted: r.promoted,
   }));
 }
 

@@ -322,6 +322,7 @@ select pg_temp.eq('stacked: both batches are marked undone',
 
 -- ===================================================================== delete empty only, undo puts the same row back
 
+update public.shifts set account_code = 'ACCT-77' where id = pg_temp.f('D');
 insert into snap select 'Drow', to_jsonb(s) from public.shifts s where s.id = pg_temp.f('D');
 select pg_temp.put('g1', gen_random_uuid());
 select pg_temp.as_('t1');
@@ -367,6 +368,103 @@ select pg_temp.errs('between: a backwards range is refused', $q$select count(*) 
 select pg_temp.as_('s1');
 select pg_temp.errs('between: a student cannot read the calendar', $q$select count(*) from public.shifts_between('2027-01-01', '2027-03-31')$q$, 'not_console');
 select pg_temp.back();
+
+-- ===================================================================== review fixes (PR #40)
+
+-- t2 becomes a console user with door rights only: reads the console, plans nothing.
+insert into public.access_grants (school_id, person_id, capability, scope_kind, granted_by)
+values (pg_temp.f('T'), pg_temp.f('t2'), 'door', 'all', pg_temp.f('t1'));
+
+-- 1. undoing a creation: someone who cannot plan it changes nothing; a refused item keeps the batch open
+select pg_temp.put('c1', gen_random_uuid());
+select pg_temp.as_('t1');
+select pg_temp.val($q$select public.create_on_dates({c1}, 'Undo Owner', array['2027-05-10', '2027-05-11']::date[], 'Gym',
+  '[{"start":"12:00","end":"13:00"}]')::text$q$);
+select pg_temp.back();
+select pg_temp.put('X1', (select id from public.shifts where school_id = pg_temp.f('T') and (starts_at at time zone 'America/Los_Angeles')::date = '2027-05-10'));
+insert into public.signups (shift_id, person_id, slot) values (pg_temp.f('X1'), pg_temp.f('s3'), 'confirmed');
+select pg_temp.as_('t2');
+select pg_temp.errs('create undo: someone who cannot plan it is refused up front', $q$select public.undo_schedule_batch({c1})$q$, 'not_allowed');
+select pg_temp.back();
+select pg_temp.eq('create undo: the refused attempt left both shifts and the batch open',
+  $q$select (select count(*) from public.shifts s join public.events e on e.id = s.event_id where e.title = 'Undo Owner' and e.school_id = {T})::text
+          || '/' || (select voided_at is null from public.batches where id = {c1})$q$, '2/true');
+select pg_temp.as_('t1');
+select pg_temp.eq('create undo: a shift with a signup is skipped, the empty one goes',
+  $q$select (r ->> 'reverted') || '/' || (r -> 'skipped' -> 0 ->> 'reason') from (select public.undo_schedule_batch({c1}) r) x$q$, '1/signed_up_since');
+select pg_temp.back();
+select pg_temp.eq('create undo: a skipped item keeps the batch open', $q$select (voided_at is null)::text from public.batches where id = {c1}$q$, 'true');
+delete from public.signups where shift_id = pg_temp.f('X1');
+select pg_temp.as_('t1');
+select pg_temp.eq('create undo: the retry finishes the rest', $q$select public.undo_schedule_batch({c1}) ->> 'reverted'$q$, '1');
+select pg_temp.errs('create undo: then it is done', $q$select public.undo_schedule_batch({c1})$q$, 'batch_already_undone');
+select pg_temp.back();
+
+-- 2. the delete log hides account_code from console readers, and undo still restores it (checked above)
+select pg_temp.as_('t2');
+select pg_temp.eq('delete log: a console reader sees the snapshot without account_code',
+  $q$select count(*)::text || '/' || bool_or(before -> 'shift' ? 'account_code') from public.schedule_edits where batch_id = {g1}$q$, '1/false');
+select pg_temp.errs('delete log: the kept account_code cannot be selected',
+  $q$select account_code from public.schedule_edits where batch_id = {g1}$q$, 'permission denied for table schedule_edits');
+select pg_temp.back();
+select pg_temp.eq('delete log: the definer-only column holds it', $q$select account_code from public.schedule_edits where batch_id = {g1}$q$, 'ACCT-77');
+
+-- 3. undo will not move the start of a shift someone has checked in to
+select pg_temp.put('c3', gen_random_uuid());
+select pg_temp.put('h1', gen_random_uuid());
+select pg_temp.as_('t1');
+select pg_temp.put('U', (public.create_on_dates(pg_temp.f('c3'), 'Undo Started', array['2027-05-12']::date[], 'Gym',
+  '[{"start":"12:00","end":"13:00"}]') -> 'shift_ids' ->> 0)::uuid);
+select pg_temp.val($q$select public.edit_shifts({h1}, jsonb_build_array(pg_temp.item('U', null, '{"delta_minutes":30}')))::text$q$);
+select pg_temp.back();
+do $$
+declare v_g uuid;
+begin
+  insert into public.signups (shift_id, person_id, slot) values (pg_temp.f('U'), pg_temp.f('s3'), 'confirmed') returning id into v_g;
+  insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method) values (v_g, pg_temp.f('U'), pg_temp.f('s3'), now(), 'teacher');
+end $$;
+select pg_temp.as_('t1');
+select pg_temp.eq('undo started: a start change after a check-in is refused',
+  $q$select (r ->> 'reverted') || '/' || (r -> 'skipped' -> 0 ->> 'reason') from (select public.undo_schedule_batch({h1}) r) x$q$, '0/started');
+select pg_temp.back();
+select pg_temp.eq('undo started: the shift keeps its moved time', $q$select pg_temp.local('U')$q$, '2027-05-12 12:30-13:30');
+
+-- 4. a capacity raise that promotes: "Don't text" covers the promotion, and the batch offers no undo
+select pg_temp.put('c4', gen_random_uuid());
+select pg_temp.as_('t1');
+select pg_temp.val($q$select public.create_on_dates({c4}, 'Promote Test', array['2027-05-13', '2027-05-14']::date[], 'Gym',
+  '[{"start":"12:00","end":"13:00","quantity":1}]')::text$q$);
+select pg_temp.back();
+select pg_temp.put('P1', (select id from public.shifts where school_id = pg_temp.f('T') and (starts_at at time zone 'America/Los_Angeles')::date = '2027-05-13'));
+select pg_temp.put('P2', (select id from public.shifts where school_id = pg_temp.f('T') and (starts_at at time zone 'America/Los_Angeles')::date = '2027-05-14'));
+insert into public.signups (shift_id, person_id, slot) values
+  (pg_temp.f('P1'), pg_temp.f('s1'), 'confirmed'), (pg_temp.f('P1'), pg_temp.f('s2'), 'waitlist'),
+  (pg_temp.f('P2'), pg_temp.f('s1'), 'confirmed'), (pg_temp.f('P2'), pg_temp.f('s2'), 'waitlist');
+
+select pg_temp.put('k1', gen_random_uuid());
+select pg_temp.as_('t1');
+select pg_temp.eq('promote: a quiet capacity raise reports one promoted',
+  $q$select public.edit_shifts({k1}, jsonb_build_array(pg_temp.item('P1', null, '{"capacity":2}')), true) ->> 'promoted'$q$, '1');
+select pg_temp.back();
+select pg_temp.eq('promote: the student is in, and a quiet edit queues no promotion text',
+  $q$select (select slot from public.signups where shift_id = {P1} and person_id = {s2})
+          || '/' || (select count(*) from public.outbound_messages where shift_id = {P1} and kind = 'promoted')$q$, 'confirmed/0');
+select pg_temp.as_('t1');
+select pg_temp.errs('promote: a batch that promoted cannot be undone', $q$select public.undo_schedule_batch({k1})$q$, 'promoted');
+select pg_temp.eq('promote: history carries the count so no Undo is offered',
+  $q$select promoted::text from public.schedule_history() where batch_id = {k1}$q$, '1');
+
+select pg_temp.put('k2', gen_random_uuid());
+select pg_temp.val($q$select public.edit_shifts({k2}, jsonb_build_array(pg_temp.item('P2', null, '{"capacity":2}')))::text$q$);
+select pg_temp.back();
+select pg_temp.eq('promote: a texting edit holds the promotion text 2 minutes',
+  $q$select count(*)::text || '/' || bool_and(send_after >= now() + interval '115 seconds') from public.outbound_messages
+     where shift_id = {P2} and kind = 'promoted' and status = 'queued'$q$, '1/true');
+select pg_temp.as_('t1');
+select pg_temp.eq('promote: dont text pulls the promotion text back', $q$select public.schedule_dont_text({k2})::text$q$, '1');
+select pg_temp.back();
+select pg_temp.eq('promote: nothing left queued',
+  $q$select count(*)::text from public.outbound_messages where shift_id = {P2} and status = 'queued'$q$, '0');
 
 -- ===================================================================== a second apply changes nothing
 

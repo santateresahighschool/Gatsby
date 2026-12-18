@@ -2647,6 +2647,7 @@ export type Database = {
       }
       schedule_edits: {
         Row: {
+          account_code: string | null
           actor: string
           after: Json | null
           batch_id: string
@@ -2660,6 +2661,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_code?: string | null
           actor: string
           after?: Json | null
           batch_id: string
@@ -2672,6 +2674,7 @@ export type Database = {
           undone_at?: string | null
         }
         Update: {
+          account_code?: string | null
           actor?: string
           after?: Json | null
           batch_id?: string
@@ -4949,6 +4952,7 @@ export type Database = {
       my_events: { Args: { p_cap: string }; Returns: string[] }
       my_pass_seed: { Args: Record<PropertyKey, never>; Returns: string }
       my_school_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_waitlist_positions: { Args: Record<PropertyKey, never>; Returns: { signup_id: string; place: number }[] }
       note_canvas_progress: { Args: { p_batch: string; p_progress: string }; Returns: undefined }
       pair_kiosk: { Args: { p_code: string; p_ip?: unknown }; Returns: Json }
       plan_canvas_assignment: {
@@ -5300,6 +5304,7 @@ export type Database = {
           count: number
           created_at: string
           kind: string
+          promoted: number
           quiet: boolean
           undone_at: string
         }[]

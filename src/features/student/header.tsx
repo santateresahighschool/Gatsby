@@ -56,7 +56,7 @@ export function Pills<T extends string>({
           aria-selected={value === i.id}
           onClick={() => onChange(i.id)}
           className={cn(
-            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors duration-150",
+            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors",
             value === i.id ? "bg-panel text-ink" : "text-ink-3",
           )}
         >

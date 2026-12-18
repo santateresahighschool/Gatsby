@@ -134,10 +134,16 @@ create table if not exists public.schedule_edits (
   undone_at timestamptz
 );
 create index if not exists schedule_edits_batch on public.schedule_edits (batch_id);
+-- A deleted shift's account_code is kept out of the readable snapshot (shifts never grant it either) and lives in
+-- this column, which no client can select; undo puts it back.
+alter table public.schedule_edits add column if not exists account_code text;
 
 alter table public.schedule_batches enable row level security;
 alter table public.schedule_edits enable row level security;
-grant select on public.schedule_batches, public.schedule_edits to authenticated;
+grant select on public.schedule_batches to authenticated;
+revoke select on public.schedule_edits from authenticated;
+grant select (id, batch_id, school_id, actor, shift_id, op, before, after, created_at, undone_at)
+  on public.schedule_edits to authenticated;
 drop policy if exists schedule_batches_read on public.schedule_batches;
 create policy schedule_batches_read on public.schedule_batches for select to authenticated
   using (public.is_console() and school_id = public.current_school_id());
@@ -321,7 +327,7 @@ declare
   v_t public.people; sc public.schools; v_prev jsonb; it record; v_id uuid; s public.shifts; ev public.events;
   v_start timestamptz; v_end timestamptz; v_cap integer; v_loc text; v_title text; v_before jsonb; v_after jsonb;
   v_applied integer := 0; v_skipped jsonb := '[]'; v_rows jsonb := '[]'; v_ids uuid[] := '{}'; v_texting integer;
-  v_was text := current_setting('gatsby.quiet_schedule', true); v_res jsonb;
+  v_wait uuid[]; v_promoted uuid[] := '{}'; v_was text := current_setting('gatsby.quiet_schedule', true); v_res jsonb;
 begin
   v_t := public._sched_actor();
   if p_items is null or jsonb_typeof(p_items) <> 'array' then raise exception 'bad_items'; end if;
@@ -377,11 +383,15 @@ begin
         raise exception 'started';
       end if;
 
+      select coalesce(array_agg(g.id), '{}') into v_wait from public.signups g
+       where g.shift_id = s.id and g.state = 'active' and g.slot = 'waitlist';
       if (v_start, v_end, v_cap, v_loc) is distinct from (s.starts_at, s.ends_at, s.capacity, s.location) then
         update public.shifts set starts_at = v_start, ends_at = v_end, capacity = v_cap, location = v_loc where id = s.id;
       end if;
       if v_title <> ev.title then update public.events set title = v_title where id = ev.id; end if;
       select * into s from public.shifts where id = v_id;
+      v_promoted := v_promoted || array(select g.id from public.signups g
+                                         where g.id = any (v_wait) and g.state = 'active' and g.slot = 'confirmed');
       v_after := public._sched_snap(s, v_title);
       insert into public.schedule_edits (batch_id, school_id, actor, shift_id, op, before, after)
       values (p_batch_id, v_t.school_id, v_t.id, s.id, 'edit', v_before, v_after);
@@ -397,8 +407,11 @@ begin
 
   select count(*) into v_texting from public.outbound_messages
    where shift_id = any (v_ids) and kind = 'shift_changed' and status = 'queued';
+  -- A raised capacity can promote waitlisted students. That cannot be taken back, so such a batch offers no undo;
+  -- promoted says how many, and promoted_signups lets "Don't text" pull their texts back.
   v_res := jsonb_build_object('batch_id', p_batch_id, 'applied', v_applied, 'skipped', v_skipped,
-                              'texting', v_texting, 'rows', v_rows);
+                              'texting', v_texting, 'rows', v_rows, 'promoted', cardinality(v_promoted),
+                              'promoted_signups', to_jsonb(v_promoted));
   update public.schedule_batches set result = v_res where id = p_batch_id;
   return v_res;
 end $$;
@@ -432,8 +445,9 @@ begin
       exception when foreign_key_violation then
         raise exception 'has_history';
       end;
-      insert into public.schedule_edits (batch_id, school_id, actor, shift_id, op, before)
-      values (p_batch_id, v_t.school_id, v_t.id, s.id, 'delete', jsonb_build_object('shift', to_jsonb(s), 'event', to_jsonb(ev)));
+      insert into public.schedule_edits (batch_id, school_id, actor, shift_id, op, before, account_code)
+      values (p_batch_id, v_t.school_id, v_t.id, s.id, 'delete',
+              jsonb_build_object('shift', to_jsonb(s) - 'account_code', 'event', to_jsonb(ev)), s.account_code);
       v_applied := v_applied + 1;
     exception when others then
       v_skipped := v_skipped || jsonb_build_object('id', v_id, 'reason', sqlerrm);
@@ -461,13 +475,20 @@ begin
   if found then
     if b.kind <> 'create_night' then raise exception 'batch_not_found'; end if;
     if b.voided_at is not null then raise exception 'batch_already_undone'; end if;
-    update public.batches set voided_at = now(), voided_by = v_t.id, void_reason = 'schedule undo' where id = b.id;
-    for bi in select * from public.batch_items where batch_id = b.id order by id loop
+    -- Whoever cannot plan every shift still standing cannot undo any of it; the batch is voided only once every
+    -- item is gone, so a refused item leaves it open for the owner or a retry.
+    if exists (select 1 from public.batch_items i join public.shifts x on x.id = (i.before ->> 'shift_id')::uuid
+                where i.batch_id = b.id and not public.can('plan', x.event_id)) then
+      raise exception 'not_allowed';
+    end if;
+    for bi in select * from public.batch_items where batch_id = b.id and undo_result is distinct from 'reverted' order by id loop
       v_sid := (bi.before ->> 'shift_id')::uuid;
       begin
         select * into s from public.shifts where id = v_sid for update;
-        if not found then raise exception 'deleted_since'; end if;
-        if not public.can('plan', s.event_id) then raise exception 'not_allowed'; end if;
+        if not found then
+          update public.batch_items set undo_result = 'reverted' where id = bi.id;
+          continue;
+        end if;
         if exists (select 1 from public.signups where shift_id = s.id) then raise exception 'signed_up_since'; end if;
         delete from public.shifts where id = s.id;
         delete from public.events x where x.id = s.event_id
@@ -479,12 +500,16 @@ begin
         v_skipped := v_skipped || jsonb_build_object('id', v_sid, 'reason', sqlerrm);
       end;
     end loop;
+    if jsonb_array_length(v_skipped) = 0 then
+      update public.batches set voided_at = now(), voided_by = v_t.id, void_reason = 'schedule undo' where id = b.id;
+    end if;
     return jsonb_build_object('batch_id', b.id, 'reverted', v_reverted, 'skipped', v_skipped, 'rows', '[]'::jsonb);
   end if;
 
   select * into sb from public.schedule_batches where id = p_batch_id and school_id = v_t.school_id for update;
   if not found then raise exception 'batch_not_found'; end if;
   if sb.undone_at is not null then raise exception 'batch_already_undone'; end if;
+  if coalesce((sb.result ->> 'promoted')::int, 0) > 0 then raise exception 'promoted'; end if;
 
   for e in select * from public.schedule_edits where batch_id = sb.id and undone_at is null order by id desc loop
     begin
@@ -495,6 +520,10 @@ begin
         select title into v_title from public.events where id = s.event_id for update;
         if not public._sched_same(public._sched_snap(s, v_title), e.after) then raise exception 'changed_since'; end if;
         if (e.before ->> 'capacity')::int < s.confirmed_count then raise exception 'below_confirmed'; end if;
+        if (e.before ->> 'starts_at')::timestamptz <> s.starts_at
+           and exists (select 1 from public.sessions se where se.shift_id = s.id and se.checked_in_at is not null) then
+          raise exception 'started';
+        end if;
         -- A text still waiting means nobody heard of the move: undo quietly and pull it back. A text that went out
         -- after this batch was made told people the new time, so the restored time is texted too.
         v_q := case
@@ -525,7 +554,8 @@ begin
           insert into public.events select (jsonb_populate_record(null::public.events, e.before -> 'event')).*;
         end if;
         if not public.can('plan', (e.before -> 'shift' ->> 'event_id')::uuid) then raise exception 'not_allowed'; end if;
-        insert into public.shifts select (jsonb_populate_record(null::public.shifts, e.before -> 'shift')).*;
+        insert into public.shifts select (jsonb_populate_record(null::public.shifts,
+          (e.before -> 'shift') || jsonb_build_object('account_code', e.account_code))).*;
         select * into s from public.shifts where id = e.shift_id;
         v_rows := v_rows || jsonb_build_object('id', s.id, 'updated_at', s.updated_at);
       end if;
@@ -570,6 +600,23 @@ begin
   end loop;
 end $$;
 
+-- A promotion caused by a schedule edit follows that edit's texting choice: none when quiet, otherwise it settles for
+-- 2 minutes like the change text, so "Don't text" on the toast can still pull it back. Elsewhere it goes as before.
+create or replace function public.signups_promoted_text() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare s public.shifts; ev public.events; sc public.schools; v_q text := coalesce(current_setting('gatsby.quiet_schedule', true), '');
+begin
+  if v_q = 'on' then return null; end if;
+  select * into s from public.shifts where id = new.shift_id;
+  if s.starts_at <= now() then return null; end if;
+  select * into ev from public.events where id = s.event_id;
+  select * into sc from public.schools where id = s.school_id;
+  perform public._enqueue_sms(new.person_id, 'promoted', s.id, new.id,
+    public._sms_body('promoted', ev.title, s.starts_at, s.ends_at, sc.timezone, coalesce(nullif(s.location, ''), ev.location)),
+    s.starts_at, null, case when v_q = 'off' then now() + interval '2 minutes' end);
+  return null;
+end $$;
+
 create or replace function public.shifts_relocated() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -606,8 +653,10 @@ begin
     raise exception 'not_allowed';
   end if;
   update public.outbound_messages set status = 'canceled'
-   where kind = 'shift_changed' and status = 'queued'
-     and shift_id in (select e.shift_id from public.schedule_edits e where e.batch_id = sb.id);
+   where status = 'queued'
+     and ((kind = 'shift_changed' and shift_id in (select e.shift_id from public.schedule_edits e where e.batch_id = sb.id))
+       or (kind = 'promoted' and signup_id in (select (x #>> '{}')::uuid
+                                                 from jsonb_array_elements(coalesce(sb.result -> 'promoted_signups', '[]')) x)));
   get diagnostics v_n = row_count;
   update public.schedule_batches set quiet = true where id = sb.id;
   return v_n;
@@ -649,21 +698,23 @@ begin
 end $$;
 
 -- The school's latest schedule changes for the undo list: creations (batches kind create_night) and edits/deletes.
-create or replace function public.schedule_history(p_limit integer default 20)
+drop function if exists public.schedule_history(integer);
+create function public.schedule_history(p_limit integer default 20)
 returns table (batch_id uuid, kind text, created_at timestamptz, actor uuid, actor_name text, count integer,
-  undone_at timestamptz, quiet boolean)
+  undone_at timestamptz, quiet boolean, promoted integer)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
 begin
   if not public.is_console() then raise exception 'not_console'; end if;
   return query
-    select h.id, h.kind, h.created_at, h.actor, p.full_name, h.n, h.undone_at, h.quiet
+    select h.id, h.kind, h.created_at, h.actor, p.full_name, h.n, h.undone_at, h.quiet, h.promoted
       from (select b.id, 'create'::text as kind, b.created_at, b.created_by as actor,
-                   coalesce((b.result ->> 'applied')::int, 0) as n, b.voided_at as undone_at, false as quiet
+                   coalesce((b.result ->> 'applied')::int, 0) as n, b.voided_at as undone_at, false as quiet, 0 as promoted
               from public.batches b
              where b.school_id = public.current_school_id() and b.kind = 'create_night'
             union all
-            select sb.id, sb.kind, sb.created_at, sb.actor, coalesce((sb.result ->> 'applied')::int, 0), sb.undone_at, sb.quiet
+            select sb.id, sb.kind, sb.created_at, sb.actor, coalesce((sb.result ->> 'applied')::int, 0), sb.undone_at, sb.quiet,
+                   coalesce((sb.result ->> 'promoted')::int, 0)
               from public.schedule_batches sb
              where sb.school_id = public.current_school_id()) h
       left join public.people p on p.id = h.actor
@@ -679,7 +730,7 @@ revoke all on function
   public._sched_snap(public.shifts, text), public._sched_same(jsonb, jsonb), public._sched_dates(date[], integer),
   public.create_on_dates(uuid, text, date[], text, jsonb, text, text), public.copy_shifts_to_dates(uuid, uuid[], date[]),
   public.edit_shifts(uuid, jsonb, boolean), public.delete_empty_shifts(uuid, uuid[]), public.undo_schedule_batch(uuid),
-  public._enqueue_shift_changed(uuid), public.shifts_relocated(), public.events_moved(), public.schedule_dont_text(uuid),
+  public._enqueue_shift_changed(uuid), public.signups_promoted_text(), public.shifts_relocated(), public.events_moved(), public.schedule_dont_text(uuid),
   public.shifts_between(date, date), public.schedule_history(integer)
   from public, anon, authenticated;
 grant execute on function

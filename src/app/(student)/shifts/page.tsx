@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   const [shifts, mine, { open }] = await Promise.all([getShifts(), getMySignups(), searchParams]);
   const upcoming = shifts.filter((s) => !isPast(s.date, s.end));
   const map = Object.fromEntries(
-    mine.map((m) => [m.shiftId, { slot: m.slot, position: m.waitlistPosition }]),
+    mine.map((m) => [m.shiftId, { id: m.id, slot: m.slot, position: m.waitlistPosition }]),
   );
   return <ShiftsView shifts={upcoming} mine={map} openId={upcoming.some((s) => s.id === open) ? open : undefined} />;
 }
