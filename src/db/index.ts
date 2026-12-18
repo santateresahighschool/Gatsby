@@ -258,3 +258,4 @@ export async function getKioskCode(shiftId: string): Promise<KioskCode> {
   const rows = must(await supabase.rpc("kiosk_code", { p_shift_id: shiftId }));
   return { code: rows[0].code, secondsLeft: rows[0].seconds_left };
 }
+export * from "./roles";
