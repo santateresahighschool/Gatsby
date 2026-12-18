@@ -9,6 +9,7 @@ Every screen is built from this file. If a token you need is missing, add it her
 - Few icons, small and unboxed. An icon has to help someone scan, such as a status dot, or it goes. Buttons are words.
 - Actions live in the same place on every view, and anything you can click you can also reach from the command palette and, for the frequent ones, a single key.
 - Every write is optimistic with Undo in a toast that lives for 6 seconds, and `⌘Z` undoes the last write for as long as the page is open. There is no "are you sure" except for permanent delete. Anything that leaves the building and cannot be pulled back, which today means a text going out or a grade being pushed to Canvas, waits in an outbox for those same 6 seconds with Undo before it is sent, so the safety net is time rather than a dialog.
+- Writes come in three classes that decide what happens offline. Class A, capacity or ledger writes by students and staff (sign up, drop, claim, check-in, hour request), is disabled offline with "Offline" on the button, because the database must decide. Class B, a teacher's decision on rows that already exist (review, attendance, kiosk door scans), queues in order as "Offline, N waiting" and flushes on reconnect, and any row the server refuses comes back to its queue. Class C, personal preferences, saves locally first and syncs later. Nothing ever says "Saved" before the server has.
 - Violet means state (selected, checked in, focus, the primary action) and never decoration. If a screen has more than two violet things that are not state, remove some. Color is never the only carrier of a state either, so every colored status also has a word or a shape, which matters for color-blind students and for a kiosk screen washed out by gym lights.
 
 ## Tokens
@@ -29,11 +30,11 @@ Color is computed in OKLCH from a warm-neutral base, one accent and a contrast l
 | `--warn` | `oklch(0.70 0.13 75)` | waitlist, needs review |
 | `--bad` | `oklch(0.56 0.17 25)` | removed, expired |
 
-Type: Inter Display for page titles (22px, weight 600, letter-spacing -0.015em) and Inter for everything else, with tabular numbers wherever hours, counts or ranks appear. Desktop body is 13px on 20px with 500 for emphasis and 12px for secondary. Phone body is 16px, which also stops iOS from zooming into inputs, with 28px titles.
+Type is Inter Display for titles (weight 600, letter-spacing -0.015em) and Inter for everything else, in a closed set of sizes: 11 for keys and badges, 12 for secondary, 13 for desktop body on a 20px line, 15 and 17 for phone secondary text and row titles, 16 for phone body (which also stops iOS from zooming into inputs), 20 and 22 for display and page titles, 28 for phone titles, and 40 and 56 for the kiosk code and the Hours total only. Numbers use tabular figures wherever hours, counts or ranks appear, and emphasis is weight 500. The 14, 18 and 30 still in the code are drift and go when their file is next touched.
 
 The brand is the Gatsby mark (`src/ui/wordmark.tsx`, a left/right symmetric interlocking shape) set beside "Gatsby" in Inter semibold with tight tracking, in ink on light surfaces and white on dark ones; the app icons and favicon are the same mark in black on white, and this replaces the spaced Futura wordmark from ADR 0011 along with its thread intro from ADR 0027, keeping only the thread arc as the code spinner.
 
-Spacing is a 4px grid using 4, 8, 12, 16, 24, 32 and 48. Desktop rows are 36px in lists, 32px in dense tables and 28px in the sidebar, and phone touch targets are at least 44px. Radius is 6px on controls, 8px on menus and 12px on drawers and dialogs. Icons are Lucide at 15px on desktop and 20px on phones with a 1.5px stroke.
+Spacing is a 4px grid using 4, 8, 12, 16, 24, 32 and 48, plus 2 and 6 inside dense controls such as chip padding and icon gaps, 20 as the phone page gutter, and larger multiples of 16 only for page-level padding. `npm run check:tokens` holds type, spacing, raw colors and motion durations to this file with a ratchet, so a file's drift can only go down, and a line that must break the scale carries `// token-ok: <why>`. Desktop rows are 36px in lists, 32px in dense tables and 28px in the sidebar, and phone touch targets are at least 44px. Radius is 6px on controls, 8px on menus and 12px on drawers and dialogs. Icons are Lucide at 15px on desktop and 20px on phones with a 1.5px stroke.
 
 Motion runs 120 to 200ms on `cubic-bezier(0.23, 1, 0.32, 1)`, animating only transform and opacity. Keyboard-triggered actions such as the palette and J or K never animate. Everything respects `prefers-reduced-motion`. A spinner appears only after 200ms and then stays at least 400ms.
 
@@ -107,15 +108,32 @@ Three books sit under every screen. Refactoring UI by Adam Wathan and Steve Scho
 
 Before a screen merges it passes the Vercel web interface guidelines, an `avoid-ai-design` audit in detect mode and the Canon checks below. Inter and the violet accent are deliberate choices from the brief, so they are marked as ignored for that scanner.
 
-A reviewer runs these against the PR's screenshots and diff, and a no on any of them sends the PR back:
+A reviewer runs every item on screenshots at 390x844 and 1280x800 plus a short click-through, and any fail sends the PR back. The five that matter most, in order, are 4, 5, 9, 2 and 8.
 
-- Squint at each screenshot until the text blurs and confirm the thing the person came to do is still the darkest, largest or only violet thing on it.
-- Look for any label, helper line or tooltip whose content the value or the layout already says, and cut it.
-- Count the borders and boxes, and remove each one that spacing alone could do.
-- Find every colored status and confirm it still reads in grayscale through a word or a shape.
-- Do every new write, then press Undo and `⌘Z`, and confirm the screen and the database both return to where they were.
-- Try the screen's wrong inputs (a duplicate signup, yesterday's code, a student not on the roster, a grant of 0 hours) and confirm the interface blocks or explains each one in the person's own words.
-- Confirm every new action is in the palette, and every frequent one has a key shown in its tooltip and on the `?` sheet.
-- Open each new chart and name the action it leads to; a chart without one is removed.
-- Run the trunk test on the phone and kiosk screenshots by asking, with no context, which app this is, what the screen is for and what you would tap first.
-- Look at the empty, loading, error and thousand-row versions of every new list, not only the seeded happy path.
+1. Squint: blur each screenshot until the text goes, and the thing the person came to do is still the darkest, largest or only violet element.
+2. Trunk test: with no context a reviewer can name the app, the screen, the first tap and the way back, and every phone screen has a tab bar or a back button with the parent's name.
+3. Nothing explains itself twice: no tagline, helper line, secondary label or tooltip repeats what the value or layout already says, and every chart names the action it leads to or is removed.
+4. Optimistic: every write on the screen shows its result within 100ms in a throttled trace, before the network returns.
+5. Undo: every write toasts with Undo, and both Undo and `⌘Z` return the screen and the database to the prior state, checked by refreshing.
+6. Failure: with the server forced to refuse, the change reverts, the toast names the reason and offers Retry, and typed input is still there.
+7. Offline: in airplane mode the screen follows its write class, so Class A buttons say Offline, Class B shows "N waiting", and nothing claims "Saved".
+8. Refused in place: wrong inputs (a duplicate signup, a past date, over capacity, 0 hours, an unknown student) are blocked or explained at the control before any request goes out.
+9. Back restores state: open a row from a scrolled, filtered list and go back, and scroll is within 8px with filters, tab and search text intact; a refresh keeps them because they live in the URL.
+10. Three doors: every action is reachable by pointer and from `⌘K`, and every frequent one shows its key in the tooltip and on the `?` sheet with no clash in the left-hand cluster.
+11. Keyboard only: the main task completes without the mouse, focus is always visible, and Esc pops one layer at a time and returns focus to the opener.
+12. Targets: at 390 every tappable element is at least 44x44px and nothing that matters is under 16px.
+13. Grayscale: every colored status still reads in grayscale through a word or a shape.
+14. Boxes: no border or card that spacing could replace, and no card inside a bordered panel.
+15. States designed: empty (first run, filtered, done), a loading skeleton matching the real rows, an error with Retry and the thousand-row version all exist and look intentional.
+16. Spinner discipline: no spinner flashes for a 100ms load, nothing animates other than transform or opacity, and reduced motion removes translation.
+17. No layout shift: CLS stays under 0.02 on route change and on optimistic flips.
+18. Thumb zone: at 390 the primary action sits in the bottom third or the sticky footer, and at 1280 it sits in the same fixed header slot it has on every view.
+19. Bulk is one batch: acting on several selected rows gives one toast with counts and one Undo that reverts them all.
+20. Sensibility checks: texting more than 20 people, granting more than 10 hours each or removing more than 10 signups asks once inline, and nothing else asks "are you sure" except permanent delete.
+21. Mode is loud: kiosk mode, a scoped grant or "View as" shows in the header on every screen it affects.
+22. Copy: errors name the problem and the fix, texts follow the Copy rules above, and no product other than Gatsby is named anywhere.
+23. Student surface: a student screen still holds exactly Shifts, Hours and Leaderboard, and anything new lives inside one of them.
+
+## Taste log
+
+Corrections from Josh, one dated line each, written so a reviewer can check them on a screenshot and enforced by the Review gate from the day they are added.

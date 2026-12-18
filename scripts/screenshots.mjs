@@ -6,9 +6,9 @@ import { chromium, devices } from "playwright";
 const base = (process.argv[2] ?? process.env.BASE ?? "http://localhost:3000").replace(/\/$/, "");
 const out = process.argv[3] ?? process.env.OUT ?? "/tmp/gatsby-shots";
 
-const phone = devices["iPhone 15"];
+const phone = { ...devices["iPhone 15"], viewport: { width: 390, height: 844 } };
 const kioskView = { viewport: { width: 1180, height: 820 } };
-const desktop = { viewport: { width: 1440, height: 900 } };
+const desktop = { viewport: { width: 1280, height: 800 } };
 
 const keys = async (page, ...list) => {
   for (const k of list) await page.keyboard.press(k);
