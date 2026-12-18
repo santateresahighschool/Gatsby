@@ -18,6 +18,7 @@ import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
 import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
+import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
 import { SyncStatus } from "./sync-status";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
@@ -271,24 +272,17 @@ function TabBar() {
   const [more, setMore] = useState(false);
   const on = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
   const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/paper") || pathname.startsWith("/teacher/settings");
-  const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 active:scale-[0.98]";
   const close = () => setMore(false);
   const link = "flex h-12 items-center gap-3 rounded-control px-2 text-[16px] text-ink";
   return (
     <>
-      <nav aria-label="Sections" className="flex shrink-0 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] min-[900px]:hidden">
-        {TABS.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={on(href) ? "page" : undefined} className={cn(tab, on(href) && "text-ink")}>
-            <Icon size={20} strokeWidth={1.5} />
-            {label}
-            {href === "/teacher/review" && !!t.reviewCount && <span className="num absolute top-1.5 left-1/2 ml-2 rounded-full bg-black/[0.08] px-1.5 text-[11px] leading-4 text-ink-2">{t.reviewCount}</span>}
-          </Link>
-        ))}
-        <button onClick={() => setMore(true)} aria-label="More" className={cn(tab, inMore && "text-ink")}>
-          <Ellipsis size={20} strokeWidth={1.5} />
-          More
-        </button>
-      </nav>
+      <PillBar
+        className="bg-bg min-[900px]:hidden"
+        tabs={[
+          ...TABS.map(({ href, label, icon }) => ({ href, label, Icon: icon, on: on(href), badge: href === "/teacher/review" ? t.reviewCount : undefined })),
+          { label: "More", Icon: Ellipsis, on: inMore, onClick: () => setMore(true) },
+        ]}
+      />
       <Sheet open={more} onOpenChange={setMore} title="More">
         <div className="flex flex-col">
           <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
