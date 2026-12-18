@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-type Params = { next?: string; step?: string; email?: string };
+type Params = { next?: string; step?: string; email?: string; google?: string };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -17,5 +17,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   if (data?.claims) redirect(safeNext(next, await claimAndRoute()));
 
   const email = normalizeEmail(params.email ?? "");
-  return <SignInPage initialEmail={looksLikeEmail(email) ? email : ""} initialStep={params.step === "code" ? "code" : "email"} next={next} />;
+  return (
+    <SignInPage
+      initialEmail={looksLikeEmail(email) ? email : ""} initialStep={params.step === "code" ? "code" : "email"}
+      initialNotice={params.google === "blocked" || params.google === "failed" ? params.google : null}
+      next={next}
+    />
+  );
 }
