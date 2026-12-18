@@ -1,8 +1,12 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { untypedRpc } from "./untyped-rpc";
+import { claimAndRoute } from "./claim";
+import { cleanCode, looksLikeEmail, normalizeEmail, safeNext } from "./email";
 
 export async function signInWithGoogle() {
   const h = await headers();
@@ -21,4 +25,43 @@ export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+export type SendResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid" | "domain_not_allowed" | "disabled" | "throttled" | "send_failed"; retryAt?: string };
+
+type Check = { status: "ok" | "domain_not_allowed" | "disabled" | "throttled"; retry_at?: string };
+
+// Asks the database whether this address may get a code, then has Supabase email it.
+export async function sendCode(rawEmail: string): Promise<SendResult> {
+  const email = normalizeEmail(String(rawEmail ?? ""));
+  if (!looksLikeEmail(email)) return { ok: false, reason: "invalid" };
+
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
+  const ipHash = createHash("sha256").update(`gatsby:${ip}`).digest("hex");
+
+  const supabase = await createClient();
+  const check = await untypedRpc<Check>(supabase as never, "sign_in_check", { p_email: email, p_ip_hash: ipHash });
+  // Until the migration is live the precheck is skipped and Supabase's own limits apply.
+  if (!check.error && check.data && check.data.status !== "ok") {
+    return { ok: false, reason: check.data.status, retryAt: check.data.retry_at };
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error) return { ok: false, reason: error.status === 429 ? "throttled" : "send_failed" };
+  return { ok: true };
+}
+
+// Checks the six digits. A right code redirects; a wrong or expired one comes back as a result.
+export async function verifyCode(rawEmail: string, rawCode: string, next?: string): Promise<{ ok: false; reason: "wrong" | "failed" }> {
+  const email = normalizeEmail(String(rawEmail ?? ""));
+  const token = cleanCode(String(rawCode ?? ""));
+  if (!looksLikeEmail(email) || token.length !== 6) return { ok: false, reason: "wrong" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+  if (error) return { ok: false, reason: error.status && error.status >= 500 ? "failed" : "wrong" };
+  redirect(safeNext(next, await claimAndRoute()));
 }

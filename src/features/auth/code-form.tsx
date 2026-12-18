@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { Button } from "@/ui/button";
+import { ThreadArc } from "@/ui/wordmark";
+import { sendCode, verifyCode } from "./actions";
+import { cleanCode } from "./email";
+import { useBusy } from "./use-busy";
+
+const COOLDOWN = 60;
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+export function CodeForm({ email, next, onBack }: { email: string; next: string; onBack: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [shake, setShake] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [locked, setLocked] = useState(0);
+  const [wait, setWait] = useState(COOLDOWN);
+  const [resends, setResends] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const [failedNet, setFailedNet] = useState(false);
+  const [pending, start] = useTransition();
+  const busy = useBusy(pending);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    input.current?.focus();
+  }, [shake]);
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      setWait((n) => Math.max(0, n - 1));
+      setLocked((n) => Math.max(0, n - 1));
+    }, 1000);
+    const hint = setTimeout(() => setSlow(true), 90_000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(hint);
+    };
+  }, []);
+
+  function verify(token: string) {
+    setFailedNet(false);
+    start(async () => {
+      try {
+        const res = await verifyCode(email, token, next);
+        // A right code redirects and never returns here.
+        setCode("");
+        setShake((n) => n + 1);
+        if (res.reason === "failed") {
+          setError("Couldn't check that code. Try again.");
+        } else {
+          setError("That code didn't match.");
+          const n = misses + 1;
+          setMisses(n);
+          if (n >= 5) {
+            setLocked(60);
+            setMisses(0);
+          }
+        }
+      } catch {
+        setFailedNet(true);
+        setError(navigator.onLine ? "Couldn't check that code. Try again." : "You're offline.");
+      }
+    });
+  }
+
+  function change(raw: string) {
+    const digits = cleanCode(raw);
+    setCode(digits);
+    setError("");
+    if (digits.length === 6 && !pending) verify(digits);
+  }
+
+  function resend() {
+    setResends((n) => n + 1);
+    setWait(COOLDOWN);
+    setError("");
+    setCode("");
+    start(async () => {
+      try {
+        const res = await sendCode(email);
+        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : "Email isn't sending right now. Ask Mr. Pham for a code.");
+      } catch {
+        setError(navigator.onLine ? "Email isn't sending right now. Ask Mr. Pham for a code." : "You're offline.");
+      }
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-[17px] text-ink-2">
+        Code sent to{" "}
+        <button type="button" onClick={onBack} className="font-medium text-ink underline decoration-line underline-offset-4">
+          {email}
+        </button>
+      </p>
+      <div className="flex flex-col gap-2">
+        <input
+          ref={input}
+          key={shake}
+          id="signin-code"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={40}
+          aria-label="Six digit code"
+          aria-invalid={!!error}
+          placeholder="000000"
+          value={code}
+          disabled={locked > 0}
+          onChange={(e) => change(e.target.value)}
+          onPaste={(e) => {
+            e.preventDefault();
+            change(e.clipboardData.getData("text"));
+          }}
+          className={`num h-[64px] w-full rounded-sheet border border-line bg-bg text-center text-[28px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
+        />
+        {error && (
+          <p role="alert" className="text-[15px] text-bad">
+            {error}
+            {locked > 0 && ` Try again in ${mmss(locked)}.`}
+          </p>
+        )}
+        {busy && (
+          <div className="flex justify-center text-accent">
+            <ThreadArc />
+          </div>
+        )}
+      </div>
+      {failedNet && code.length === 6 && (
+        <Button type="button" variant="primary" size="lg" onClick={() => verify(code)} disabled={pending}>
+          Verify
+        </Button>
+      )}
+      <div className="flex flex-col gap-2 text-[15px] text-ink-2">
+        {resends >= 3 ? (
+          <p>Ask Mr. Pham for a code.</p>
+        ) : (
+          <button type="button" onClick={resend} disabled={wait > 0 || pending} className="self-start disabled:text-ink-3">
+            {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
+          </button>
+        )}
+        {slow && <p>No email? Check Spam, or ask Mr. Pham for a code.</p>}
+      </div>
+    </div>
+  );
+}
