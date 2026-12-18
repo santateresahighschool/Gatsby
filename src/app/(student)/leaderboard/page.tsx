@@ -7,7 +7,10 @@ import { LeaderboardView } from "@/features/student/leaderboard-view";
 export const metadata = { title: "Leaderboard" };
 
 export default async function Page() {
+  // Flags are cached with the layout's read; the board starts alongside so a visible page waits on one round trip, not two.
+  const board = getLeaderboard();
+  board.catch(() => {});
   if (!isFeatureOn((await getMyFlags())["feature.leaderboard"])) redirect("/shifts");
-  const { rows, viewerId } = await getLeaderboard();
+  const { rows, viewerId } = await board;
   return <LeaderboardView rows={rows} viewerId={viewerId} />;
 }
