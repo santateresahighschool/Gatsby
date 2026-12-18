@@ -248,8 +248,9 @@ begin
   values (v_o, 'Other term', v_today - 7, v_today + 120) returning id into v_id;
   perform pg_temp.put('term_other', v_id);
 
-  perform pg_temp.mkp('t1', v_t, 'teacher');
-  perform pg_temp.mkp('to1', v_o, 'teacher');
+  perform pg_temp.mkp('t1', v_t, 'staff');
+  perform pg_temp.mkp('to1', v_o, 'staff');
+  update public.people set is_admin = true where id in (pg_temp.f('t1'), pg_temp.f('to1'));
   perform pg_temp.mkp('o1', v_o, 'student', 10, 'active', 'Other School Student');
   for k in select 's' || g from generate_series(1, 19) g loop
     perform pg_temp.mkp(k, v_t, 'student');

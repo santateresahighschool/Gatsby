@@ -14,6 +14,174 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_grants: {
+        Row: {
+          capability: string
+          expires_at: string | null
+          granted_at: string
+          granted_by: string
+          id: string
+          person_id: string
+          preset: string | null
+          restored_from: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_reason: string | null
+          school_id: string
+          scope_audience: string | null
+          scope_id: string | null
+          scope_kind: string
+          _grant_live: boolean | null
+        }
+        ComputedFields: "_grant_live"
+        Insert: {
+          capability: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by: string
+          id?: string
+          person_id: string
+          preset?: string | null
+          restored_from?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_reason?: string | null
+          school_id: string
+          scope_audience?: string | null
+          scope_id?: string | null
+          scope_kind: string
+        }
+        Update: {
+          capability?: string
+          expires_at?: string | null
+          granted_at?: string
+          granted_by?: string
+          id?: string
+          person_id?: string
+          preset?: string | null
+          restored_from?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          revoked_reason?: string | null
+          school_id?: string
+          scope_audience?: string | null
+          scope_id?: string | null
+          scope_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "access_grants_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "access_grants_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "access_grants_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_restored_from_fkey"
+            columns: ["restored_from"]
+            isOneToOne: false
+            referencedRelation: "access_grants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "access_grants_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "access_grants_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_revoked_by_fkey"
+            columns: ["revoked_by"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "access_grants_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      access_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          at: string
+          detail: NonNullable<Json>
+          grant_id: string | null
+          id: number
+          school_id: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          at?: string
+          detail?: NonNullable<Json>
+          grant_id?: string | null
+          id?: never
+          school_id: string
+          target_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          at?: string
+          detail?: NonNullable<Json>
+          grant_id?: string | null
+          id?: never
+          school_id?: string
+          target_id?: string
+        }
+        Relationships: []
+      }
       batch_items: {
         Row: {
           batch_id: string
@@ -386,12 +554,14 @@ export type Database = {
       events: {
         Row: {
           archived_at: string | null
+          audience: string
           created_at: string
           created_by: string | null
           credit_rule: string
           description: string
           drop_in: boolean
           fixed_hours: number
+          group_id: string | null
           id: string
           location: string
           school_id: string
@@ -400,12 +570,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           archived_at?: string | null
+          audience?: string
           created_at?: string
           created_by?: string | null
           credit_rule?: string
           description?: string
           drop_in?: boolean
           fixed_hours?: number
+          group_id?: string | null
           id?: string
           location?: string
           school_id: string
@@ -413,12 +585,14 @@ export type Database = {
         }
         Update: {
           archived_at?: string | null
+          audience?: string
           created_at?: string
           created_by?: string | null
           credit_rule?: string
           description?: string
           drop_in?: boolean
           fixed_hours?: number
+          group_id?: string | null
           id?: string
           location?: string
           school_id?: string
@@ -447,7 +621,47 @@ export type Database = {
             referencedColumns: ["person_id"]
           },
           {
+            foreignKeyName: "events_group_fk"
+            columns: ["group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
             foreignKeyName: "events_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          id: string
+          name: string
+          school_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          school_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "groups_school_id_fkey"
             columns: ["school_id"]
             isOneToOne: false
             referencedRelation: "schools"
@@ -1071,6 +1285,7 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          is_admin: boolean
           is_officer: boolean
           officer_by: string | null
           officer_since: string | null
@@ -1086,6 +1301,7 @@ export type Database = {
           full_name: string
           grade?: number | null
           id?: string
+          is_admin?: boolean
           is_officer?: boolean
           officer_by?: string | null
           officer_since?: string | null
@@ -1100,6 +1316,7 @@ export type Database = {
           full_name?: string
           grade?: number | null
           id?: string
+          is_admin?: boolean
           is_officer?: boolean
           officer_by?: string | null
           officer_since?: string | null
@@ -1191,6 +1408,107 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "person_term_hours"
             referencedColumns: ["person_id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          person_id: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          person_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          person_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_hours"
+            referencedColumns: ["person_id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "person_term_hours"
+            referencedColumns: ["person_id"]
+          },
+        ]
+      }
+      reminder_sends: {
+        Row: {
+          kind: string
+          sent_at: string
+          signup_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          sent_at?: string
+          signup_id: string
+        }
+        Update: {
+          kind?: string
+          sent_at?: string
+          signup_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_sends_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "my_shift_outcomes"
+            referencedColumns: ["signup_id"]
+          },
+          {
+            foreignKeyName: "reminder_sends_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_a"]
+          },
+          {
+            foreignKeyName: "reminder_sends_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signup_clashes"
+            referencedColumns: ["signup_b"]
+          },
+          {
+            foreignKeyName: "reminder_sends_signup_id_fkey"
+            columns: ["signup_id"]
+            isOneToOne: false
+            referencedRelation: "signups"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1911,6 +2229,17 @@ export type Database = {
       }
     }
     Functions: {
+      _access_log: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_detail?: Json
+          p_grant?: string
+          p_school: string
+          p_target: string
+        }
+        Returns: undefined
+      }
       _add_signup: {
         Args: {
           p_actor: string
@@ -1995,6 +2324,7 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          is_admin: boolean
           is_officer: boolean
           officer_by: string | null
           officer_since: string | null
@@ -2036,6 +2366,28 @@ export type Database = {
           p_person: string
           p_shift: string
           p_signup: string
+        }
+        Returns: boolean
+      }
+      _grant_covers: {
+        Args: {
+          e: Omit<
+            Database["public"]["Tables"]["events"]["Row"],
+            Database["public"]["Tables"]["events"]["ComputedFields"]
+          >
+          g: Omit<
+            Database["public"]["Tables"]["access_grants"]["Row"],
+            Database["public"]["Tables"]["access_grants"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      _grant_live: {
+        Args: {
+          g: Omit<
+            Database["public"]["Tables"]["access_grants"]["Row"],
+            Database["public"]["Tables"]["access_grants"]["ComputedFields"]
+          >
         }
         Returns: boolean
       }
@@ -2115,6 +2467,8 @@ export type Database = {
         Returns: string
       }
       _sms_clean: { Args: { p_max: number; p_text: string }; Returns: string }
+      _sync_officer: { Args: { p_person: string }; Returns: undefined }
+      _term_end: { Args: { p_school: string }; Returns: string }
       adjust_hours: {
         Args: { p_hours: number; p_person_id: string; p_reason: string }
         Returns: {
@@ -2187,6 +2541,11 @@ export type Database = {
           p_shift_id: string
         }
         Returns: Json
+      }
+      can: { Args: { p_cap: string; p_event?: string }; Returns: boolean }
+      can_person: {
+        Args: { p_cap: string; p_person: string }
+        Returns: boolean
       }
       cancel_signup: {
         Args: { p_signup_id: string }
@@ -2301,6 +2660,7 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          is_admin: boolean
           is_officer: boolean
           officer_by: string | null
           officer_since: string | null
@@ -2504,6 +2864,42 @@ export type Database = {
         }
         Returns: number
       }
+      grant_access: {
+        Args: {
+          p_caps: string[]
+          p_expires_at?: string
+          p_person: string
+          p_preset?: string
+          p_scope_audience?: string
+          p_scope_id?: string
+          p_scope_kind: string
+        }
+        Returns: {
+          capability: string
+          expires_at: string | null
+          granted_at: string
+          granted_by: string
+          id: string
+          person_id: string
+          preset: string | null
+          restored_from: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_reason: string | null
+          school_id: string
+          scope_audience: string | null
+          scope_id: string | null
+          scope_kind: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "access_grants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_console: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_officer: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean }
       kiosk_code: {
@@ -2533,6 +2929,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_expired_access: { Args: Record<PropertyKey, never>; Returns: number }
       mark_canvas_assignment_created: {
         Args: { p_canvas_assignment_id: number; p_id: string }
         Returns: {
@@ -2559,6 +2956,7 @@ export type Database = {
         Args: { p_body: string; p_shift_id: string }
         Returns: number
       }
+      my_events: { Args: { p_cap: string }; Returns: string[] }
       plan_canvas_assignment: {
         Args: { p_course_id: number; p_name: string; p_term_id: string }
         Returns: {
@@ -2698,6 +3096,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      restore_access: {
+        Args: { p_grant_ids: string[] }
+        Returns: {
+          capability: string
+          expires_at: string | null
+          granted_at: string
+          granted_by: string
+          id: string
+          person_id: string
+          preset: string | null
+          restored_from: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          revoked_reason: string | null
+          school_id: string
+          scope_audience: string | null
+          scope_id: string | null
+          scope_kind: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "access_grants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       review_hours_request: {
         Args: { p_approve: boolean; p_note?: string; p_request_id: string }
         Returns: {
@@ -2777,6 +3201,32 @@ export type Database = {
           status: string
         }[]
       }
+      revoke_access: { Args: { p_grant_ids: string[] }; Returns: number }
+      send_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      set_admin: {
+        Args: { p_confirm_name: string; p_on: boolean; p_person: string }
+        Returns: {
+          auth_user_id: string | null
+          created_at: string
+          email: string
+          full_name: string
+          grade: number | null
+          id: string
+          is_admin: boolean
+          is_officer: boolean
+          officer_by: string | null
+          officer_since: string | null
+          role: string
+          school_id: string
+          status: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "people"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_officer: {
         Args: { p_on: boolean; p_person_id: string }
         Returns: {
@@ -2786,6 +3236,7 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          is_admin: boolean
           is_officer: boolean
           officer_by: string | null
           officer_since: string | null
