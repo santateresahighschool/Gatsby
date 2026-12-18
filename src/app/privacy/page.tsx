@@ -4,7 +4,7 @@ import { LegalPage } from "@/features/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "What Gatsby, the Santa Teresa High School ASB volunteer hours app, collects, why, who processes it, and how long it is kept.",
+  description: "What Gatsby, the sign-up, check-in and volunteer hours product from Antiwhisper, collects, why, who processes it, and how long it is kept.",
 };
 
 const List = ({ items }: { items: string[] }) => (
@@ -20,12 +20,12 @@ export default function Page() {
     <LegalPage
       title="Privacy policy"
       effective="December 18, 2026"
-      intro="Gatsby is the volunteer shift and hours app of the Associated Student Body (ASB) at Santa Teresa High School. This page says exactly what it collects, including the Google account data it receives when you sign in with Google, why, who handles it for us, how long it is kept, and how to have it removed."
+      intro="Gatsby is a sign-up, check-in and volunteer hours product that Antiwhisper runs for the schools and organizations that use it. This page says exactly what it collects, including the Google account data it receives when you sign in with Google, why, who handles it for us, how long it is kept, and how to have it removed."
       sections={[
         {
           heading: "Who we are",
           body: [
-            "Gatsby, at ourgatsby.com, is operated by the ASB of Santa Teresa High School, part of the East Side Union High School District (ESUHSD) in San Jose, California. The ASB Activities Director manages it for the school's students and staff. For any question about this policy, or to ask us to access, correct or delete your data, email phamma@esuhsd.org. We answer within 30 days. You can also reach the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123, in person or through the school's main office.",
+            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while Antiwhisper runs the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@antiwhisper.com. We answer within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
           ],
         },
         {
@@ -41,8 +41,8 @@ export default function Page() {
             <List
               key="g"
               items={[
-                "Your email address is used to sign you in and to match you to the school roster, so that you land on the right screen as a student or as staff.",
-                "Your name is shown to you and to the ASB staff who run shifts and hours, and it is saved on your Gatsby record if your email is not already on the roster.",
+                "Your email address is used to sign you in and to match you to the school roster, so that you land on the right screen as a student, volunteer or staff member.",
+                "Your name is shown to you and to the admins of your school or organization who run shifts and hours, and it is saved on your Gatsby record if your email is not already on the roster.",
                 "Your Google account ID is used by our sign-in provider, Supabase, to recognize your account the next time you sign in.",
                 "Your profile picture address arrives in Google's sign-in reply and is kept in your account record by Supabase. Gatsby does not display, download or use the picture for anything.",
               ]}
@@ -69,15 +69,15 @@ export default function Page() {
             <List
               key="a"
               items={[
-                "Roster details: your name, school email address and role, and for students your grade level, loaded by the ASB from the school roster. This is also how an email sign-in code is matched to you.",
-                "Shift activity: the shifts you sign up for, waitlist spots and cancellations, the times you check in and check out and the way you were checked in (the door code, a poster code, the kiosk or an ASB teacher), the hours credited to you, and any notes or hours you ask the ASB to review.",
-                "Check-in and the kiosk: the kiosk is a school screen at the door that shows a rotating code. We record who checked in with it and when. Gatsby does not record the IP address or location of the kiosk or of your phone for check-in.",
+                "Roster details: your name, email address and role, and for students your grade level, loaded by your school or organization from its roster. This is also how an email sign-in code is matched to you.",
+                "Shift activity: the shifts you sign up for, waitlist spots and cancellations, the times you check in and check out and the way you were checked in (the door code, a poster code, the kiosk or a teacher or admin), the hours credited to you, and any notes or hours you ask the admins to review.",
+                "Check-in and the kiosk: the kiosk is a screen at the door that shows a rotating code. We record who checked in with it and when. Gatsby does not record the IP address or location of the kiosk or of your phone for check-in.",
                 "A mobile phone number, only if you choose to add one and confirm it with a code, so Gatsby can text you shift reminders and check-out prompts. We keep the number, the time and source of your opt-in or opt-out, the text messages we send, and any reply you send, such as STOP. Teachers see only whether you opted in, never the number.",
                 "If you turn on notifications in your browser, the notification address and keys that your browser gives us, and the browser's description of itself, so Gatsby can send you a push reminder.",
-                "Canvas data: for students, the ID of your Canvas account and how it was matched to you, and the ASB grade score computed from your confirmed hours.",
-                "For staff, the stipend hours the ASB records for school events you supervise, and a record of the access the Activities Director grants to ASB staff and officers.",
+                "Canvas data: for students, the ID of your Canvas account and how it was matched to you, and the grade score computed from your confirmed hours.",
+                "For staff, the stipend hours your school or organization records for events you supervise, and a record of the access its admins grant to other staff and officers.",
                 "Sign-in attempts: the email address typed, a one-way scrambled form of the network address and the time, kept for no more than a day to stop abuse. The scrambled value cannot be turned back into an address.",
-                "Records from the school's earlier SignUpGenius sign-up sheets, including names, emails, signups and hours, which the ASB imported so past hours are not lost.",
+                "Records from earlier sign-up sheets such as SignUpGenius, including names, emails, signups and hours, which a school or organization may import so past hours are not lost.",
               ]}
             />,
             "Gatsby does not collect Social Security numbers, home addresses, precise location, photos, health data or payment details, and students are never asked to post anything publicly.",
@@ -86,7 +86,7 @@ export default function Page() {
         {
           heading: "How we use it",
           body: [
-            "We use this information to let you sign up for shifts, check you in and out, count your hours, send the reminders you asked for, show the ASB which hours are confirmed, and, for students, post the confirmed hours as the ASB grade in the school's Canvas course. For staff we use it to total stipend hours. We also use it to keep Gatsby secure and to fix problems. We do not use it for advertising, we do not build profiles of anyone, and we do not sell it.",
+            "We use this information to let you sign up for shifts, check you in and out, count your hours, send the reminders you asked for, show admins which hours are confirmed, and, for students, post the confirmed hours as a grade in the school's Canvas course where the school has connected it. For staff we use it to total stipend hours. We also use it to keep Gatsby secure and to fix problems. We do not use it for advertising, we do not build profiles of anyone, and we do not sell it.",
           ],
         },
         {
@@ -100,31 +100,31 @@ export default function Page() {
                 "Vercel hosts the website and app, and handles the web requests you make to it. Like Supabase, it keeps standard server logs, which include network addresses.",
                 "Resend emails your six-digit sign-in code to your email address.",
                 "Textbelt sends text reminders to the phone numbers people have added and passes back replies. It receives the phone number and the text of each message, which names the shift, its time and place.",
-                "Canvas, the district's learning management system, supplies the student list and receives each student's ASB grade score, so it can be posted in the school's own course.",
+                "Canvas, the learning management system of a school that connects it, supplies the student list and receives each student's grade score, so it can be posted in the school's own course.",
                 "Google provides the Continue with Google option and receives only what a sign-in request involves.",
               ]}
             />,
-            "Inside the school, information is visible only to the people who need it: you see your own, and the Activities Director and the ASB staff and officers they authorize see what they need to run shifts and hours. Beyond all of these, we share information only when the law requires it, to protect the safety of a student, or if the district takes over running Gatsby.",
+            "Inside the school, information is visible only to the people who need it: you see your own, and the admins of your school or organization, and the staff and officers they authorize, see what they need to run shifts and hours. Beyond all of these, we share information only when the law requires it, to protect the safety of a student, or if another operator takes over running Gatsby.",
           ],
         },
         {
           heading: "Students, parents and FERPA",
           body: [
-            "Most Gatsby users are students under 18. Gatsby is used only as part of the school's activities program and at the school's direction. The school, not the student, decides to use it, and acts as the consenting party in the place of a parent for this school purpose, consistent with the Children's Online Privacy Protection Act (COPPA). Under the Family Educational Rights and Privacy Act (FERPA), the ASB uses Gatsby as a school official with a legitimate educational interest, and the information stays under the school's direction. Student information is not used for advertising, is not used to build profiles beyond the school's own purposes, and is never sold, in line with California's Student Online Personal Information Protection Act (SOPIPA). Gatsby does not ask for more information than the activity needs.",
-            "A parent or guardian may ask the activities office to review what Gatsby holds about their student, correct it, turn off texts, or delete it, and may refuse any further collection. Email phamma@esuhsd.org or call the school's main office.",
+            "Most Gatsby users are students under 18. Gatsby is used only as part of a school's activities program and at the school's direction. The school, not the student, decides to use it, and acts as the consenting party in the place of a parent for this school purpose, consistent with the Children's Online Privacy Protection Act (COPPA). Under the Family Educational Rights and Privacy Act (FERPA), the school uses Gatsby, and Antiwhisper acts as a school official with a legitimate educational interest, and the information stays under the school's direction. Student information is not used for advertising, is not used to build profiles beyond the school's own purposes, and is never sold, in line with California's Student Online Personal Information Protection Act (SOPIPA). Gatsby does not ask for more information than the activity needs.",
+            "A parent or guardian may ask the school or its admins, or us directly, to review what Gatsby holds about their student, correct it, turn off texts, or delete it, and may refuse any further collection. Email hello@antiwhisper.com.",
           ],
         },
         {
           heading: "Storage and security",
           body: [
-            "Information is stored in a Supabase database and served from Vercel, both over encrypted connections (HTTPS), and Supabase encrypts stored data at rest. Gatsby stores no passwords: you sign in with Google or with an emailed code that expires after ten minutes. Access inside the database is limited by role, so a student sees only their own signups and hours, phone numbers are readable only by the person who added them and by the server that sends texts, and school staff see only what the ASB gives them. Changes to who has access are logged. No system is perfectly secure, and if we learn that your information has been exposed we will tell the school and you as the law requires.",
+            "Information is stored in a Supabase database and served from Vercel, both over encrypted connections (HTTPS), and Supabase encrypts stored data at rest. Gatsby stores no passwords: you sign in with Google or with an emailed code that expires after ten minutes. Access inside the database is limited by role, so a student sees only their own signups and hours, phone numbers are readable only by the person who added them and by the server that sends texts, and staff see only what their school or organization gives them. Changes to who has access are logged. No system is perfectly secure, and if we learn that your information has been exposed we will tell the school and you as the law requires.",
           ],
         },
         {
           heading: "How long we keep it, and deleting it",
           body: [
-            "Hours and signups are kept while a student is enrolled or a staff member works at the school, because the hours count toward grades and stipends, for as long as the school needs them for those records, and are deleted when the school no longer needs them or when you ask, as described below. Text records are kept as part of that history. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
-            "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing phamma@esuhsd.org from your school address or having a parent or guardian do so. You can also remove your phone number yourself in the app and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what the school must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
+            "Hours and signups are kept while a student is enrolled or a staff member works at the school or organization, because the hours count toward grades and stipends, for as long as it needs them for those records, and are deleted when it no longer needs them or when you ask, as described below. Text records are kept as part of that history. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
+            "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing hello@antiwhisper.com from the address you signed in with or having a parent or guardian do so. You can also remove your phone number yourself in the app and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what your school or organization must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
           ],
         },
         {
@@ -143,7 +143,7 @@ export default function Page() {
           heading: "Contact",
           body: [
             <>
-              Questions go to phamma@esuhsd.org or the ASB activities office at Santa Teresa High School, 6150 Snell Avenue, San Jose, CA 95123. The rules for using Gatsby are in the{" "}
+              Questions go to hello@antiwhisper.com. The rules for using Gatsby are in the{" "}
               <Link href="/terms" className="font-medium text-ink underline decoration-line underline-offset-4">
                 terms
               </Link>

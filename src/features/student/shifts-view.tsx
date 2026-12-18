@@ -5,7 +5,8 @@ import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
 import { Sheet } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
-import { clock, dayLabel, range } from "@/lib/time";
+import { NOW, addDays, clock, dayLabel, range, weekdayShort } from "@/lib/time";
+import { buzz } from "@/lib/device";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
 import { CalendarButton } from "@/features/reminders/calendar-button";
@@ -13,7 +14,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { ThreadArc } from "@/ui/wordmark";
 import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
 import { ordinal, retryable, say, type Reason } from "./errors";
-import { FLUSH_SHEET } from "./fmt";
+import { FLUSH_SHEET, dayHeading } from "./fmt";
 import { Header, Pills } from "./header";
 
 type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
@@ -44,6 +45,16 @@ function useLate(key: string | null) {
     return () => clearTimeout(t);
   }, [key]);
   return key !== null && late === key;
+}
+
+// The phone's share sheet with a link that opens this shift; where there is none, the link is copied.
+async function share(s: ShiftWithCounts) {
+  const url = `${location.origin}/shifts?open=${s.id}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: s.title, url });
+    await navigator.clipboard.writeText(url);
+    toast("Link copied");
+  } catch {}
 }
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
@@ -86,6 +97,11 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
     return [...m.entries()].map(([d, xs]) => [d, [...xs].sort((a, b) => dead(a) - dead(b) || a.start.localeCompare(b.start))] as const);
   }, [list, mine, initial]);
 
+  // When the first day with shifts is not today, say so and what is open then.
+  const [firstDate, firstItems] = days[0] ?? [];
+  const openFirst = firstItems?.filter((s) => !state(s).m && state(s).left > 0).length ?? 0;
+  const idle = tab === "upcoming" && firstDate && firstDate > NOW.date ? `Nothing today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(NOW.date, 1) ? "tomorrow" : weekdayShort(firstDate)}` : ""}` : null;
+
   const open = shifts.find((s) => s.id === openId);
   const glyph = (s: ShiftWithCounts): GlyphState => {
     const { m, left, filled } = state(s);
@@ -118,6 +134,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         return fail(s, res.reason, () => join(s, want, undoOf));
       }
       requests.current.delete(s.id);
+      buzz();
       const place = ordinal(res.place ?? s.waitlist + 1);
       const undo = () => leave(s, res.signupId, res.slot);
       if (res.slot === "confirmed") toast(`You're in · ${when(s)}`, undo);
@@ -155,15 +172,18 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
       <div className="px-5">
         {days.length === 0 && (
           <div className="pt-10">
-            <p className="text-ink-2">No shifts yet.</p>
-            <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={() => setTab("upcoming")}>
-              See Upcoming
-            </Button>
+            <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet."}</p>
+            {tab === "mine" && (
+              <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={() => setTab("upcoming")}>
+                See Upcoming
+              </Button>
+            )}
           </div>
         )}
+        {idle && <p className="num pt-4 text-ink-2">{idle}</p>}
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayLabel(date)}</h2>
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayHeading(date)}</h2>
             {items.map((s) => {
               const { m, left } = state(s);
               const full = !m && left <= 0;
@@ -183,7 +203,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
                   <span
                     className={cn(
                       "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium",
-                      m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : "text-ink-2",
+                      m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn" : "text-ink-2",
                     )}
                   >
                     {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? "Waitlist" : "Full") : `${left} left`}
@@ -202,7 +222,12 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         }} title={open?.title ?? "Shift"} className={FLUSH_SHEET}>
         {open && (
           <div>
-            <h2 className="display text-[20px] leading-[26px]">{open.title}</h2>
+            <div className="flex items-start justify-between gap-4">
+              <h2 className="display text-[20px] leading-[26px]">{open.title}</h2>
+              <button type="button" onClick={() => share(open)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent">
+                Share
+              </button>
+            </div>
             <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5">
               <dt className="text-ink-3">When</dt>
               <dd>
