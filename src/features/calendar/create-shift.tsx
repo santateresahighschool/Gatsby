@@ -1,0 +1,189 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
+import { Kbd } from "@/ui/kbd";
+import { Switch } from "@/ui/switch";
+import { cn } from "@/lib/cn";
+import { NOW } from "@/lib/time";
+import { MenuItem, Popover } from "@/features/teacher/popover";
+import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
+
+const SERIES: { id: Series; label: string }[] = [
+  { id: "none", label: "Does not repeat" },
+  { id: "weekly", label: "Weekly" },
+  { id: "tuth", label: "Every Tue and Thu" },
+];
+
+export function CreateShift() {
+  const { creating, closeCreate } = useTeacher();
+  return (
+    <Dialog open={creating.open} onOpenChange={(v) => !v && closeCreate()} title="New shift" top="14vh" className="teacher w-[min(600px,calc(100vw-32px))]">
+      <Form />
+    </Dialog>
+  );
+}
+
+function Form() {
+  const { creating, createShifts, closeCreate } = useTeacher();
+  const [d, setD] = useState<Draft>({
+    title: "",
+    date: NOW.date,
+    start: "15:00",
+    end: "16:30",
+    capacity: 12,
+    location: "",
+    creditRule: "actual",
+    qr: true,
+    series: "none",
+    ...creating.prefill,
+  });
+  const [another, setAnother] = useState(false);
+  const title = useRef<HTMLInputElement>(null);
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
+  const valid = d.title.trim() !== "" && d.end > d.start && d.capacity >= 1;
+
+  function submit() {
+    if (!valid) return;
+    createShifts(d);
+    if (another) {
+      set("title", "");
+      title.current?.focus();
+    } else closeCreate();
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      onKeyDown={(e) => e.key === "Enter" && (e.metaKey || e.ctrlKey) && submit()}
+    >
+      <input
+        ref={title}
+        autoFocus
+        value={d.title}
+        onChange={(e) => set("title", e.target.value)}
+        placeholder="Shift title"
+        aria-label="Shift title"
+        className="h-14 w-full bg-transparent px-5 text-[17px] font-medium outline-none placeholder:text-ink-3"
+      />
+      <div className="flex flex-wrap gap-1.5 px-5 pb-5">
+        <Field label="Date">
+          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent outline-none" />
+        </Field>
+        <Field label="Start">
+          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[96px] bg-transparent outline-none" />
+        </Field>
+        <Field label="End">
+          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[96px] bg-transparent outline-none" />
+        </Field>
+        <Field label="Capacity">
+          <input
+            type="number"
+            min={1}
+            value={d.capacity}
+            onChange={(e) => set("capacity", Number(e.target.value))}
+            className="num w-10 bg-transparent outline-none"
+          />
+        </Field>
+        <Field label="Location">
+          <input
+            value={d.location}
+            onChange={(e) => set("location", e.target.value)}
+            placeholder="Add"
+            className="w-24 bg-transparent outline-none placeholder:text-ink-3"
+          />
+        </Field>
+        <Menu
+          label="Series"
+          value={SERIES.find((s) => s.id === d.series)!.label}
+          options={SERIES}
+          current={d.series}
+          onPick={(v) => set("series", v)}
+        />
+        <Menu
+          label="Credit"
+          value={d.creditRule === "fixed" ? "Fixed" : "Actual"}
+          options={[
+            { id: "fixed", label: "Fixed" },
+            { id: "actual", label: "Actual" },
+          ]}
+          current={d.creditRule}
+          onPick={(v) => set("creditRule", v)}
+        />
+      </div>
+      <div className="flex h-14 items-center gap-5 border-t border-line px-5">
+        <label className="flex items-center gap-2 text-[13px] text-ink-2">
+          <Switch checked={d.qr} onChange={(v) => set("qr", v)} label="Check-in QR" />
+          Check-in QR
+        </label>
+        <label className="ml-auto flex items-center gap-2 text-[13px] text-ink-2">
+          <Switch checked={another} onChange={setAnother} label="Create another" />
+          Create another
+        </label>
+        <Button type="submit" variant="primary" size="md" disabled={!valid}>
+          Create shift
+          <Kbd className="border-white/25 bg-transparent text-white/70">⌘↵</Kbd>
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex h-7 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent">
+      <span className="text-ink-3">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Menu<T extends string>({
+  label,
+  value,
+  options,
+  current,
+  onPick,
+}: {
+  label: string;
+  value: string;
+  options: { id: T; label: string }[];
+  current: T;
+  onPick: (v: T) => void;
+}) {
+  return (
+    <Popover
+      trigger={(open, toggle) => (
+        <button
+          type="button"
+          onClick={toggle}
+          className={cn("flex h-7 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel", open && "bg-panel")}
+        >
+          <span className="text-ink-3">{label}</span>
+          {value}
+          <ChevronDown size={12} strokeWidth={1.5} className="text-ink-3" />
+        </button>
+      )}
+    >
+      {(close) =>
+        options.map((o) => (
+          <MenuItem
+            key={o.id}
+            active={o.id === current}
+            onClick={() => {
+              onPick(o.id);
+              close();
+            }}
+          >
+            {o.label}
+          </MenuItem>
+        ))
+      }
+    </Popover>
+  );
+}

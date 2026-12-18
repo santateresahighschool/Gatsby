@@ -1,0 +1,55 @@
+// Shapes mirror the schema in ADRs 0004 and 0005. A Supabase module can return these same types.
+export type CreditRule = "fixed" | "actual";
+export type Slot = "confirmed" | "waitlist";
+export type Attendance = "signed_up" | "here" | "review" | "missing_checkout" | "present" | "absent";
+
+export type Student = { id: string; name: string; grade: 9 | 10 | 11 | 12 };
+
+export type Event = { id: string; title: string; creditRule: CreditRule; dropIn: boolean };
+
+export type Shift = {
+  id: string;
+  eventId: string;
+  title: string;
+  date: string;
+  start: string;
+  end: string;
+  capacity: number;
+  location: string;
+  creditRule: CreditRule;
+  qr: boolean;
+};
+
+export type Signup = {
+  id: string;
+  shiftId: string;
+  studentId: string;
+  slot: Slot;
+  waitlistPosition?: number;
+  attendance: Attendance;
+  checkedIn?: string;
+  checkedOut?: string;
+  credit?: number;
+  flag?: "auto_closed" | "poster";
+};
+
+export type HoursEntry = {
+  id: string;
+  studentId: string;
+  date: string;
+  label: string;
+  hours: number;
+  reason?: string;
+  voidedReason?: string;
+};
+
+export type HoursState = "waiting" | "credited" | "absent";
+export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState };
+
+export type KioskCode = { code: string; secondsLeft: number };
+
+export type HoursRequest = { id: string; studentId: string; label: string; hours: number; status: "pending" };
+
+export type ShiftWithCounts = Shift & { filled: number; waitlist: number; checkedIn: number };
+export type SignupRow = Signup & { student: Student; shift: Shift };
+export type StudentWithHours = Student & { hours: number; rank: number };

@@ -1,0 +1,193 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { ShiftWithCounts } from "@/db/types";
+import { Button } from "@/ui/button";
+import { cn } from "@/lib/cn";
+import { NOW, addDays, dayOfMonth, dayShort, isLive, isPast, minutes, range, weekStart, weekdayShort } from "@/lib/time";
+import { ViewHeader } from "@/features/teacher/header";
+import { useTeacher } from "@/features/teacher/store";
+import { Tip } from "@/features/teacher/tip";
+
+const FIRST = 7;
+const LAST = 21;
+const HOUR = 52;
+const TOP = FIRST * 60;
+const BOTTOM = LAST * 60;
+const HEIGHT = (LAST - FIRST) * HOUR;
+const COLS = "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]";
+
+const px = (m: number) => ((m - TOP) / 60) * HOUR;
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
+
+function weekLabel(start: string) {
+  const end = addDays(start, 6);
+  const [, m1] = dayShort(start).split(" ");
+  const [, m2] = dayShort(end).split(" ");
+  return `${m1} ${dayOfMonth(start)} – ${m1 === m2 ? "" : `${m2} `}${dayOfMonth(end)}`;
+}
+
+type Placed = { shift: ShiftWithCounts; lane: number; lanes: number };
+
+// Overlapping shifts split the column into side-by-side lanes.
+function layout(day: ShiftWithCounts[]): Placed[] {
+  const out: Placed[] = [];
+  let group: { shift: ShiftWithCounts; lane: number }[] = [];
+  let groupEnd = 0;
+  const flush = () => {
+    const lanes = Math.max(0, ...group.map((g) => g.lane + 1));
+    group.forEach((g) => out.push({ ...g, lanes }));
+    group = [];
+  };
+  for (const shift of day) {
+    const s = minutes(shift.start);
+    if (group.length && s >= groupEnd) flush();
+    const taken = new Set(group.filter((g) => minutes(g.shift.end) > s).map((g) => g.lane));
+    let lane = 0;
+    while (taken.has(lane)) lane++;
+    group.push({ shift, lane });
+    groupEnd = Math.max(groupEnd, minutes(shift.end));
+  }
+  flush();
+  return out;
+}
+
+export function CalendarView() {
+  const { shifts, openCreate } = useTeacher();
+  const [start, setStart] = useState(() => weekStart(NOW.date));
+  const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
+  const byDay = useMemo(
+    () => days.map((d) => layout(shifts.filter((s) => s.date === d))),
+    [days, shifts],
+  );
+  const nowMin = minutes(NOW.time);
+
+  function slotAt(e: React.MouseEvent<HTMLDivElement>) {
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+    return Math.min(BOTTOM - 30, TOP + Math.max(0, Math.floor(y / (HOUR / 2))) * 30);
+  }
+
+  return (
+    <>
+      <ViewHeader
+        crumbs={["Calendar", weekLabel(start)]}
+        switcher={
+          <div className="flex items-center gap-0.5">
+            <Tip label="Previous week">
+              <Button aria-label="Previous week" onClick={() => setStart((s) => addDays(s, -7))} className="w-7 px-0">
+                <ChevronLeft size={15} strokeWidth={1.5} />
+              </Button>
+            </Tip>
+            <Tip label="This week">
+              <Button onClick={() => setStart(weekStart(NOW.date))}>Today</Button>
+            </Tip>
+            <Tip label="Next week">
+              <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0">
+                <ChevronRight size={15} strokeWidth={1.5} />
+              </Button>
+            </Tip>
+          </div>
+        }
+      />
+      <div className="scroll-y min-h-0 flex-1">
+        <div className={cn(COLS, "sticky top-0 z-20 border-b border-line bg-bg")}>
+          <div />
+          {days.map((d) => (
+            <div key={d} className="flex h-10 items-center justify-center gap-1.5 text-[12px]">
+              <span className={d === NOW.date ? "font-medium text-accent" : "text-ink-2"}>{weekdayShort(d)}</span>
+              <span
+                className={cn(
+                  "num grid size-6 place-items-center rounded-full text-[12px] font-medium",
+                  d === NOW.date ? "bg-accent text-white" : "text-ink",
+                )}
+              >
+                {dayOfMonth(d)}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className={COLS} style={{ height: HEIGHT }}>
+          <div className="relative">
+            {Array.from({ length: LAST - FIRST }, (_, i) => (
+              <span
+                key={i}
+                className="num absolute right-2 text-[11px] text-ink-3"
+                style={{ top: i * HOUR + (i === 0 ? 2 : -7) }}
+              >
+                {hourLabel(FIRST + i)}
+              </span>
+            ))}
+          </div>
+          {days.map((d, i) => (
+            <div
+              key={d}
+              className="relative cursor-default border-l border-line/60"
+              style={{
+                backgroundImage: "linear-gradient(to bottom, var(--line) 1px, transparent 1px)",
+                backgroundSize: `100% ${HOUR}px`,
+              }}
+              onMouseMove={(e) => {
+                const onBlock = (e.target as HTMLElement).closest("a");
+                setHover(onBlock ? null : { day: d, min: slotAt(e) });
+              }}
+              onMouseLeave={() => setHover(null)}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("a")) return;
+                const s = slotAt(e);
+                openCreate({ date: d, start: hhmm(s), end: hhmm(s + 60) });
+              }}
+            >
+              {hover?.day === d && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 bg-panel"
+                  style={{ top: px(hover.min), height: HOUR / 2 }}
+                />
+              )}
+              {byDay[i].map(({ shift, lane, lanes }) => (
+                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} />
+              ))}
+              {d === NOW.date && nowMin >= TOP && nowMin <= BOTTOM && (
+                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 h-px bg-accent" style={{ top: px(nowMin) }}>
+                  <span className="absolute -top-[3px] -left-[4px] size-[7px] rounded-full bg-accent" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; lanes: number }) {
+  const top = px(Math.max(TOP, minutes(shift.start)));
+  const bottom = px(Math.min(BOTTOM, minutes(shift.end)));
+  const live = isLive(shift.date, shift.start, shift.end);
+  const done = isPast(shift.date, shift.end);
+  return (
+    <Link
+      href={`/teacher/signups?shift=${shift.id}&view=all`}
+      className={cn(
+        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] px-2 py-1 text-[12px] leading-4 transition-colors duration-150",
+        live ? "bg-wash" : "bg-panel hover:bg-hover",
+        done && "text-ink-3",
+      )}
+      style={{
+        top: top + 1,
+        height: Math.max(20, bottom - top - 2),
+        left: `calc(${(lane / lanes) * 100}% + 2px)`,
+        width: `calc(${100 / lanes}% - 4px)`,
+      }}
+    >
+      <span className={cn("truncate font-medium", live && "text-accent")}>{shift.title}</span>
+      <span className="num truncate text-ink-3">
+        {range(shift.start, shift.end)} · {shift.filled}/{shift.capacity}
+      </span>
+    </Link>
+  );
+}

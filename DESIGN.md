@@ -39,7 +39,7 @@ Focus is a 2px accent ring offset by 2px, on `:focus-visible` only.
 
 ## Layout
 
-- Teacher desktop: a 224px quiet sidebar, a 44px header holding the view title, filter chips and the display-options button in fixed positions, the view itself, and a 400px peek panel that slides in on the right without moving the list.
+- Teacher desktop: a 224px quiet sidebar, a 44px header holding the view title, filter chips and the display-options button in fixed positions, the view itself, and a 400px peek panel that opens as an in-flow column on the right, so the list narrows beside it and scrolls sideways instead of clipping.
 - Student phone: a bottom tab bar with Shifts, Hours and Leaderboard padded by `env(safe-area-inset-bottom)`, primary actions in a sticky footer in the thumb zone, and details in bottom drawers rather than modals.
 - Kiosk: full screen, with the shift name and a live checked-in counter at the top and the rotating code taking about 60% of the height. Exiting needs a long press and the teacher PIN.
 

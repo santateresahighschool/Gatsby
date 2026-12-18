@@ -1,0 +1,148 @@
+"use client";
+
+import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { Button } from "@/ui/button";
+import { cn } from "@/lib/cn";
+import { Popover } from "./popover";
+import { useTeacher } from "./store";
+import { Tip } from "./tip";
+
+// The same 44px bar on every view: crumbs left, filters beside them, display and the one primary action on the right.
+export function ViewHeader({
+  crumbs,
+  filters,
+  display,
+  switcher,
+}: {
+  crumbs: string[];
+  filters?: React.ReactNode;
+  display?: React.ReactNode;
+  switcher?: React.ReactNode;
+}) {
+  const { clubName, openCreate } = useTeacher();
+  const trail = [clubName, ...crumbs];
+  return (
+    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px]">
+        {trail.map((c, i) => (
+          <span key={c + i} className="flex min-w-0 items-center gap-1">
+            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3" />}
+            <span className={cn("truncate", i === trail.length - 1 ? "font-medium" : "text-ink-2")}>{c}</span>
+          </span>
+        ))}
+      </nav>
+      <div className="flex items-center gap-1.5">{filters}</div>
+      <div className="ml-auto flex items-center gap-2">
+        {display}
+        {switcher}
+        <Tip label="New shift" k="C" align="end">
+          <Button variant="primary" onClick={() => openCreate()}>
+            New shift
+          </Button>
+        </Tip>
+      </div>
+    </header>
+  );
+}
+
+export function Chip({
+  children,
+  onClear,
+  active,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { onClear?: () => void; active?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-7 items-center rounded-control border border-line text-[12px] text-ink-2 hover:bg-panel",
+        active && "bg-panel text-ink",
+      )}
+    >
+      <button {...rest} className={cn("flex h-full items-center gap-1.5 px-2", onClear && "pr-1")}>
+        {children}
+      </button>
+      {onClear && (
+        <button aria-label="Clear filter" onClick={onClear} className="mr-1 grid size-5 place-items-center rounded-[4px] hover:bg-line">
+          <X size={12} strokeWidth={1.5} />
+        </button>
+      )}
+    </span>
+  );
+}
+
+export function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div role="tablist" className="flex h-7 items-center rounded-control bg-panel p-0.5">
+      {items.map((it) => (
+        <button
+          key={it.id}
+          role="tab"
+          aria-selected={value === it.id}
+          onClick={() => onChange(it.id)}
+          className={cn(
+            "h-6 rounded-[5px] px-2.5 text-[12px] font-medium text-ink-2 transition-colors duration-150",
+            value === it.id && "bg-bg text-ink shadow-[0_0_0_1px_var(--line)]",
+          )}
+        >
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function DisplayOptions({
+  chips,
+  onToggle,
+}: {
+  chips: { id: string; label: string; on: boolean }[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <Popover
+      align="end"
+      className="w-72 p-3"
+      trigger={(open, toggle) => (
+        <Tip label="Display options" align="end">
+          <Button variant="quiet" aria-expanded={open} onClick={toggle} className={cn(open && "bg-panel text-ink")}>
+            <SlidersHorizontal size={15} strokeWidth={1.5} />
+            Display
+          </Button>
+        </Tip>
+      )}
+    >
+      {() => (
+        <div className="flex flex-col gap-2">
+          <span className="text-[12px] text-ink-3">Columns</span>
+          <div className="flex flex-wrap gap-1.5">
+            {chips.map((c) => (
+              <button
+                key={c.id}
+                aria-pressed={c.on}
+                onClick={() => onToggle(c.id)}
+                className={cn(
+                  "h-6 rounded-full border px-2.5 text-[12px] transition-colors duration-150",
+                  c.on ? "border-transparent bg-wash font-medium text-accent" : "border-line text-ink-2 hover:bg-panel",
+                )}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Popover>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="px-4 py-10 text-[13px] text-ink-3">{children}</p>;
+}
