@@ -139,3 +139,5 @@ A reviewer runs every item on screenshots at 390x844 and 1280x800 plus a short c
 ## Taste log
 
 Corrections from Josh, one dated line each, written so a reviewer can check them on a screenshot and enforced by the Review gate from the day they are added.
+
+- 2026-12-18: On a phone, Review has no Absent or Present buttons and no key hints; the card is swiped (right present, left absent) with a wash and a check or cross that never sits on top of the name, and the resting card sits fully inside the screen.

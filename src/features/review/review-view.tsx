@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { Glyph } from "@/ui/glyph";
@@ -8,26 +9,22 @@ import { GradeChip } from "@/ui/grade-chip";
 import { Kbd } from "@/ui/kbd";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
-import { clock, dayShort, duration, hours } from "@/lib/time";
+import { dayShort, hours } from "@/lib/time";
 import { GroupHeader } from "@/features/teacher/group";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useQueryState } from "@/features/teacher/use-query-state";
+import { Card, credit, FLAG, missing, type Decision } from "./review-card";
 
-type Decision = "present" | "absent";
 type Entry = { id: string; undo: () => void };
 
-const COMMIT = 110;
 const MODES = [
   { id: "deck", label: "Deck" },
   { id: "grid", label: "Grid" },
 ];
 
-const credit = (r: SignupRow) => r.credit ?? duration(r.shift.start, r.shift.end);
-const missing = (r: SignupRow) => r.attendance === "missing_checkout";
 const fallback = (r: SignupRow): Decision | undefined => (r.flag ? undefined : missing(r) ? "absent" : "present");
-const FLAG = { auto_closed: "Auto-closed", poster: "Poster code" } as const;
 
 export function ReviewView() {
   const store = useTeacher();
@@ -100,129 +97,36 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
   const row = queue[0];
   if (!row) return <div className="flex flex-1"><Caught /></div>;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-4 max-[899px]:justify-start max-[899px]:pt-6">
-      <span className="num text-[13px] text-ink-3">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-4 max-[899px]:gap-6 max-[899px]:px-5 max-[899px]:pb-12">
+      <span className="num text-[13px] text-ink-3 max-[899px]:text-[15px]">
         {done + 1} of {done + queue.length}
       </span>
       <div className="relative w-full max-w-[420px]">
         {queue.length > 1 && (
           <div
             aria-hidden
-            className="absolute inset-0 rounded-sheet border border-line bg-bg opacity-60"
-            style={{ transform: "translateY(10px) scale(0.97)" }}
+            className="absolute inset-0 rounded-sheet bg-bg opacity-60 shadow-[0_4px_16px_oklch(0_0_0/0.05)]"
+            style={{ transform: "translateY(10px) scale(0.96)" }}
           />
         )}
         <Card key={row.id} row={row} onDecide={onDecide} />
       </div>
-      <div className="flex w-full max-w-[420px] items-center gap-2 max-[899px]:mt-auto max-[899px]:pb-4 min-[900px]:w-auto">
-        <Button variant="outline" size="md" className="max-[899px]:h-16 max-[899px]:flex-1 max-[899px]:text-[17px]" onClick={() => onDecide("absent")}>
+      <div aria-hidden className="flex w-full max-w-[420px] justify-between px-1 text-[15px] text-ink-3 min-[900px]:hidden">
+        <span className="flex items-center gap-1.5">
+          <ArrowLeft size={20} strokeWidth={1.5} /> Absent
+        </span>
+        <span className="flex items-center gap-1.5">
+          Present <ArrowRight size={20} strokeWidth={1.5} />
+        </span>
+      </div>
+      <div className="flex items-center gap-2 max-[899px]:hidden">
+        <Button variant="outline" size="md" onClick={() => onDecide("absent")}>
           Absent <Kbd>N</Kbd>
         </Button>
-        <Button variant="primary" size="md" className="max-[899px]:h-16 max-[899px]:flex-1 max-[899px]:text-[17px]" onClick={() => onDecide("present")}>
+        <Button variant="primary" size="md" onClick={() => onDecide("present")}>
           Present <Kbd className="border-white/30 bg-transparent text-white/80">A</Kbd>
         </Button>
       </div>
-    </div>
-  );
-}
-
-function Card({ row, onDecide }: { row: SignupRow; onDecide: (to: Decision) => void }) {
-  const card = useRef<HTMLDivElement>(null);
-  const yes = useRef<HTMLDivElement>(null);
-  const no = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; dx: number } | null>(null);
-  const busy = useRef(false);
-  const lost = missing(row);
-
-  const paint = (dx: number) => {
-    const c = card.current;
-    if (!c) return;
-    c.style.transform = dx ? `translateX(${dx}px) rotate(${dx / 24}deg)` : "";
-    const a = Math.min(1, Math.abs(dx) / COMMIT);
-    if (yes.current) yes.current.style.opacity = String(dx > 0 ? a : 0);
-    if (no.current) no.current.style.opacity = String(dx < 0 ? a : 0);
-  };
-
-  const onDown = (e: React.PointerEvent) => {
-    if (busy.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (card.current) card.current.style.transition = "none";
-    drag.current = { x: e.clientX, dx: 0 };
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    d.dx = e.clientX - d.x;
-    paint(d.dx);
-  };
-  const onUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    const c = card.current;
-    if (!d || !c) return;
-    if (Math.abs(d.dx) > COMMIT) {
-      busy.current = true;
-      const dir = d.dx > 0 ? 1 : -1;
-      c.style.transition = "transform 180ms var(--ease)";
-      c.style.transform = `translateX(${dir * (window.innerWidth + 200)}px) rotate(${dir * 20}deg)`;
-      window.setTimeout(() => onDecide(dir > 0 ? "present" : "absent"), 180);
-    } else {
-      c.style.transition = "transform 160ms var(--ease)";
-      paint(0);
-    }
-  };
-
-  return (
-    <div
-      ref={card}
-      data-no-swipe
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      className="relative flex cursor-grab touch-pan-y flex-col gap-6 rounded-sheet border border-line bg-bg p-6 shadow-[0_8px_24px_oklch(0_0_0/0.06)] select-none active:cursor-grabbing"
-    >
-      <div
-        ref={yes}
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-sheet p-4 text-[13px] font-medium text-ok opacity-0"
-        style={{ background: "color-mix(in oklch, var(--ok) 14%, transparent)" }}
-      >
-        Present
-      </div>
-      <div
-        ref={no}
-        aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-sheet p-4 text-right text-[13px] font-medium text-bad opacity-0"
-        style={{ background: "color-mix(in oklch, var(--bad) 14%, transparent)" }}
-      >
-        Absent
-      </div>
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline gap-2">
-          <h2 className="display text-[22px] leading-7">{row.student.name}</h2>
-          <span className="text-[13px] text-ink-3">{row.student.grade}th</span>
-        </div>
-        <p className="text-[13px] text-ink-2">
-          {row.shift.title} <span className="text-ink-3">{dayShort(row.shift.date)}</span>
-        </p>
-      </div>
-      <dl className="flex flex-col gap-2 text-[13px]">
-        <div className="flex justify-between">
-          <dt className="text-ink-3">In</dt>
-          <dd className="num">{clock(row.checkedIn ?? row.shift.start, true)}</dd>
-        </div>
-        <div className="flex justify-between">
-          <dt className="text-ink-3">Out</dt>
-          <dd className={cn("num", row.flag ? "text-warn" : lost && "text-ink-3")}>
-            {row.flag ? FLAG[row.flag] : lost || !row.checkedOut ? "No check-out" : clock(row.checkedOut, true)}
-          </dd>
-        </div>
-        <div className="flex items-baseline justify-between pt-2">
-          <dt className="text-ink-3">Hours to credit</dt>
-          <dd className="num text-[28px] leading-8 font-semibold">{lost ? "—" : hours(credit(row))}</dd>
-        </div>
-      </dl>
     </div>
   );
 }
