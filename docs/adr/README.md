@@ -42,3 +42,4 @@
 - [0044 Vercel functions run in sfo1, next to the Supabase database](0044-functions-next-to-the-database.md)
 - [0045 Daisy owns club money and RPOs, Gatsby does not own the ledger, and Gatsby stays free for now](0045-daisy-owns-club-money-gatsby-stays-free.md)
 - [0046 Front page says ASB, done](0046-front-page-says-asb-done.md)
+- [0047 The student address shape is a typo check, not a source of grade or role](0047-student-email-shape.md)
