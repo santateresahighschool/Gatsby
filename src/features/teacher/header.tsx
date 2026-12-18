@@ -19,21 +19,21 @@ export function ViewHeader({
   display?: React.ReactNode;
   switcher?: React.ReactNode;
 }) {
-  const { openCreate } = useTeacher();
-  const trail = crumbs;
+  const { clubName, openCreate } = useTeacher();
+  const trail = [clubName, ...crumbs];
   return (
-    <header className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 max-[899px]:min-h-14 max-[899px]:py-2">
+    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:gap-y-1 max-[899px]:py-2">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px] max-[899px]:text-[17px] max-[899px]:font-semibold">
         {trail.map((c, i) => (
           <span key={c + i} className={cn("min-w-0 items-center gap-1", i === trail.length - 1 ? "flex" : "flex max-[899px]:hidden")}>
-            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3" />}
+            {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
             <span className={cn("truncate", i === trail.length - 1 ? "font-medium" : "text-ink-2")}>{c}</span>
           </span>
         ))}
       </nav>
-      <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:overflow-x-auto">{filters}</div>
+      <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:flex-wrap empty:hidden">{filters}</div>
       <div className="ml-auto flex items-center gap-2">
-        <span className="max-[899px]:hidden">{display}</span>
+        <span className="contents max-[899px]:hidden">{display}</span>
         {switcher}
         <Tip label="New shift" k="C" align="end">
           <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:h-11 max-[899px]:px-4 max-[899px]:text-[15px]">

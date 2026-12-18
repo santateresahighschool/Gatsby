@@ -203,6 +203,7 @@ function TabBar() {
   const on = (href: string) => (href === "/teacher" ? pathname === href : pathname.startsWith(href));
   const inMore = pathname.startsWith("/teacher/students") || pathname.startsWith("/teacher/settings");
   const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3 active:scale-[0.98]";
+  const close = () => setMore(false);
   const link = "flex h-12 items-center gap-3 rounded-control px-2 text-[16px] text-ink";
   return (
     <>
@@ -220,11 +221,11 @@ function TabBar() {
         </button>
       </nav>
       <Sheet open={more} onOpenChange={setMore} title="More">
-        <div className="flex flex-col" onClick={() => setMore(false)}>
-          <Link href="/teacher/students" className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
-          <Link href="/teacher/signups?view=missing" className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
-          <Link href="/teacher/settings" className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
-          {kiosk && <Link href="/kiosk" className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
+        <div className="flex flex-col">
+          <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
+          <Link href="/teacher/signups?view=missing" onClick={close} className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
+          <Link href="/teacher/settings" onClick={close} className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
+          {kiosk && <Link href="/kiosk" onClick={close} className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
           <form action={signOut}>
             <button type="submit" className={cn(link, "w-full text-ink-2")}>Sign out</button>
           </form>

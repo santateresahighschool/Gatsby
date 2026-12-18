@@ -23,23 +23,23 @@ export function GroupHeader({
   addLabel?: string;
 }) {
   return (
-    <div className="group/head flex h-8 items-center bg-panel pr-3 pl-3">
-      <button onClick={onToggle} aria-expanded={open} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left">
+    <div className="group/head flex h-8 items-center bg-panel pr-3 pl-3 max-[899px]:h-auto max-[899px]:min-h-12 max-[899px]:py-1">
+      <button onClick={onToggle} aria-expanded={open} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left max-[899px]:min-h-10 max-[899px]:flex-wrap max-[899px]:gap-y-0">
         <ChevronDown
           size={14}
           strokeWidth={1.5}
           className={cn("shrink-0 text-ink-3 transition-transform duration-150 ease-out-expo", !open && "-rotate-90")}
         />
         {glyph && <Glyph state={glyph} />}
-        <span className="truncate text-[13px] font-medium">{label}</span>
-        {meta && <span className="truncate text-[13px] text-ink-3">{meta}</span>}
-        <span className="num text-[13px] text-ink-3">{count}</span>
+        <span className="truncate text-[13px] font-medium max-[899px]:flex-1 max-[899px]:text-[16px]">{label}</span>
+        {meta && <span className="truncate text-[13px] text-ink-3 max-[899px]:order-last max-[899px]:basis-full max-[899px]:pl-[46px] max-[899px]:text-[14px]">{meta}</span>}
+        <span className="num text-[13px] text-ink-3 max-[899px]:text-[14px]">{count}</span>
       </button>
       {onAdd && (
         <button
           aria-label={addLabel ?? "New shift"}
           onClick={onAdd}
-          className="grid size-6 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink"
+          className="grid size-6 place-items-center max-[899px]:size-11 rounded-control text-ink-3 hover:bg-line hover:text-ink"
         >
           <Plus size={15} strokeWidth={1.5} />
         </button>
