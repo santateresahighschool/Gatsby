@@ -1,0 +1,79 @@
+// The public pages' header and footer, shared by the front page and /pricing.
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { Wordmark } from "@/ui/wordmark";
+
+export const pill = "hit inline-flex items-center justify-center rounded-full font-medium transition-colors";
+export const inkPill = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
+export const softPill = "bg-black/[0.05] text-ink hover:bg-black/[0.08]";
+
+// The booking link is one config value; until it is set the button writes an email, so it is never dead.
+const CAL = process.env.NEXT_PUBLIC_CALCOM_URL;
+
+export function TalkLink({ className }: { className?: string }) {
+  return CAL ? (
+    <a href={CAL} target="_blank" rel="noopener" className={className}>
+      Talk to us
+    </a>
+  ) : (
+    <a href="mailto:hello@antiwhisper.com?subject=Gatsby%20intro" className={className}>
+      Talk to us
+    </a>
+  );
+}
+
+const navLink = "flex h-11 items-center px-2 font-medium text-ink-2 transition-colors hover:text-ink";
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-10 border-b border-line bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <nav className="mx-auto flex h-[63px] max-w-[1120px] items-center justify-between px-6 lg:px-10">
+        <Link href="/" aria-label="Gatsby home" className="flex h-11 items-center">
+          <Wordmark className="text-[28px]" />
+        </Link>
+        <div className="-mr-2 flex items-center gap-1 text-[15px] lg:gap-6">
+          <Link href="/pricing" className={navLink}>
+            Pricing
+          </Link>
+          <Link href="/guides" className={navLink}>
+            Articles
+          </Link>
+          <Link href="/sign-in" className={cn(navLink, "text-ink")}>
+            Log in
+          </Link>
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <>
+      <footer className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] text-ink-2 lg:px-10">
+        <a href="https://antiwhisper.com" className="py-3 hover:text-ink">
+          Made by Antiwhisper
+        </a>
+        <div className="flex gap-6">
+          <Link href="/privacy" className="py-3 hover:text-ink">
+            Privacy
+          </Link>
+          <Link href="/terms" className="py-3 hover:text-ink">
+            Terms
+          </Link>
+          {/* token-ok: popoverTarget needs a native button */}
+          <button type="button" popoverTarget="why-gatsby" className="min-h-11 py-3 hover:text-ink">
+            Why Gatsby?
+          </button>
+        </div>
+      </footer>
+      <div id="why-gatsby" popover="auto" role="note" aria-label="Why Gatsby?" className="fixed inset-x-6 top-auto bottom-[calc(env(safe-area-inset-bottom)+72px)] m-0 ml-auto max-w-[22rem] rounded-[12px] border border-line bg-bg p-5 text-[13px] leading-5 text-ink-2 shadow-[0_12px_32px_-12px_oklch(0.2_0.01_285/0.25)] lg:right-[max(40px,calc((100vw-1120px)/2+40px))] lg:left-auto">
+        Named for Jay Gatsby, who did all of it for Daisy. Our Daisy is{" "}
+        <a href="https://ourdaisy.com" className="font-medium text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
+          ourdaisy.com
+        </a>
+        , the Santa Teresa club hub, so Gatsby exists for the students who run them.
+      </div>
+    </>
+  );
+}

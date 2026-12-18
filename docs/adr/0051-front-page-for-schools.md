@@ -11,3 +11,7 @@ The logo wall is one color belt that drifts left to right, paused under reduced 
 ## Why
 
 The owner found the page unclear about who it is for, too busy in its pictures, and too shallow about what each feature does.
+
+## Follow-up, 2026-12-18
+
+The logo belt becomes a static, centered wall of marks that wraps into centered rows, desaturated to about half their color, with the caption centered under it; this supersedes the belt paragraph above. At full size the console grows past the content column by about a quarter (at most the viewport less 48px), rendered at its real layout size so text stays crisp, and its tilt and growth are a CSS scroll-driven animation, so there is no JavaScript scroll handler and no jump on load. The demo sidebar shows the full console nav in the real rail's order and icons, with only Signups, Review and Students wired. The texts picture is a messages-app phone drawn in HTML, CSS and SVG. The demo's Present and Absent decisions stay local on purpose, an exception to AGENTS rules 3 and 21, because nothing in the demo reaches a server.
