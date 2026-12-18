@@ -1,0 +1,293 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import type { Attendance, CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
+import { NOW, addDays, duration, weekdayShort } from "@/lib/time";
+import { toast } from "@/ui/toast";
+
+export type Series = "none" | "weekly" | "tuth";
+export type Draft = {
+  title: string;
+  date: string;
+  start: string;
+  end: string;
+  capacity: number;
+  location: string;
+  creditRule: CreditRule;
+  qr: boolean;
+  series: Series;
+};
+export type StudentRow = StudentWithHours & { goal: number };
+type StudentPatch = { grade?: StudentWithHours["grade"]; goal?: number };
+export type RowActions = { present: () => void; absent: () => void };
+
+type Store = {
+  clubName: string;
+  goal: number;
+  shifts: ShiftWithCounts[];
+  signups: SignupRow[];
+  students: StudentRow[];
+  extraLedger: Record<string, HoursEntry[]>;
+  reviewCount: number;
+  update: (ids: string[], fn: (r: SignupRow) => Partial<SignupRow>, label: string, quiet?: boolean) => () => void;
+  mark: (ids: string[], to: Attendance, quiet?: boolean) => () => void;
+  remove: (ids: string[]) => void;
+  addToShift: (studentIds: string[], shiftId: string) => void;
+  createShifts: (d: Draft) => void;
+  addLedger: (studentId: string, delta: number, reason: string) => void;
+  patchStudent: (id: string, patch: StudentPatch, label: string) => void;
+  creating: { open: boolean; prefill: Partial<Draft> };
+  openCreate: (prefill?: Partial<Draft>) => void;
+  closeCreate: () => void;
+  paletteOpen: boolean;
+  setPaletteOpen: (v: boolean) => void;
+  helpOpen: boolean;
+  setHelpOpen: (v: boolean) => void;
+  hasRowActions: boolean;
+  setRowActions: (a: RowActions | null) => void;
+  runRowAction: (k: keyof RowActions) => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+export function useTeacher() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useTeacher outside TeacherProvider");
+  return v;
+}
+
+const verb: Record<Attendance, string> = {
+  signed_up: "signed up",
+  here: "here",
+  review: "in review",
+  missing_checkout: "missing check-out",
+  present: "present",
+  absent: "absent",
+};
+
+function expand(d: Draft): string[] {
+  if (d.series === "none") return [d.date];
+  if (d.series === "weekly") return [0, 1, 2, 3].map((i) => addDays(d.date, i * 7));
+  const out: string[] = [];
+  for (let i = 0; i < 28 && out.length < 6; i++) {
+    const day = addDays(d.date, i);
+    if (["Tue", "Thu"].includes(weekdayShort(day))) out.push(day);
+  }
+  return out;
+}
+
+export function TeacherProvider({
+  clubName,
+  goal,
+  shifts: baseShifts,
+  signups: baseSignups,
+  students: baseStudents,
+  children,
+}: {
+  clubName: string;
+  goal: number;
+  shifts: ShiftWithCounts[];
+  signups: SignupRow[];
+  students: StudentWithHours[];
+  children: React.ReactNode;
+}) {
+  const [made, setMade] = useState<Shift[]>([]);
+  const [signups, setSignups] = useState(baseSignups);
+  const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
+  const [patches, setPatches] = useState<Record<string, StudentPatch>>({});
+  const [creating, setCreating] = useState<{ open: boolean; prefill: Partial<Draft> }>({ open: false, prefill: {} });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [hasRowActions, setHasRowActions] = useState(false);
+  const rowActions = useRef<RowActions | null>(null);
+  const counter = useRef(0);
+
+  const shifts = useMemo<ShiftWithCounts[]>(() => {
+    const all: Shift[] = [...baseShifts, ...made].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    return all.map((s) => {
+      const rows = signups.filter((x) => x.shiftId === s.id);
+      return {
+        ...s,
+        filled: rows.filter((x) => x.slot === "confirmed").length,
+        waitlist: rows.filter((x) => x.slot === "waitlist").length,
+        checkedIn: rows.filter((x) => x.attendance !== "signed_up" && x.slot === "confirmed").length,
+      };
+    });
+  }, [baseShifts, made, signups]);
+
+  const students = useMemo<StudentRow[]>(() => {
+    const all = baseStudents.map((s) => {
+      const extra = (extraLedger[s.id] ?? []).filter((e) => !e.voidedReason).reduce((n, e) => n + e.hours, 0);
+      const p = patches[s.id] ?? {};
+      return { ...s, grade: p.grade ?? s.grade, goal: p.goal ?? goal, hours: s.hours + extra, rank: 0 };
+    });
+    all.sort((a, b) => b.hours - a.hours);
+    return all.map((s, i) => ({ ...s, rank: i + 1 }));
+  }, [baseStudents, extraLedger, patches, goal]);
+
+  const update = useCallback<Store["update"]>(
+    (ids, fn, label, quiet) => {
+      const set = new Set(ids);
+      const prev = signups.filter((r) => set.has(r.id));
+      setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r)));
+      const undo = () => setSignups((cur) => cur.map((r) => prev.find((p) => p.id === r.id) ?? r));
+      if (!quiet) toast(label, undo);
+      return undo;
+    },
+    [signups],
+  );
+
+  const mark = useCallback<Store["mark"]>(
+    (ids, to, quiet) => {
+      const label = `${ids.length === 1 ? "1 signup" : `${ids.length} signups`} marked ${verb[to]}`;
+      return update(
+        ids,
+        (r) =>
+          to === "present"
+            ? { attendance: to, credit: r.credit ?? duration(r.shift.start, r.shift.end) }
+            : to === "absent"
+              ? { attendance: to, credit: undefined }
+              : { attendance: to },
+        label,
+        quiet,
+      );
+    },
+    [update],
+  );
+
+  const remove = useCallback(
+    (ids: string[]) => {
+      const set = new Set(ids);
+      const before = signups;
+      const gone = before.filter((r) => set.has(r.id));
+      const order = new Map(before.map((r, i) => [r.id, i]));
+      setSignups((cur) => cur.filter((r) => !set.has(r.id)));
+      toast(gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`, () =>
+        setSignups((cur) => {
+          const have = new Set(cur.map((r) => r.id));
+          return [...cur, ...gone.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        }),
+      );
+    },
+    [signups],
+  );
+
+  const addToShift = useCallback<Store["addToShift"]>(
+    (studentIds, shiftId) => {
+      const shift = shifts.find((s) => s.id === shiftId);
+      if (!shift) return;
+      const have = new Set(signups.filter((r) => r.shiftId === shiftId).map((r) => r.studentId));
+      let filled = shift.filled;
+      let waiting = shift.waitlist;
+      const fresh: SignupRow[] = [...new Set(studentIds)]
+        .filter((id) => !have.has(id) && students.some((s) => s.id === id))
+        .map((id) => {
+          const seat = filled < shift.capacity;
+          if (seat) filled++;
+          else waiting++;
+          return {
+            id: `su-new-${++counter.current}`,
+            shiftId,
+            studentId: id,
+            slot: seat ? "confirmed" : "waitlist",
+            waitlistPosition: seat ? undefined : waiting,
+            attendance: "signed_up",
+            student: students.find((s) => s.id === id)!,
+            shift,
+          };
+        });
+      if (!fresh.length) return toast(`Already on ${shift.title}`);
+      const ids = new Set(fresh.map((r) => r.id));
+      setSignups((cur) => [...cur, ...fresh]);
+      toast(`Added ${fresh.length === 1 ? fresh[0].student.name : `${fresh.length} students`} to ${shift.title}`, () =>
+        setSignups((cur) => cur.filter((r) => !ids.has(r.id))),
+      );
+    },
+    [shifts, signups, students],
+  );
+
+  const createShifts = useCallback((d: Draft) => {
+    const fresh: Shift[] = expand(d).map((date) => ({
+      id: `sh-new-${++counter.current}`,
+      eventId: "ev-new",
+      title: d.title.trim(),
+      date,
+      start: d.start,
+      end: d.end,
+      capacity: d.capacity,
+      location: d.location,
+      creditRule: d.creditRule,
+      qr: d.qr,
+    }));
+    const ids = new Set(fresh.map((s) => s.id));
+    setMade((cur) => [...cur, ...fresh]);
+    toast(fresh.length === 1 ? `Created ${d.title.trim()}` : `Created ${fresh.length} shifts`, () =>
+      setMade((cur) => cur.filter((s) => !ids.has(s.id))),
+    );
+  }, []);
+
+  const addLedger = useCallback((studentId: string, delta: number, reason: string) => {
+    const entry: HoursEntry = {
+      id: `h-${studentId}-adj-${++counter.current}`,
+      studentId,
+      date: NOW.date,
+      label: "Teacher adjustment",
+      hours: delta,
+      reason,
+    };
+    setExtra((cur) => ({ ...cur, [studentId]: [entry, ...(cur[studentId] ?? [])] }));
+    toast("Hours updated", () =>
+      setExtra((cur) => ({ ...cur, [studentId]: (cur[studentId] ?? []).filter((e) => e.id !== entry.id) })),
+    );
+  }, []);
+
+  const patchStudent = useCallback(
+    (id: string, patch: StudentPatch, label: string) => {
+      const prev = patches[id];
+      setPatches((cur) => ({ ...cur, [id]: { ...cur[id], ...patch } }));
+      toast(label, () => setPatches((cur) => ({ ...cur, [id]: prev ?? {} })));
+    },
+    [patches],
+  );
+
+  const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill }), []);
+  const closeCreate = useCallback(() => setCreating((c) => ({ ...c, open: false })), []);
+  const setRowActions = useCallback((a: RowActions | null) => {
+    rowActions.current = a;
+    setHasRowActions(!!a);
+  }, []);
+  const runRowAction = useCallback((k: keyof RowActions) => rowActions.current?.[k](), []);
+
+  const reviewCount = useMemo(
+    () => signups.filter((r) => r.attendance === "review" || r.attendance === "missing_checkout").length,
+    [signups],
+  );
+
+  const value: Store = {
+    clubName,
+    goal,
+    shifts,
+    signups,
+    students,
+    extraLedger,
+    reviewCount,
+    update,
+    mark,
+    remove,
+    addToShift,
+    createShifts,
+    addLedger,
+    patchStudent,
+    creating,
+    openCreate,
+    closeCreate,
+    paletteOpen,
+    setPaletteOpen,
+    helpOpen,
+    setHelpOpen,
+    hasRowActions,
+    setRowActions,
+    runRowAction,
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

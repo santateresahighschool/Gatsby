@@ -1,0 +1,49 @@
+import { ChevronDown, Plus } from "lucide-react";
+import { Glyph, type GlyphState } from "@/ui/glyph";
+import { cn } from "@/lib/cn";
+
+// A faint full-bleed band that collapses its rows; the plus creates inside the group.
+export function GroupHeader({
+  glyph,
+  label,
+  meta,
+  count,
+  open,
+  onToggle,
+  onAdd,
+  addLabel,
+}: {
+  glyph?: GlyphState;
+  label: string;
+  meta?: string;
+  count: string;
+  open: boolean;
+  onToggle: () => void;
+  onAdd?: () => void;
+  addLabel?: string;
+}) {
+  return (
+    <div className="group/head flex h-8 items-center bg-panel pr-3 pl-3">
+      <button onClick={onToggle} aria-expanded={open} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left">
+        <ChevronDown
+          size={14}
+          strokeWidth={1.5}
+          className={cn("shrink-0 text-ink-3 transition-transform duration-150 ease-out-expo", !open && "-rotate-90")}
+        />
+        {glyph && <Glyph state={glyph} />}
+        <span className="truncate text-[13px] font-medium">{label}</span>
+        {meta && <span className="truncate text-[13px] text-ink-3">{meta}</span>}
+        <span className="num text-[13px] text-ink-3">{count}</span>
+      </button>
+      {onAdd && (
+        <button
+          aria-label={addLabel ?? "New shift"}
+          onClick={onAdd}
+          className="grid size-6 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink"
+        >
+          <Plus size={15} strokeWidth={1.5} />
+        </button>
+      )}
+    </div>
+  );
+}

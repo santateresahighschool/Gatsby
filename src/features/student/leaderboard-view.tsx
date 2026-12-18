@@ -1,0 +1,42 @@
+"use client";
+
+import { useState } from "react";
+import type { StudentWithHours } from "@/db";
+import { cn } from "@/lib/cn";
+import { hours } from "@/lib/time";
+import { Header, Pills } from "./header";
+
+export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
+  const viewer = rows.find((r) => r.id === viewerId)!;
+  const [scope, setScope] = useState<"grade" | "school">("grade");
+  const list = (scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : rows).map((r, i) => ({ ...r, place: i + 1 }));
+  const short = (n: string) => `${n.split(" ")[0]} ${n.split(" ")[1][0]}.`;
+
+  return (
+    <>
+      <Header title="Leaderboard" />
+      <Pills
+        value={scope}
+        onChange={setScope}
+        items={[
+          { id: "grade", label: `Grade ${viewer.grade}` },
+          { id: "school", label: "School" },
+        ]}
+      />
+      <div className="px-5 pt-2">
+        {list.map((r) => (
+          <div
+            key={r.id}
+            className={cn("-mx-5 flex min-h-14 items-center justify-between px-5", r.id === viewerId && "bg-wash")}
+          >
+            <div className="flex items-center">
+              <span className="num w-9 text-ink-3 font-medium">{r.place}</span>
+              <span className={cn(r.id === viewerId && "font-medium")}>{r.id === viewerId ? "You" : short(r.name)}</span>
+            </div>
+            <span className="num font-medium">{hours(r.hours)}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
