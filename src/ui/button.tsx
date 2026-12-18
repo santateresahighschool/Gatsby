@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ink" | "quiet" | "outline";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "pill";
 };
 
 const variants = {
@@ -16,6 +16,7 @@ const sizes = {
   sm: "h-7 rounded-control px-2.5 text-[13px] gap-1.5",
   md: "h-9 rounded-control px-3 text-[13px] gap-2",
   lg: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full",
+  pill: "hit h-10 rounded-full px-5 text-base gap-2 w-full",
 };
 
 export function Button({ variant = "quiet", size = "sm", className, ...rest }: Props) {

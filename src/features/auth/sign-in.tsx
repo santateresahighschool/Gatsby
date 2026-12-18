@@ -1,59 +1,84 @@
+import Image from "next/image";
 import Link from "next/link";
+import { FEATURES } from "@/features/home/features";
 import { Wordmark } from "@/ui/wordmark";
-import { NextUp, type FrontShift } from "./next-up";
-import { PickProvider } from "./pick";
 import { SignInForm } from "./sign-in-form";
 
-const STEPS = [
-  ["Sign up", "Pick a shift at a school event."],
-  ["Check in", "Scan the code at the door."],
-  ["Hours confirmed", "The Activities Director reviews attendance."],
-  ["Hours count", "Confirmed hours go to ASB grades for students and to stipends for staff."],
-];
-
-// The public front page: what Gatsby is for, how it works, and sign-in, readable without an account.
-export function SignIn({ shifts, initialEmail, initialStep, next }: { shifts: FrontShift[]; initialEmail: string; initialStep: "email" | "code"; next: string }) {
+// The public front page: what Gatsby does, sign-in, and one section per capability, readable without an account.
+export function SignIn({ initialEmail, initialStep, next }: { initialEmail: string; initialStep: "email" | "code"; next: string }) {
+  const shown = FEATURES.filter((f) => f.shot);
+  const listed = FEATURES.filter((f) => !f.shot);
   return (
-    <PickProvider>
-      <div className="student mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+48px)] pb-[calc(env(safe-area-inset-bottom)+24px)] lg:max-w-[960px] lg:px-0">
-        <main className="flex flex-1 flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-center lg:gap-24">
-          <div className="flex flex-col gap-6">
-            <Wordmark className="self-center text-[30px] lg:self-start" />
-            <div className="flex flex-col gap-3">
-              <h1 className="display text-[22px] leading-7">Volunteer shifts and hours for Santa Teresa High School ASB</h1>
-              <p className="text-[17px] leading-6 text-ink-2">
-                Gatsby is where students and staff sign up for shifts at school events, check in at the door, and have their confirmed hours counted toward ASB grades and staff stipends.
-              </p>
-            </div>
+    <div className="overflow-x-clip text-base">
+      <header className="sticky top-0 z-10 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <nav className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-6 lg:px-10">
+          <Link href="/" aria-label="Gatsby home" className="flex h-11 items-center">
+            <Wordmark className="text-[22px]" />
+          </Link>
+          <a href="#sign-in" className="hit flex h-10 items-center rounded-full bg-ink px-5 font-medium text-bg transition-colors hover:bg-[oklch(0.3_0.01_285)] lg:text-[15px]">
+            Sign in
+          </a>
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-[1120px] px-6 lg:px-10">
+        <section className="pt-12 lg:pt-24">
+          <h1 className="display max-w-[15ch] text-[40px] leading-[1.05] tracking-[-0.03em] lg:text-[64px]">Sign-ups that know who showed up.</h1>
+          <p className="mt-5 max-w-[34rem] text-[17px] leading-7 text-ink-2 lg:text-[19px] lg:leading-8">
+            Gatsby runs sign-ups, check-in and hours for schools and organizations, so nobody retypes a clipboard into a spreadsheet again.
+          </p>
+          <div id="sign-in" className="mt-8 w-full max-w-[340px] scroll-mt-24">
             <SignInForm initialEmail={initialEmail} initialStep={initialStep} next={next} />
           </div>
-          <div className="flex flex-col gap-10">
-            <NextUp shifts={shifts} />
-            <section aria-labelledby="how">
-              <h2 id="how" className="mb-1 text-xs font-medium text-ink-3">
-                How it works
-              </h2>
-              <ul>
-                {STEPS.map(([title, text]) => (
-                  <li key={title} className="border-b border-line py-3 last:border-b-0">
-                    <p className="font-medium text-ink">{title}</p>
-                    <p className="text-ink-2">{text}</p>
-                  </li>
-                ))}
-              </ul>
+        </section>
+
+        <div className="mt-16 w-[760px] rounded-[16px] border border-line bg-panel p-2 lg:mt-24 lg:w-full lg:p-3">
+          <Image src="/home/console.png" width={2560} height={1520} alt="The Gatsby console listing shifts and who signed up" priority sizes="(min-width: 1024px) 1040px, 760px" className="h-auto w-full rounded-[10px] border border-line" />
+        </div>
+
+        <div className="mt-24 flex flex-col gap-24 lg:mt-32 lg:gap-32">
+          {shown.map((f) => (
+            <section key={f.id} aria-labelledby={f.id} className="grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+              <div>
+                <h2 id={f.id} className="display text-[28px] leading-9 tracking-[-0.02em] lg:text-[32px] lg:leading-10">
+                  {f.title}
+                </h2>
+                <p className="mt-3 max-w-[28rem] text-[17px] leading-7 text-ink-2">{f.body}</p>
+              </div>
+              <div className="rounded-[16px] border border-line bg-panel p-2 lg:p-3">
+                <Image src={f.shot!.src} width={f.shot!.width} height={f.shot!.height} alt={f.shot!.alt} sizes="(min-width: 1024px) 620px, 100vw" className="mx-auto h-auto max-h-[480px] w-auto max-w-full rounded-[10px] border border-line" />
+              </div>
             </section>
-          </div>
-        </main>
-        <footer className="mt-12 flex flex-wrap items-center justify-center gap-x-5 text-[15px] text-ink-2">
-          <span className="basis-full pt-3 text-center">Santa Teresa High School ASB</span>
+          ))}
+        </div>
+
+        <div className="mt-24 lg:mt-32">
+          {listed.map((f) => (
+            <section key={f.id} aria-labelledby={f.id} className="grid gap-2 border-t border-line py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+              <h2 id={f.id} className="text-[20px] leading-7 font-semibold tracking-[-0.01em]">
+                {f.title}
+              </h2>
+              <p className="max-w-[36rem] text-[17px] leading-7 text-ink-2">{f.body}</p>
+            </section>
+          ))}
+        </div>
+
+        <p className="display py-24 text-[48px] leading-[1] tracking-[-0.04em] lg:py-40 lg:text-[112px]">Retire the clipboard.</p>
+      </main>
+
+      <footer className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] text-ink-2 lg:px-10">
+        <a href="https://antiwhisper.com" className="py-3 hover:text-ink">
+          Made by Antiwhisper
+        </a>
+        <div className="flex gap-6">
           <Link href="/privacy" className="py-3 hover:text-ink">
-            Privacy Policy
+            Privacy
           </Link>
           <Link href="/terms" className="py-3 hover:text-ink">
             Terms
           </Link>
-        </footer>
-      </div>
-    </PickProvider>
+        </div>
+      </footer>
+    </div>
   );
 }

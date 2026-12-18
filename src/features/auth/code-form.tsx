@@ -85,9 +85,9 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
     start(async () => {
       try {
         const res = await sendCode(email);
-        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : "Email isn't sending right now. Ask Mr. Pham for a code.");
+        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : "Email isn't sending right now. Ask your admin for a code.");
       } catch {
-        setError(navigator.onLine ? "Email isn't sending right now. Ask Mr. Pham for a code." : "You're offline.");
+        setError(navigator.onLine ? "Email isn't sending right now. Ask your admin for a code." : "You're offline.");
       }
     });
   }
@@ -120,10 +120,10 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
             e.preventDefault();
             change(e.clipboardData.getData("text"));
           }}
-          className={`num h-[64px] w-full rounded-sheet border border-line bg-bg text-center text-[28px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
+          className={`num h-10 w-full rounded-full border border-line bg-bg text-center text-[20px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
         />
         {error && (
-          <p role="alert" className="text-[15px] text-bad">
+          <p role="alert" className="text-base text-bad">
             {error}
             {locked > 0 && ` Try again in ${mmss(locked)}.`}
           </p>
@@ -135,19 +135,19 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
         )}
       </div>
       {failedNet && code.length === 6 && (
-        <Button type="button" variant="primary" size="lg" onClick={() => verify(code)} disabled={pending}>
+        <Button type="button" variant="primary" size="pill" onClick={() => verify(code)} disabled={pending}>
           Verify
         </Button>
       )}
-      <div className="flex flex-col gap-2 text-[15px] text-ink-2">
+      <div className="flex flex-col gap-2 text-base text-ink-2">
         {resends >= 3 ? (
-          <p>Ask Mr. Pham for a code.</p>
+          <p>Ask your admin for a code.</p>
         ) : (
           <button type="button" onClick={resend} disabled={wait > 0 || pending} className="self-start disabled:text-ink-3">
             {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
           </button>
         )}
-        {slow && <p>No email? Check Spam, or ask Mr. Pham for a code.</p>}
+        {slow && <p>No email? Check Spam, or ask your admin for a code.</p>}
       </div>
     </div>
   );
