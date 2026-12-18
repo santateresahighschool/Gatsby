@@ -1,4 +1,4 @@
-// The front page's feature captions, in order (ADR 0041). Cards carry a built vignette (vignettes.tsx); the rest are one line each.
+// The front page's feature captions, in order (ADR 0046). Cards carry a built vignette (vignettes.tsx); the rest are one line each.
 export type Feature = { id: string; title: string };
 
 export const CARDS: Feature[] = [

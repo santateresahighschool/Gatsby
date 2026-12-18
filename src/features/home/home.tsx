@@ -25,9 +25,6 @@ export function Home() {
             <Link href="/sign-in" className="flex h-11 items-center font-medium text-ink-2 transition-colors hover:text-ink">
               Log in
             </Link>
-            <Link href="/sign-in" className="group flex h-11 items-center">
-              <span className={`${pill} ${ink} h-8 px-3.5`}>Get started</span>
-            </Link>
           </div>
         </nav>
       </header>
