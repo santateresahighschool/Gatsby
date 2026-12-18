@@ -707,29 +707,30 @@ select pg_temp.eq('M6 _sms_clean drops characters outside the allowed set', $q$s
 select pg_temp.eq('M6 _sms_clean caps the length', $q$select length(public._sms_clean(repeat('a', 100), 40))::text$q$, '40');
 select pg_temp.eq('M6 reminder template',
   $q$select public._sms_body('reminder', 'Pilot Fixed Event', pg_temp.lt(10), pg_temp.lt(12), 'America/Los_Angeles', 'Gym')$q$,
-  'Reminder: you have Pilot Fixed Event tomorrow at 10:00 AM in Gym.');
+  'Gatsby: Pilot Fixed Event starts at 10:00 AM in Gym.');
 select pg_temp.eq('M6 reminder template without a place or title',
   $q$select public._sms_body('reminder', null, pg_temp.lt(10), pg_temp.lt(12), 'America/Los_Angeles', null)$q$,
-  'Reminder: you have your shift tomorrow at 10:00 AM.');
+  'Gatsby: your shift starts at 10:00 AM.');
 select pg_temp.t('M6 promoted template',
   $q$select public._sms_body('promoted', 'Pilot Fixed Event', pg_temp.lt(10), pg_temp.lt(12), 'America/Los_Angeles', 'Gym')
-     like 'Good news, you are in for Pilot Fixed Event on % at 10:00 AM in Gym. A spot opened up.'$q$);
+     like 'Gatsby: you are in for Pilot Fixed Event on % at 10:00 AM in Gym. A spot opened up.'$q$);
 select pg_temp.t('M6 shift_changed template',
   $q$select public._sms_body('shift_changed', 'Pilot Fixed Event', pg_temp.lt(10), pg_temp.lt(12), 'America/Los_Angeles', 'Gym')
-     like 'Update: Pilot Fixed Event is now % at 10:00 AM in Gym.'$q$);
+     like 'Gatsby: Pilot Fixed Event is now % at 10:00 AM in Gym.'$q$);
 
--- reminders: the evening before, opted-in confirmed signups only, once each
+-- reminders (ADR 0020): 30 minutes before the shift, opted-in confirmed signups only, once each
 update public.outbound_messages set status = 'canceled' where school_id = pg_temp.f('T');
-select public.enqueue_reminders(pg_temp.lt(18, 30));
+select public.enqueue_reminders((pg_temp.today() + 1 + time '09:20') at time zone 'America/Los_Angeles');
+select pg_temp.eq('M6 no reminders more than 30 minutes ahead', $q$select count(*)::text from public.outbound_messages where school_id = {T} and kind = 'reminder'$q$, '0');
+select public.enqueue_reminders((pg_temp.today() + 1 + time '09:30') at time zone 'America/Los_Angeles');
 select pg_temp.t('M6 reminders go to opted-in confirmed signups only',
   $q$select count(*) = 2 and bool_and(person_id in ({r1}, {r4})) from public.outbound_messages where school_id = {T} and kind = 'reminder'$q$);
-select public.enqueue_reminders(pg_temp.lt(18, 45));
+select public.enqueue_reminders((pg_temp.today() + 1 + time '09:45') at time zone 'America/Los_Angeles');
 select pg_temp.eq('M6 reminders are once per signup', $q$select count(*)::text from public.outbound_messages where school_id = {T} and kind = 'reminder'$q$, '2');
 select pg_temp.eq('M6 reminder body', $q$select body from public.outbound_messages where person_id = {r1} and kind = 'reminder'$q$,
-  'Reminder: you have Pilot Fixed Event tomorrow at 10:00 AM in Gym.');
+  'Gatsby: Pilot Fixed Event starts at 10:00 AM in Gym.');
 select pg_temp.t('M6 reminder expires at the shift start', $q$select m.expires_at = s.starts_at from public.outbound_messages m join public.shifts s on s.id = m.shift_id where m.person_id = {r1} and m.kind = 'reminder'$q$);
-select public.enqueue_reminders(pg_temp.lt(12, 0));
-select pg_temp.eq('M6 no reminders before the reminder hour', $q$select count(*)::text from public.outbound_messages where school_id = {T} and kind = 'reminder'$q$, '2');
+select pg_temp.t('M6 reminder is due 30 minutes before the shift', $q$select m.send_after = s.starts_at - interval '30 minutes' from public.outbound_messages m join public.shifts s on s.id = m.shift_id where m.person_id = {r1} and m.kind = 'reminder'$q$);
 
 -- promotion text when a waitlisted student gets a spot
 select pg_temp.as_('t1');
@@ -737,13 +738,13 @@ select pg_temp.eq('M6 teacher removes r2 (promotes r3)', $q$select (public.remov
 select pg_temp.back();
 select pg_temp.eq('M6 r3 moved off the waitlist', $q$select slot from public.signups where id = {g_rem_r3}$q$, 'confirmed');
 select pg_temp.t('M6 promoted text queued for r3',
-  $q$select count(*) = 1 and bool_and(body like 'Good news, you are in for Pilot Fixed Event on % at 10:00 AM in Gym. A spot opened up.' and status = 'queued') from public.outbound_messages where person_id = {r3} and kind = 'promoted'$q$);
+  $q$select count(*) = 1 and bool_and(body like 'Gatsby: you are in for Pilot Fixed Event on % at 10:00 AM in Gym. A spot opened up.' and status = 'queued') from public.outbound_messages where person_id = {r3} and kind = 'promoted'$q$);
 
 -- a moved shift sends one update per confirmed opted-in signup, refreshed on a second move
 select pg_temp.errs('M6 move the rem shift',
   $q$update public.shifts set starts_at = (pg_temp.today() + 1 + time '10:30') at time zone 'America/Los_Angeles', ends_at = (pg_temp.today() + 1 + time '12:30') at time zone 'America/Los_Angeles' where id = {rem}$q$, null);
 select pg_temp.t('M6 shift_changed queued for r1 r3 r4 only',
-  $q$select count(*) = 3 and bool_and(person_id in ({r1}, {r3}, {r4}) and body like 'Update: Pilot Fixed Event is now % at 10:30 AM in Gym.') from public.outbound_messages where shift_id = {rem} and kind = 'shift_changed' and status = 'queued'$q$);
+  $q$select count(*) = 3 and bool_and(person_id in ({r1}, {r3}, {r4}) and body like 'Gatsby: Pilot Fixed Event is now % at 10:30 AM in Gym.') from public.outbound_messages where shift_id = {rem} and kind = 'shift_changed' and status = 'queued'$q$);
 select pg_temp.errs('M6 move the rem shift again',
   $q$update public.shifts set starts_at = (pg_temp.today() + 1 + time '10:45') at time zone 'America/Los_Angeles', ends_at = (pg_temp.today() + 1 + time '12:45') at time zone 'America/Los_Angeles' where id = {rem}$q$, null);
 select pg_temp.t('M6 a second move rewrites the queued update instead of adding one',
@@ -848,8 +849,8 @@ select pg_temp.t('M6 opting out in the app cancels the queue',
   $q$select (select sms_opt_out_source from public.person_sms where person_id = {na}) = 'app'
         and (select count(*) from public.outbound_messages where person_id = {na} and status = 'canceled' and error = 'opted_out') = 1$q$);
 select pg_temp.as_('t1');
-select pg_temp.errs('M6 a teacher cannot opt in', $q$select public.set_sms_opt_in('4155550188')$q$, 'not_a_student');
-select pg_temp.eq('M6 teacher cannot read person_sms (phones are private)', $q$select count(*)::text from public.person_sms$q$, '0');
+select pg_temp.errs('M6 staff can enter their own number (ADR 0020)', $q$select public.set_sms_opt_in('4155550188')$q$, null);
+select pg_temp.eq('M6 teacher reads no one else''s person_sms (phones are private)', $q$select count(*)::text from public.person_sms where person_id <> {t1}$q$, '0');
 select pg_temp.eq('M6 teacher sees opted_in true for r3', $q$select opted_in::text from public.sms_status() where person_id = {r3}$q$, 'true');
 select pg_temp.eq('M6 teacher sees opted_in false for r2 (no number)', $q$select opted_in::text from public.sms_status() where person_id = {r2}$q$, 'false');
 select pg_temp.eq('M6 teacher sees opted_in false for na (opted out)', $q$select opted_in::text from public.sms_status() where person_id = {na}$q$, 'false');
@@ -881,7 +882,7 @@ select pg_temp.putq('sg3', $q$select (public.sign_up({fut})).id$q$);
 select pg_temp.as_('o1');
 select pg_temp.errs('M9 other school student cannot sign up', $q$select public.sign_up({fut})$q$, 'shift_not_found');
 select pg_temp.as_('t1');
-select pg_temp.errs('M9 teacher cannot sign_up', $q$select public.sign_up({fut})$q$, 'not_a_student');
+select pg_temp.errs('M9 staff cannot take a students-only shift (ADR 0026)', $q$select public.sign_up({fut})$q$, 'wrong_audience');
 select pg_temp.back();
 select pg_temp.eq('M9 waitlist order is first come', $q$select string_agg(slot, ',' order by seq) from public.signups where shift_id = {fut}$q$, 'confirmed,waitlist,waitlist');
 select pg_temp.as_('fa');
