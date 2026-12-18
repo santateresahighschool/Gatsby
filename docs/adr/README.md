@@ -12,3 +12,4 @@
 - [0010 Design system built from Linear's principles, not its pixels](0010-design-system-from-linear-principles.md)
 - [0011 Visual-first skeleton, and the teacher flows that matter most](0011-visual-first-skeleton-and-pham-flows.md)
 - [0012 Canvas hours sync: Gatsby manages the hours assignments with Mr. Pham's personal token, no writes yet](0012-canvas-hours-sync.md)
+- [0013 Baseline schema: what Postgres guarantees](0013-baseline-schema.md)
