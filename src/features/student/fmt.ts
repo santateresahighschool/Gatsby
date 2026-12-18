@@ -1,0 +1,8 @@
+// Student-local until the shared formatter in src/lib/format.ts lands; swap the import then.
+export function fmtHours(n: number) {
+  return (Math.round(n * 10) / 10).toFixed(1);
+}
+
+// Phone sheets sit flush to the bottom edge with only the top corners rounded.
+export const FLUSH_SHEET =
+  "inset-x-0 bottom-0 max-w-none rounded-t-[12px] rounded-b-none pb-[calc(env(safe-area-inset-bottom)+16px)]";
