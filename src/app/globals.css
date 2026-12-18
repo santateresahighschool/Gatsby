@@ -32,6 +32,7 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: Futura, "Futura PT", var(--font-jost), sans-serif;
   --radius-control: 6px;
   --radius-menu: 8px;
   --radius-sheet: 12px;
@@ -98,6 +99,15 @@
   font-weight: 600;
   letter-spacing: -0.015em;
   font-variation-settings: "opsz" 32;
+}
+
+.wordmark {
+  font-family: var(--font-wordmark);
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1;
 }
 
 /* Student app is phone first and never shows a scrollbar. */

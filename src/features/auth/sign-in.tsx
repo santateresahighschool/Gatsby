@@ -15,7 +15,7 @@ function Google() {
 export function SignIn() {
   return (
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
-      <Wordmark className="self-center text-[30px]" />
+      <Wordmark className="text-center text-[28px] indent-[0.32em]" />
       <form action={signInWithGoogle}>
         <button
           type="submit"
