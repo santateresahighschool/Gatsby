@@ -58,10 +58,10 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
               >
                 {st.label}
               </PropertyRow>
-              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", onSave: setTime("checkedIn", "Check-in") }}>
+              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", prefill: row.shift.start, onSave: setTime("checkedIn", "Check-in") }}>
                 {row.checkedIn && <span className="num">{clock(row.checkedIn, true)}</span>}
               </PropertyRow>
-              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", onSave: setTime("checkedOut", "Check-out") }}>
+              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", prefill: row.shift.end, onSave: setTime("checkedOut", "Check-out") }}>
                 {row.checkedOut && <span className="num">{clock(row.checkedOut, true)}</span>}
               </PropertyRow>
               <PropertyRow
