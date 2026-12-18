@@ -7,7 +7,8 @@ import { Button } from "@/ui/button";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
-import { NOW, addDays, dayLabel, range, weekStart } from "@/lib/time";
+import { addDays, range, weekStart } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
 import { Header } from "@/features/student/header";
 import { ordinal } from "@/features/student/errors";
 import { useFlag } from "@/features/settings/use-flags";
@@ -27,6 +28,7 @@ export const family = (title: string) => title.split(/\s+/).find((w) => !SKIP.ha
 const place = (n: number) => (n === 1 ? "first" : n === 2 ? "second" : n === 3 ? "third" : ordinal(n));
 
 export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; title?: string }) {
+  const sc = useSchoolClock();
   const params = useSearchParams();
   const chip = params.get("chip") ?? "all";
   const openId = params.get("s");
@@ -50,7 +52,7 @@ export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; titl
     [shifts, over, stops],
   );
 
-  const weekEnd = addDays(weekStart(NOW.date), 6);
+  const weekEnd = addDays(weekStart(sc.now().date), 6);
   const families = useMemo(() => [...new Set(shifts.map((s) => family(s.title)))].sort(), [shifts]);
   const chips = [
     { id: "all", label: "All" },
@@ -183,7 +185,7 @@ export function OpenView({ shifts, title = "Open" }: { shifts: OpenShift[]; titl
         {days.length === 0 && <p className="pt-12 text-ink-2">{shifts.length ? "Nothing open for this chip." : "Nothing open right now."}</p>}
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayLabel(date)}</h2>
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{sc.dayLabel(date)}</h2>
             {items.map((s) => (
               <OpenRow key={s.id} s={s} waitlist={waitlist} selected={sel === s.id} onOpen={() => show(s.id)} onClaim={() => claim(s)} />
             ))}

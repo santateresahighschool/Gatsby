@@ -2,7 +2,7 @@
 import { cache } from "react";
 import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { NOW, local } from "@/lib/time";
+import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCode, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCode, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
@@ -148,6 +148,11 @@ function rank(list: Student[], hours: Map<string, number>): StudentWithHours[] {
   return all.map((s, i) => ({ ...s, rank: i + 1 }));
 }
 
+// The school row's timezone: the one clock every school-local date and time is read on.
+export async function getTimezone(): Promise<string> {
+  return (await ctx()).school.timezone;
+}
+
 export async function getSchool() {
   const { supabase, school } = await ctx();
   // current_term_id() in one read instead of an rpc then a select: the latest term already started in the
@@ -155,7 +160,7 @@ export async function getSchool() {
   const terms = (await supabase.from("terms").select("name, starts_on").order("starts_on")).data ?? [];
   const today = local(new Date(), school.timezone).date;
   const term = terms.filter((t) => t.starts_on <= today).at(-1) ?? terms[0];
-  return { name: school.name, term: term?.name ?? "", hoursGoal: num(school.hours_goal) };
+  return { name: school.name, term: term?.name ?? "", hoursGoal: num(school.hours_goal), timezone: school.timezone };
 }
 
 export async function getViewer(): Promise<Student> {
@@ -172,7 +177,9 @@ export async function getShift(id: string): Promise<ShiftWithCounts | undefined>
 }
 
 export async function getLiveShift(): Promise<ShiftWithCounts | undefined> {
-  const live = (await shiftRows()).find(({ shift: s }) => s.date === NOW.date && s.start <= NOW.time && NOW.time < s.end);
+  const { school } = await ctx();
+  const now = nowIn(school.timezone);
+  const live = (await shiftRows()).find(({ shift: s }) => s.date === now.date && s.start <= now.time && now.time < s.end);
   return live && withCounts(live);
 }
 

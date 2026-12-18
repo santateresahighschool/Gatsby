@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Sheet } from "@/ui/drawer";
 import { FLUSH_SHEET } from "@/features/student/fmt";
-import { clock, dayLabel, hours, range, weekdayShort } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { clock, hours, range, weekdayShort } from "@/lib/time";
 import { staffOnNight } from "./actions";
 
 export type SheetShift = {
@@ -22,6 +23,7 @@ const crews = new Map<string, Crew>();
 
 // Details of one shift and who else from staff works that night. The action (Claim, Drop) comes in as children.
 export function ShiftSheet({ shift, onClose, children }: { shift: SheetShift | null; onClose: () => void; children?: React.ReactNode }) {
+  const sc = useSchoolClock();
   const [crew, setCrew] = useState<{ id: string; list: Crew } | null>(null);
   const id = shift?.id;
   useEffect(() => {
@@ -50,7 +52,7 @@ export function ShiftSheet({ shift, onClose, children }: { shift: SheetShift | n
           <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
             <dt className="text-ink-3">When</dt>
             <dd>
-              {dayLabel(shift.date).replace("Today, ", "Today ")}, {range(shift.start, shift.end)}
+              {sc.dayLabel(shift.date).replace("Today, ", "Today ")}, {range(shift.start, shift.end)}
             </dd>
             <dt className="text-ink-3">Where</dt>
             <dd>{shift.location}</dd>

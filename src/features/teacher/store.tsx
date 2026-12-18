@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { Attendance, CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { NOW, addDays, duration, weekdayShort } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { addDays, duration, weekdayShort } from "@/lib/time";
 import { toast } from "@/ui/toast";
 
 export type Series = "none" | "weekly" | "tuth";
@@ -91,6 +92,7 @@ export function TeacherProvider({
   students: StudentWithHours[];
   children: React.ReactNode;
 }) {
+  const clock = useSchoolClock();
   const [made, setMade] = useState<Shift[]>([]);
   const [signups, setSignups] = useState(baseSignups);
   const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
@@ -235,7 +237,7 @@ export function TeacherProvider({
     const entry: HoursEntry = {
       id: `h-${studentId}-adj-${++counter.current}`,
       studentId,
-      date: NOW.date,
+      date: clock.now().date,
       label: "Teacher adjustment",
       hours: delta,
       reason,
@@ -244,7 +246,7 @@ export function TeacherProvider({
     toast("Hours updated", () =>
       setExtra((cur) => ({ ...cur, [studentId]: (cur[studentId] ?? []).filter((e) => e.id !== entry.id) })),
     );
-  }, []);
+  }, [clock]);
 
   const patchStudent = useCallback(
     (id: string, patch: StudentPatch, label: string) => {

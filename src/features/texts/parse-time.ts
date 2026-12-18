@@ -1,7 +1,7 @@
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { SCHOOL_TZ, zoned, zonedToUtc } from "./rules.ts";
+import { zoned, zonedToUtc } from "./rules.ts";
 
-export type LeaveContext = { now: Date; checkedInAt: Date; endsAt: Date; tz?: string };
+export type LeaveContext = { now: Date; checkedInAt: Date; endsAt: Date; tz: string };
 export type Leave = { ok: true; at: Date } | { ok: false; reason: "unparsed" | "out_of_range" };
 
 const MIN = 60_000;
@@ -35,7 +35,7 @@ function clock(t: string): { h: number; mi: number; mer: "am" | "pm" | null } | 
 
 // Reads a student's reply to "when did you leave?". The answer must land between check-in and two hours past the shift, and never in the future.
 export function parseLeaveTime(reply: string, ctx: LeaveContext): Leave {
-  const tz = ctx.tz ?? SCHOOL_TZ;
+  const { tz } = ctx;
   const t = reply.toLowerCase().replace(/[!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(FILLER, "").replace(/\.$/, "").trim();
   const lo = ctx.checkedInAt.getTime();
   const hi = Math.min(ctx.now.getTime() + MIN, ctx.endsAt.getTime() + 120 * MIN);

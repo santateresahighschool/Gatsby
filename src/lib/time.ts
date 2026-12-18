@@ -1,7 +1,6 @@
 // Dates are school-local wall time ("2026-12-18", "15:00"), so rendering never depends on a viewer's timezone.
-export const SCHOOL_TZ = "America/Los_Angeles";
-
-export function local(at: Date | string | number, tz: string = SCHOOL_TZ) {
+// The zone is always the school row's `timezone`: server code reads it from the school, client code from useSchoolClock().
+export function local(at: Date | string | number, tz: string) {
   const p = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
       .formatToParts(new Date(at))
@@ -10,15 +9,10 @@ export function local(at: Date | string | number, tz: string = SCHOOL_TZ) {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
-// The school clock right now, read fresh on every access.
-export const NOW = {
-  get date() {
-    return local(Date.now()).date;
-  },
-  get time() {
-    return local(Date.now()).time;
-  },
-};
+// The school clock right now, read fresh on every call.
+export function nowIn(tz: string) {
+  return local(Date.now(), tz);
+}
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -33,8 +27,8 @@ export function dayShort(date: string) {
   return `${DAYS[dow]} ${MONTHS[m - 1]} ${d}`;
 }
 
-export function dayLabel(date: string) {
-  return date === NOW.date ? `Today, ${dayShort(date)}` : dayShort(date);
+export function dayLabel(date: string, tz: string) {
+  return date === nowIn(tz).date ? `Today, ${dayShort(date)}` : dayShort(date);
 }
 
 export function weekdayShort(date: string) {
@@ -79,10 +73,12 @@ export function duration(start: string, end: string) {
   return (minutes(end) - minutes(start)) / 60;
 }
 
-export function isPast(date: string, end: string) {
-  return date < NOW.date || (date === NOW.date && end <= NOW.time);
+export function isPast(date: string, end: string, tz: string) {
+  const now = nowIn(tz);
+  return date < now.date || (date === now.date && end <= now.time);
 }
 
-export function isLive(date: string, start: string, end: string) {
-  return date === NOW.date && start <= NOW.time && NOW.time < end;
+export function isLive(date: string, start: string, end: string, tz: string) {
+  const now = nowIn(tz);
+  return date === now.date && start <= now.time && now.time < end;
 }

@@ -6,7 +6,8 @@ import { X } from "lucide-react";
 import type { ShiftWithCounts, SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { dayShort, isLive, isPast } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { dayShort, isPast } from "@/lib/time";
 import { Popover, MenuItem } from "@/features/teacher/popover";
 import { Chip, DisplayOptions, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
@@ -25,8 +26,8 @@ const TABS = [
   { id: "all", label: "All" },
 ];
 
-function inView(view: string, r: SignupRow) {
-  if (view === "upcoming") return !isPast(r.shift.date, r.shift.end);
+function inView(view: string, r: SignupRow, tz: string) {
+  if (view === "upcoming") return !isPast(r.shift.date, r.shift.end, tz);
   if (view === "attention") return r.attendance === "review" || r.attendance === "missing_checkout" || r.slot === "waitlist";
   if (view === "missing") return r.attendance === "missing_checkout";
   return true;
@@ -34,6 +35,7 @@ function inView(view: string, r: SignupRow) {
 
 export function SignupsView() {
   const t = useTeacher();
+  const sc = useSchoolClock();
   const router = useRouter();
   const [view, setView] = useQueryState("view", "upcoming");
   const [layout, setLayout] = useQueryState("layout", "table");
@@ -46,8 +48,8 @@ export function SignupsView() {
   const anchor = useRef<string | null>(null);
   const board = layout === "board";
 
-  const viewRows = useMemo(() => t.signups.filter((r) => inView(view, r)), [t.signups, view]);
-  const fallbackShift = board ? (t.shifts.find((s) => isLive(s.date, s.start, s.end))?.id ?? viewRows[0]?.shiftId ?? "") : "";
+  const viewRows = useMemo(() => t.signups.filter((r) => inView(view, r, sc.tz)), [t.signups, view, sc.tz]);
+  const fallbackShift = board ? (t.shifts.find((s) => sc.isLive(s.date, s.start, s.end))?.id ?? viewRows[0]?.shiftId ?? "") : "";
   const shiftId = shiftParam || fallbackShift;
   const rows = useMemo(() => viewRows.filter((r) => !shiftId || r.shiftId === shiftId), [viewRows, shiftId]);
 

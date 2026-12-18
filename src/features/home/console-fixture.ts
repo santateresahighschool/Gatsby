@@ -1,6 +1,9 @@
 // Made-up data for the front page's console picture (scripts/home-shot.mjs). No real student is in here.
 import type { Attendance, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { NOW, addDays } from "@/lib/time";
+import { addDays, nowIn } from "@/lib/time";
+
+// Made-up data has no school row, so the picture runs on the machine's own clock.
+export const fixtureTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const NAMES = [
   "Ava Moreno",
@@ -28,8 +31,9 @@ export const students: StudentWithHours[] = NAMES.map((name, i) => ({
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function build() {
-  const hour = Math.min(20, Math.max(2, Number(NOW.time.slice(0, 2))));
-  const today = NOW.date;
+  const now = nowIn(fixtureTz);
+  const hour = Math.min(20, Math.max(2, Number(now.time.slice(0, 2))));
+  const today = now.date;
   const plan = [
     { title: "Basketball concessions", location: "Gym lobby", date: today, start: `${pad(hour - 1)}:00`, end: `${pad(hour + 1)}:30`, capacity: 6 },
     { title: "Spirit week setup", location: "Quad", date: today, start: `${pad(hour + 2)}:00`, end: `${pad(hour + 3)}:30`, capacity: 8 },
@@ -114,7 +118,7 @@ function build() {
 }
 
 export function consoleFixture() {
-  return { clubName: "Northside High", goal: 20, students, ...build() };
+  return { clubName: "Northside High", tz: fixtureTz, goal: 20, students, ...build() };
 }
 
 export const kioskFixture = {
