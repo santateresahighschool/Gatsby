@@ -185,7 +185,7 @@ export function SignupsView() {
           />
         }
       />
-      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:overflow-x-auto">
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:overflow-x-auto max-[899px]:px-5">
         {tabs.map((tab) => (
           <button
             key={tab.id}

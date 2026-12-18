@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { useBack } from "./nav";
@@ -26,27 +27,37 @@ export function ViewHeader({
 }) {
   const { openCreate } = useTeacher();
   const { target, isRoot, back } = useBack();
+  const pathname = usePathname();
   const trail = crumbs.map((c) => (typeof c === "string" ? { label: c } : c));
+  // On a phone each screen keeps one loud thing, so New shift only shows where shifts are listed, as a quiet round plus.
+  const phoneCreate = CREATE_ON_PHONE.includes(pathname);
+  const big = isRoot || !target;
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:gap-y-1 max-[899px]:py-2">
-      {!isRoot && target && (
+    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:flex-wrap max-[899px]:gap-x-2 max-[899px]:gap-y-4 max-[899px]:border-b-0 max-[899px]:px-5 max-[899px]:pt-4 max-[899px]:pb-3">
+      {!big && (
         <button
           onClick={back}
           aria-label={`Back to ${target.label}`}
-          className="-ml-2 flex h-11 min-w-11 shrink-0 items-center gap-0.5 rounded-control pr-1 text-[17px] text-ink-2 active:bg-black/[0.04] min-[900px]:hidden"
+          className="-ml-3 flex h-11 min-w-11 shrink-0 items-center gap-0.5 rounded-control pr-1 text-[17px] text-ink-2 active:bg-black/[0.04] min-[900px]:hidden"
         >
           <ChevronLeft size={24} strokeWidth={1.5} className="shrink-0" />
           <span className="max-w-[9rem] truncate">{target.label}</span>
         </button>
       )}
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-[13px] max-[899px]:text-[17px] max-[899px]:font-semibold">
+      <nav
+        aria-label="Breadcrumb"
+        className={cn(
+          "flex min-w-0 items-center gap-1 text-[13px] max-[899px]:flex-1",
+          big ? "max-[899px]:display max-[899px]:text-[28px] max-[899px]:leading-9" : "max-[899px]:text-[17px] max-[899px]:font-semibold",
+        )}
+      >
         {trail.map((c, i) => {
           const last = i === trail.length - 1;
           return (
             <span key={c.label + i} className={cn("min-w-0 items-center gap-1", last ? "flex" : "flex max-[899px]:hidden")}>
               {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
               {last ? (
-                <span data-view-title tabIndex={-1} aria-current="page" className="truncate font-medium outline-none">
+                <span data-view-title tabIndex={-1} aria-current="page" className="truncate font-medium outline-none max-[899px]:font-semibold">
                   {c.label}
                 </span>
               ) : c.href ? (
@@ -60,20 +71,34 @@ export function ViewHeader({
           );
         })}
       </nav>
-      <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:flex-wrap empty:hidden">{filters}</div>
-      <div className="ml-auto flex items-center gap-2">
-        <SyncStatus phone />
+      <div className="flex items-center gap-1.5 max-[899px]:order-6 max-[899px]:flex-wrap max-[899px]:gap-2 empty:hidden">{filters}</div>
+      <div className="ml-auto flex items-center gap-2 max-[899px]:contents">
+        <span className="max-[899px]:order-2">
+          <SyncStatus phone />
+        </span>
         <span className="contents max-[899px]:hidden">{display}</span>
-        {switcher}
-        <Tip label="New shift" k="C" align="end">
-          <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:h-11 max-[899px]:px-4 max-[899px]:text-[15px]">
-            New shift
-          </Button>
-        </Tip>
+        {switcher && <span className="flex max-[899px]:order-5">{switcher}</span>}
+        <span className={cn("max-[899px]:order-3", !phoneCreate && "max-[899px]:hidden")}>
+          <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
+            <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:hidden">
+              New shift
+            </Button>
+          </Tip>
+          <button
+            onClick={() => openCreate()}
+            aria-label="New shift"
+            className="-mr-1 grid size-11 place-items-center rounded-full bg-panel text-ink active:scale-[0.96] min-[900px]:hidden"
+          >
+            <Plus size={22} strokeWidth={1.75} />
+          </button>
+        </span>
+        {(switcher || filters) && <span aria-hidden className="hidden max-[899px]:order-4 max-[899px]:block max-[899px]:basis-full" />}
       </div>
     </header>
   );
 }
+
+const CREATE_ON_PHONE = ["/teacher", "/teacher/calendar", "/teacher/signups"];
 
 export function Chip({
   children,
@@ -84,7 +109,7 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex h-7 max-[899px]:h-11 shrink-0 items-center rounded-control border border-line text-[12px] max-[899px]:text-[14px] text-ink-2 hover:bg-panel",
+        "inline-flex h-7 shrink-0 items-center rounded-control border border-line text-[12px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:rounded-full max-[899px]:border-0 max-[899px]:bg-panel max-[899px]:px-2 max-[899px]:text-[15px]",
         active && "bg-panel text-ink",
       )}
     >
@@ -110,7 +135,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="tablist" className="flex h-7 max-[899px]:h-11 items-center rounded-control bg-panel p-0.5">
+    <div role="tablist" className="flex h-7 items-center rounded-control bg-panel p-0.5 max-[899px]:h-11 max-[899px]:rounded-full max-[899px]:p-1">
       {items.map((it) => (
         <button
           key={it.id}
@@ -118,8 +143,8 @@ export function Segmented<T extends string>({
           aria-selected={value === it.id}
           onClick={() => onChange(it.id)}
           className={cn(
-            "h-6 rounded-[5px] px-2.5 text-[12px] max-[899px]:h-10 max-[899px]:px-3 max-[899px]:text-[14px] font-medium text-ink-2 transition-colors",
-            value === it.id && "bg-bg text-ink shadow-[0_0_0_1px_var(--line)]",
+            "h-6 rounded-[5px] px-2.5 text-[12px] font-medium text-ink-2 transition-colors max-[899px]:h-9 max-[899px]:rounded-full max-[899px]:px-4 max-[899px]:text-[15px]",
+            value === it.id && "bg-bg text-ink shadow-[0_0_0_1px_var(--line)] max-[899px]:shadow-[0_1px_3px_oklch(0_0_0/0.08)]",
           )}
         >
           {it.label}
