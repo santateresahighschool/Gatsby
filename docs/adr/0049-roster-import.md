@@ -1,4 +1,4 @@
-# 0048 Roster import by CSV or paste is one undoable batch
+# 0049 Roster import by CSV or paste is one undoable batch
 
 Status: accepted (2026-12-18)
 

@@ -5,7 +5,8 @@ import type { ShiftWithCounts, SignupRow } from "@/db/types";
 import { Glyph } from "@/ui/glyph";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
-import { clock, dayShort, hours, isLive, isPast, range } from "@/lib/time";
+import { useSchoolClock } from "@/lib/school-clock";
+import { clock, dayShort, hours, range } from "@/lib/time";
 import { GroupHeader } from "@/features/teacher/group";
 import { GradeChip } from "@/ui/grade-chip";
 import { statusOf } from "./status";
@@ -73,6 +74,7 @@ export function SignupTable({
   onRest: (ids: string[]) => void;
 }) {
   const grid = template(cols);
+  const sc = useSchoolClock();
   return (
     <div>
       <div style={{ "--cols": grid } as React.CSSProperties} className="sticky top-0 z-20 grid h-7 items-center gap-3 border-b border-line bg-bg px-4 text-[12px] text-ink-3 min-[900px]:[grid-template-columns:var(--cols)] max-[899px]:hidden">
@@ -84,7 +86,7 @@ export function SignupTable({
         {cols.hours && <span className="text-right">Hours</span>}
       </div>
       {groups.map(({ shift, rows }) => {
-        const state = isLive(shift.date, shift.start, shift.end) ? "live" : isPast(shift.date, shift.end) ? "done" : shift.filled >= shift.capacity ? "full" : shift.filled > 0 ? "filling" : "open";
+        const state = sc.isLive(shift.date, shift.start, shift.end) ? "live" : sc.isPast(shift.date, shift.end) ? "done" : shift.filled >= shift.capacity ? "full" : shift.filled > 0 ? "filling" : "open";
         return (
           <section key={shift.id}>
             <GroupHeader

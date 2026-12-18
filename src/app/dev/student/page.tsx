@@ -6,7 +6,9 @@ import { LeaderboardView } from "@/features/student/leaderboard-view";
 import { ShiftsView } from "@/features/student/shifts-view";
 import { StudentShell } from "@/features/student/shell";
 import { ViewerProvider } from "@/features/student/viewer";
-import { addDays, NOW } from "@/lib/time";
+import { addDays, nowIn } from "@/lib/time";
+
+const NOW = nowIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 export const dynamic = "force-dynamic";
 

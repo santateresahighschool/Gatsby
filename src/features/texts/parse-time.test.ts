@@ -5,6 +5,7 @@ import { parseLeaveTime } from "./parse-time.ts";
 
 // Shift 3:00 to 5:00 PM Pacific on 2026-12-18; the student checked in at 3:02 and is asked at 5:30.
 const ctx = {
+  tz: "America/Los_Angeles",
   checkedInAt: new Date("2026-12-18T23:02:00Z"),
   endsAt: new Date("2026-12-19T01:00:00Z"),
   now: new Date("2026-12-19T01:30:00Z"),
@@ -60,10 +61,25 @@ test("a time in the future is out of range", () => {
 
 test("a stay past midnight lands on the next day", () => {
   const late = {
+    tz: "America/Los_Angeles",
     checkedInAt: new Date("2026-12-19T03:00:00Z"), // 7 PM
     endsAt: new Date("2026-12-19T07:30:00Z"), // 11:30 PM
     now: new Date("2026-12-19T08:30:00Z"), // 12:30 AM
   };
   const r = parseLeaveTime("12:10 am", late);
   assert.equal(r.ok && r.at.toISOString(), "2026-12-19T08:10:00.000Z");
+});
+
+test("clock replies are read in the school's zone", () => {
+  // Shift 3:00 to 5:00 PM Eastern on 2026-12-18.
+  const ny = {
+    tz: "America/New_York",
+    checkedInAt: new Date("2026-12-18T20:02:00Z"),
+    endsAt: new Date("2026-12-18T22:00:00Z"),
+    now: new Date("2026-12-18T22:30:00Z"),
+  };
+  const r = parseLeaveTime("4:30", ny);
+  assert.equal(r.ok && r.at.toISOString(), "2026-12-18T21:30:00.000Z");
+  const la = parseLeaveTime("4:30", { ...ny, tz: "America/Los_Angeles" });
+  assert.equal(la.ok, false); // 4:30 PM in LA is 00:30Z, hours after this shift
 });

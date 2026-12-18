@@ -1,7 +1,7 @@
 // Makes exactly the people in GATSBY_ADMIN_EMAILS the admins of the school, safe to run again.
 // Usage: GATSBY_ADMIN_EMAILS="a@x.org=Full Name,b@y.com=Other Name" node scripts/seed-admins.mjs [--create] [--yes]
 // Without --yes it prints the plan and writes nothing. Emails not already in people are refused unless --create is passed.
-// Reads NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and the list from the environment, .env or .env.local.
+// Reads NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GATSBY_SCHOOL_SLUG (the school's slug) and the list from the environment, .env or .env.local.
 import { createClient } from "@supabase/supabase-js";
 
 for (const f of [".env", ".env.local"]) {
@@ -34,7 +34,9 @@ const ok = async (q) => {
   return data;
 };
 
-const school = await ok(db.from("schools").select("id").eq("slug", "sths").single());
+const slug = process.env.GATSBY_SCHOOL_SLUG;
+if (!slug) throw new Error("GATSBY_SCHOOL_SLUG is not set; name the school's slug so admins land in the right school");
+const school = await ok(db.from("schools").select("id").eq("slug", slug).single());
 const log = (target_id, action) =>
   ok(db.from("access_log").insert({ school_id: school.id, target_id, action, detail: { source: "seed-admins" } }));
 

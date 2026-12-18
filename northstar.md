@@ -35,6 +35,10 @@ Gatsby sells an outcome, ASB management done, to the advisor who runs a student 
 6. School-specific things (email domains, bell schedule, hours goal, branding) are configuration, never code.
 7. Students are free forever, and student data is never sold, shown to other schools or used for ads.
 
+## Production-ready
+
+Gatsby is ready for schools we have never met when every gate in ADR 0048 passes, and its scoreboard line is the number to move.
+
 ## Win condition for the pilot
 
 The ASB sign-in clipboard disappears, and the teacher stops exporting from one tool and retyping into another.
