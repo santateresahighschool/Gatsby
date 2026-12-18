@@ -53,3 +53,5 @@ export type HoursRequest = { id: string; studentId: string; label: string; hours
 export type ShiftWithCounts = Shift & { filled: number; waitlist: number; checkedIn: number };
 export type SignupRow = Signup & { student: Student; shift: Shift };
 export type StudentWithHours = Student & { hours: number; rank: number };
+
+export type BatchResult = { batch_id: string; applied: number; skipped: { id: string; reason: string }[] };
