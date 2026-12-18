@@ -5,7 +5,14 @@ export type Attendance = "signed_up" | "here" | "review" | "missing_checkout" | 
 
 export type Student = { id: string; name: string; grade: number | null };
 
-export type Event = { id: string; title: string; creditRule: CreditRule; dropIn: boolean };
+export type Event = {
+  id: string;
+  title: string;
+  creditRule: CreditRule;
+  dropIn: boolean;
+  audience?: "students" | "staff";
+  importKey?: string;
+};
 
 export type Shift = {
   id: string;
@@ -31,6 +38,9 @@ export type Signup = {
   checkedOut?: string;
   credit?: number;
   flag?: "auto_closed" | "poster";
+  club?: string;
+  note?: string;
+  importKey?: string;
 };
 
 export type HoursEntry = {
@@ -41,6 +51,7 @@ export type HoursEntry = {
   hours: number;
   reason?: string;
   voidedReason?: string;
+  importKey?: string;
 };
 
 export type HoursState = "waiting" | "credited" | "absent";
@@ -55,3 +66,20 @@ export type SignupRow = Signup & { student: Student; shift: Shift };
 export type StudentWithHours = Student & { hours: number; rank: number };
 
 export type BatchResult = { batch_id: string; applied: number; skipped: { id: string; reason: string }[] };
+
+export type ImportRunStatus = "planned" | "applied" | "locked" | "undone";
+
+export type ImportRun = {
+  id: string;
+  number: number;
+  kind: "sug" | "purge_demo";
+  sourceSha256?: string;
+  status: ImportRunStatus;
+  decisions: Record<string, unknown>;
+  report?: Record<string, unknown>;
+  createdAt: string;
+  appliedAt?: string;
+  lockedAt?: string;
+  undoneAt?: string;
+  undoReason?: string;
+};
