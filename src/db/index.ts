@@ -173,10 +173,17 @@ export async function getLiveShift(): Promise<ShiftWithCounts | undefined> {
   return live && withCounts(live);
 }
 
+// A student reads only their own signups, so their real place in line comes from my_waitlist_positions.
+async function myPlaces(): Promise<Map<string, number>> {
+  const { supabase } = await ctx();
+  const { data, error } = await supabase.rpc("my_waitlist_positions");
+  return new Map(error || !data ? [] : data.map((r) => [r.signup_id, r.place]));
+}
+
 export async function getMySignups(studentId?: string): Promise<Signup[]> {
   const { person } = await ctx();
-  const rows = await loadSignups({ personId: studentId ?? person.id });
-  return rows.filter((r) => r.attendance !== "absent").map((r) => ({ id: r.id, shiftId: r.shiftId, studentId: r.studentId, slot: r.slot, waitlistPosition: r.waitlistPosition, attendance: r.attendance, checkedIn: r.checkedIn, checkedOut: r.checkedOut, credit: r.credit, flag: r.flag }));
+  const [rows, places] = await Promise.all([loadSignups({ personId: studentId ?? person.id }), studentId ? undefined : myPlaces()]);
+  return rows.filter((r) => r.attendance !== "absent").map((r) => ({ id: r.id, shiftId: r.shiftId, studentId: r.studentId, slot: r.slot, waitlistPosition: places ? places.get(r.id) : r.waitlistPosition, attendance: r.attendance, checkedIn: r.checkedIn, checkedOut: r.checkedOut, credit: r.credit, flag: r.flag }));
 }
 
 export async function getSignups(shiftId?: string): Promise<SignupRow[]> {

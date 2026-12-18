@@ -21,7 +21,7 @@ function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
   return s.filled >= s.capacity ? "full" : s.filled > 0 ? "filling" : "open";
 }
 
-export function TodayView() {
+export function TodayView({ alerts }: { alerts?: React.ReactNode } = {}) {
   const { shifts, openCreate } = useTeacher();
   const router = useRouter();
   const [shut, setShut] = useState<Record<string, boolean>>({});
@@ -46,6 +46,7 @@ export function TodayView() {
   return (
     <>
       <ViewHeader crumbs={["Today"]} />
+      {alerts}
       <div className="scroll-y flex-1">
         {shown.length === 0 && <Empty>No shifts today. Press C.</Empty>}
         {shown.map((g) => (

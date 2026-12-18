@@ -1,6 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getStaffOnNight } from "@/db/duties";
 import { requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -51,4 +52,10 @@ export async function undoDrop(signupId: string, requestId: string): Promise<Res
 export async function seeStaffAlert(id: string): Promise<Result> {
   const { error } = await rpc("see_staff_alert", { p_id: id });
   return error ? fail(error) : { ok: true };
+}
+
+// Who else from staff is on a shift's night, for the shift sheet ("First L." only, never students).
+export async function staffOnNight(shiftId: string): Promise<{ name: string; role: string }[]> {
+  await requirePerson();
+  return getStaffOnNight(shiftId);
 }
