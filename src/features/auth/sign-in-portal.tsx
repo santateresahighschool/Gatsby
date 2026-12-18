@@ -26,12 +26,12 @@ export function SignInPortal() {
         <div className="grid grid-cols-[1.4fr_1fr] gap-4">
           <div className="flex flex-col justify-between gap-6 rounded-sheet bg-bg p-5 shadow-[0_1px_2px_oklch(0.22_0.01_285/0.06),0_12px_32px_-12px_oklch(0.22_0.01_285/0.12)]">
             <span className="text-[12px] text-ink-2">Scan to check in</span>
-            <span className="num text-[44px] leading-none font-semibold tracking-[0.12em]">4729</span>
+            <span className="num mb-3 text-[40px] leading-none font-semibold tracking-[0.12em]">4729</span>
           </div>
           <div className="flex flex-col justify-between gap-6 rounded-sheet bg-bg p-5 shadow-[0_1px_2px_oklch(0.22_0.01_285/0.06),0_12px_32px_-12px_oklch(0.22_0.01_285/0.12)]">
             <span className="text-[12px] text-ink-2">Hours</span>
             <div className="flex flex-col gap-2">
-              <span className="num text-[28px] leading-none font-semibold">18.5</span>
+              <span className="num text-[40px] leading-none font-semibold">18.5</span>
               <span className="h-1 overflow-hidden rounded-full bg-line">
                 <span className="block h-full w-[62%] rounded-full bg-accent" />
               </span>

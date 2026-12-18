@@ -91,7 +91,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
               </PropertyRow>
             </div>
             <div className="mt-auto px-4 pb-4">
-              <Link href={`/teacher/students/${row.studentId}`} className="flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash">
+              <Link href={`/teacher/students/${row.studentId}`} className="-ml-2 flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash">
                 Open {row.student.name.split(" ")[0]}
               </Link>
             </div>

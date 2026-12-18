@@ -29,7 +29,7 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
         <div className="scroll-y flex-1 max-[899px]:flex-none max-[899px]:overflow-visible">
           <div className="max-w-[720px] px-8 py-8 max-[899px]:px-4 max-[899px]:py-6">
             <h1 className="display text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{name}</h1>
-            <div className="mt-8 flex items-end max-[899px]:mt-5 justify-between gap-4">
+            <div className="mt-8 flex items-center max-[899px]:mt-5 justify-between gap-4">
               <div className="num text-[28px] leading-8 font-medium">
                 {hours(total)} <span className="text-[13px] font-normal text-ink-3">of {hours(goal)} h</span>
               </div>
