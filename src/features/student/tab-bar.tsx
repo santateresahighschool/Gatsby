@@ -7,7 +7,7 @@ import { PillBar } from "@/ui/pill-bar";
 import { isFeatureOn } from "@/features/settings/registry";
 import { useSetting } from "@/features/settings/use-flags";
 
-const tabs = [
+export const tabs = [
   { href: "/shifts", label: "Shifts", Icon: CalendarCheck },
   { href: "/hours", label: "Hours", Icon: Clock3 },
   { href: "/leaderboard", label: "Leaderboard", Icon: ListOrdered },
