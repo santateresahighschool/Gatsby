@@ -7,6 +7,7 @@ import { Calendar, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Settings, S
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
+import { redo, undo } from "@/lib/write";
 import { Kbd } from "@/ui/kbd";
 import { Sheet } from "@/ui/drawer";
 import { useFlag } from "@/features/settings/use-flags";
@@ -14,6 +15,7 @@ import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
 import { TeacherProvider, useTeacher } from "./store";
+import { SyncStatus } from "./sync-status";
 import { closeTopLayer, useHotkeys } from "./use-hotkeys";
 
 type Props = {
@@ -75,6 +77,18 @@ function Frame({ children }: { children: React.ReactNode }) {
       if (go("c")(e)) return;
       e.preventDefault();
       t.openCreate();
+    },
+    // One undo stack for the whole console (ADR 0028): Z or ⌘Z undoes, with Shift it redoes.
+    z: (e) => {
+      if (e.repeat) return;
+      void (e.shiftKey ? redo() : undo());
+    },
+    "mod+z": (e) => {
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      void (e.shiftKey ? redo() : undo());
     },
     "?": (e) => {
       e.preventDefault();
@@ -139,6 +153,7 @@ function Rail() {
       {behindPace && <Row href="/teacher/students?view=behind-pace" icon={ListFilter} active={is("/teacher/students", "behind-pace")}>Behind pace</Row>}
 
       <div className="mt-auto flex flex-col gap-0.5">
+        <SyncStatus />
         <Row href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</Row>
         {kiosk && <Row href="/kiosk" icon={Monitor}>Kiosk</Row>}
         <button

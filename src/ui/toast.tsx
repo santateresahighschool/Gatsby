@@ -1,59 +1,88 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
+import { dismiss, getToasts, pause, resume, subscribe, type ToastItem } from "@/lib/write";
+import { cn } from "@/lib/cn";
 
-type Toast = { id: number; text: string; undo?: () => void };
+// toast(), toast.success/error/info and write() live in src/lib/write.ts (ADR 0028); this renders them.
+export { toast } from "@/lib/write";
 
-let items: Toast[] = [];
-let next = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
-
-export function toast(text: string, undo?: () => void) {
-  const id = next++;
-  items = [...items.slice(-1), { id, text, undo }];
-  emit();
-  setTimeout(() => dismiss(id), 4200);
-  return id;
-}
-
-function dismiss(id: number) {
-  items = items.filter((t) => t.id !== id);
-  emit();
-}
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => listeners.delete(l);
-};
-const empty: Toast[] = [];
+const none: ToastItem[] = [];
 
 export function Toaster() {
-  const list = useSyncExternalStore(subscribe, () => items, () => empty);
+  const list = useSyncExternalStore(subscribe, getToasts, () => none);
   return (
     <div
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-[60] flex flex-col items-center gap-2 px-4 lg:inset-x-auto lg:right-5 lg:bottom-5 lg:items-end lg:px-0"
     >
       {list.map((t) => (
-        <div
-          key={t.id}
-          className="rise pointer-events-auto flex w-full max-w-sm items-center justify-between gap-6 rounded-[10px] bg-ink px-4 py-3 text-[15px] text-bg shadow-[0_8px_24px_oklch(0_0_0/0.18)] lg:w-auto lg:min-w-64 lg:rounded-menu lg:px-3.5 lg:py-2.5 lg:text-[13px]"
-        >
-          <span>{t.text}</span>
-          {t.undo && (
-            <button
-              className="font-medium text-[oklch(0.8_0.08_290)]"
-              onClick={() => {
-                t.undo?.();
-                dismiss(t.id);
-              }}
-            >
-              Undo
-            </button>
-          )}
-        </div>
+        <Toast key={t.id} t={t} />
       ))}
+    </div>
+  );
+}
+
+// On phones a toast follows the finger down and goes past 40px; on the desktop hover holds it.
+function Toast({ t }: { t: ToastItem }) {
+  const el = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const move = (dy: number, settle: boolean) => {
+    const s = el.current?.style;
+    if (!s) return;
+    s.transition = settle ? "transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease)" : "none";
+    s.transform = dy ? `translateY(${dy}px)` : "";
+    s.opacity = dy ? String(Math.max(0, 1 - dy / 120)) : "";
+  };
+  return (
+    <div
+      ref={el}
+      role={t.tone === "error" ? "alert" : undefined}
+      onMouseEnter={() => pause(t.id)}
+      onMouseLeave={() => resume(t.id)}
+      onFocus={() => pause(t.id)}
+      onBlur={() => resume(t.id)}
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse") return;
+        drag.current = { y: e.clientY, dy: 0 };
+        pause(t.id);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d) return;
+        d.dy = Math.max(0, e.clientY - d.y);
+        move(d.dy, false);
+      }}
+      onPointerUp={() => {
+        const d = drag.current;
+        drag.current = null;
+        if (!d) return;
+        if (d.dy > 40) return dismiss(t.id);
+        move(0, true);
+        resume(t.id);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        move(0, true);
+        resume(t.id);
+      }}
+      className="enter-up pointer-events-auto flex w-full max-w-sm touch-none items-center justify-between gap-6 rounded-[10px] bg-ink px-4 py-3 text-[16px] text-bg shadow-[0_8px_24px_oklch(0_0_0/0.18)] lg:w-auto lg:min-w-64 lg:touch-auto lg:rounded-menu lg:px-3.5 lg:py-2.5 lg:text-[13px]"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {t.tone === "error" && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-bad" />}
+        <span className={cn(t.tone === "error" && "line-clamp-2")}>{t.text}</span>
+      </span>
+      {t.action && (
+        <button
+          className="-my-2 -mr-2 shrink-0 px-2 py-2 font-medium text-[oklch(0.8_0.08_290)]"
+          onClick={() => {
+            dismiss(t.id);
+            t.action?.run();
+          }}
+        >
+          {t.action.label}
+        </button>
+      )}
     </div>
   );
 }

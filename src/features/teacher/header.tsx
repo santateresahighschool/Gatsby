@@ -4,6 +4,7 @@ import { ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { Popover } from "./popover";
+import { SyncStatus } from "./sync-status";
 import { useTeacher } from "./store";
 import { Tip } from "./tip";
 
@@ -33,6 +34,7 @@ export function ViewHeader({
       </nav>
       <div className="flex items-center gap-1.5 max-[899px]:order-last max-[899px]:w-full max-[899px]:flex-wrap empty:hidden">{filters}</div>
       <div className="ml-auto flex items-center gap-2">
+        <SyncStatus phone />
         <span className="contents max-[899px]:hidden">{display}</span>
         {switcher}
         <Tip label="New shift" k="C" align="end">
@@ -88,7 +90,7 @@ export function Segmented<T extends string>({
           aria-selected={value === it.id}
           onClick={() => onChange(it.id)}
           className={cn(
-            "h-6 rounded-[5px] px-2.5 text-[12px] max-[899px]:h-10 max-[899px]:px-3 max-[899px]:text-[14px] font-medium text-ink-2 transition-colors duration-150",
+            "h-6 rounded-[5px] px-2.5 text-[12px] max-[899px]:h-10 max-[899px]:px-3 max-[899px]:text-[14px] font-medium text-ink-2 transition-colors",
             value === it.id && "bg-bg text-ink shadow-[0_0_0_1px_var(--line)]",
           )}
         >
@@ -129,7 +131,7 @@ export function DisplayOptions({
                 aria-pressed={c.on}
                 onClick={() => onToggle(c.id)}
                 className={cn(
-                  "h-6 rounded-full border px-2.5 text-[12px] transition-colors duration-150",
+                  "h-6 rounded-full border px-2.5 text-[12px] transition-colors",
                   c.on ? "border-transparent bg-wash font-medium text-accent" : "border-line text-ink-2 hover:bg-panel",
                 )}
               >

@@ -35,7 +35,7 @@ The brand is the Gatsby mark (`src/ui/wordmark.tsx`, a left/right symmetric inte
 
 Spacing is a 4px grid using 4, 8, 12, 16, 24, 32 and 48. Desktop rows are 36px in lists, 32px in dense tables and 28px in the sidebar, and phone touch targets are at least 44px. Radius is 6px on controls, 8px on menus and 12px on drawers and dialogs. Icons are Lucide at 15px on desktop and 20px on phones with a 1.5px stroke.
 
-Motion runs 120 to 200ms on `cubic-bezier(0.23, 1, 0.32, 1)`, animating only transform and opacity. Keyboard-triggered actions such as the palette and J or K never animate. Everything respects `prefers-reduced-motion`. A spinner appears only after 200ms and then stays at least 400ms.
+Motion runs 120 to 200ms on `cubic-bezier(0.23, 1, 0.32, 1)`, animating only transform and opacity, and every duration comes from the tokens `--dur-1` (120ms), `--dur-2` (160ms) and `--dur-3` (200ms) in `globals.css`, which a bare `transition-*` utility already uses, so no component writes its own `duration-*`; things appear with `.enter-fade` or `.enter-up` (a 6px rise) and leave with `.exit-fade`. Keyboard-triggered actions such as the palette and J or K never animate. Everything respects `prefers-reduced-motion`. A spinner appears only after 200ms and then stays at least 400ms.
 
 Focus is a 2px accent ring offset by 2px, on `:focus-visible` only.
 
@@ -53,7 +53,7 @@ Review and triage are built to run with the left hand resting on `WASD` and the 
 
 ## Copy
 
-Empty states are one line plus the action and its key ("No shifts yet. Press C."). Errors name the problem and the fix ("This code expired. Scan the screen again."). Never "Access denied", never an illustration, never helper paragraphs. The one sanctioned piece of explanation is on the signed-out front page, which carries a single plain sentence saying what Gatsby does, because a first-time visitor has no other way to learn it.
+Every save goes through `write()` in `src/lib/write.ts` (ADR 0028), so done, pending, failed and offline look the same everywhere: the change shows at once with an Undo toast, a quiet "Saving" appears only when the server is slow, a refusal puts the old value back and says why with Retry, and offline writes wait in order under "Offline, 3 waiting". Empty states are one line plus the action and its key ("No shifts yet. Press C."), drawn with `Empty` from `src/ui/feedback.tsx`. Errors name the problem and the fix ("This code expired. Scan the screen again."). Never "Access denied", never an illustration, never helper paragraphs. The one sanctioned piece of explanation is on the signed-out front page, which carries a single plain sentence saying what Gatsby does, because a first-time visitor has no other way to learn it.
 
 Texts start with `Gatsby:`, carry no links, name the shift, the place and the time in that order, and end with the one reply that does something ("Gatsby: Afterschool Help, room 104, today 3:00. Reply C to cancel.").
 

@@ -52,13 +52,6 @@ export function ReviewView() {
     });
   };
 
-  const undoLast = () => {
-    const last = history[history.length - 1];
-    if (!last) return;
-    last.undo();
-    setHistory((h) => h.slice(0, -1));
-  };
-
   const confirmAll = () => {
     if (!queue.length) return;
     const pick = (to: Decision) => queue.filter((r) => (choice[r.id] ?? fallback(r)) === to).map((r) => r.id);
@@ -70,11 +63,6 @@ export function ReviewView() {
   };
 
   useHotkeys({
-    z: undoLast,
-    "mod+z": (e) => {
-      e.preventDefault();
-      undoLast();
-    },
     ...(grid
       ? { "mod+enter": confirmAll }
       : {
@@ -275,7 +263,7 @@ function Grid({
                         key={r.id}
                         title={r.flag ? `${FLAG[r.flag]}: pick present or absent` : undefined}
                         onClick={() => setChoice((c) => ({ ...c, [r.id]: state === "present" ? "absent" : "present" }))}
-                        className="inline-flex h-8 max-[899px]:h-11 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors duration-150 hover:bg-panel"
+                        className="inline-flex h-8 max-[899px]:h-11 items-center gap-2 rounded-control border border-line px-2.5 text-[13px] transition-colors hover:bg-panel"
                       >
                         <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
                         <span className={cn("font-medium", r.flag && "text-warn")}>{r.student.name}</span>
