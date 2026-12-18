@@ -1,0 +1,52 @@
+/* The hero's rotating word. All three words sit stacked in one grid cell, so the cell is as wide as the widest and one line tall:
+   nothing moves when the word changes. Each word runs the same 9s loop, offset by 3s, so each leaves before the next arrives
+   and letters never overlap. The server markup already shows "student body" on the first frame with no script.
+   Transform and opacity only. */
+.words {
+  display: grid;
+  white-space: nowrap;
+}
+.word {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: swap 9s infinite both;
+}
+.word:nth-child(1) {
+  opacity: 1;
+}
+.word:nth-child(2) {
+  animation-delay: -6s;
+}
+.word:nth-child(3) {
+  animation-delay: -3s;
+}
+@keyframes swap {
+  0%,
+  22.22% {
+    opacity: 1;
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  26.67% {
+    opacity: 0;
+    transform: translateY(-0.15em);
+  }
+  26.68%,
+  95% {
+    opacity: 0;
+    transform: translateY(0.15em);
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    animation: none;
+  }
+  .word:not(:first-child) {
+    display: none;
+  }
+}
