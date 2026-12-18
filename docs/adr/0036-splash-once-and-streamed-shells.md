@@ -12,8 +12,8 @@ The mark loader (PR #52) showed as a centered overlay on any wait past 200ms, in
 - Outside the splash there is no spinning mark: skeletons only, which fade in after 200ms.
 - Teacher and student layouts check sign-in before the first byte, then stream the rest in a Suspense boundary. The teacher fallback is the shell frame with the real club name, so the console lands in place.
 - `getMe` reads the roster row and its school in one embedded select; every data door uses it. The current term is computed from one `terms` read (the same rule as `current_term_id()`).
-- The console's data-free pages (Today, Review, Signups, Calendar, Students) are fully prefetched on idle, and `staleTimes.dynamic` is 30s, so revisiting a tab is instant. Server actions that write still clear the client cache.
+- The console's data-free pages (Today, Review, Signups, Calendar, Students) are fully prefetched on idle, so switching between them is instant. `staleTimes.dynamic` stays 0: most writes (check-in, kiosk, paper, settings) do not revalidate, so a cached dynamic page would show stale hours.
 
 ## Consequences
 
-The critical path of a teacher load drops from four serial Supabase hops to two, and the first paint no longer waits on any data read. A change made on another device can take up to 30s to show on a revisited student tab. If `term_for()` changes, `getSchool` must change with it.
+The critical path of a teacher load drops from four serial Supabase hops to two, and the first paint no longer waits on any data read. If `term_for()` changes, `getSchool` must change with it.
