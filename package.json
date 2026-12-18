@@ -11,7 +11,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "check:adr": "node scripts/check-adr-index.mjs && node scripts/check-settings.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "shots": "node scripts/screenshots.mjs"
+    "shots": "node scripts/screenshots.mjs",
+    "e2e:shifts": "node scripts/e2e-shifts.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.6",
