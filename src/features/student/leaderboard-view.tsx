@@ -59,7 +59,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [scope, list.length]);
+  }, [scope, pinned?.id]);
 
   return (
     <>
