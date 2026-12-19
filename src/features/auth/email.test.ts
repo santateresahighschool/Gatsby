@@ -94,7 +94,8 @@ test("a signed-out visit keeps the page it wanted", () => {
   assert.equal(signInHref("/"), "/sign-in");
   assert.equal(signInHref(""), "/sign-in"); // signing out with no next lands on sign-in, not the front page
   assert.equal(signInHref("//evil.com"), "/sign-in");
-  assert.equal(signInHref(undefined), "/sign-in");
+  assert.equal(signInHref(undefined), "/sign-in"); // the header link stays plain
+  assert.equal(signInHref("/start"), "/sign-in?next=%2Fstart"); // Get started
 });
 
 test("the sign-in heading follows where the person was headed", () => {
@@ -110,4 +111,10 @@ test("app browsers are named and ordinary browsers are not", () => {
   assert.equal(inAppBrowser("Mozilla/5.0 (Linux; Android 14; Pixel; wv) Chrome/120"), "This app");
   assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit Version/17 Mobile/15E148 Safari/604.1"), null);
   assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) FxiOS/120 Mobile/15E148 Safari/605.1"), null);
+});
+
+test("Get started's next reads as the adviser sign-in, the header's plain link as the general one", () => {
+  assert.equal(signInHeading("/start").title, "Start your school");
+  assert.match(signInHeading("/start").sub, /personal address/);
+  assert.equal(signInHeading(undefined).title, "Sign in to Gatsby");
 });
