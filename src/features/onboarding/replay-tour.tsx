@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { Button } from "@/ui/button";
-import { TOUR_PREFIX } from "./tour-steps";
+import { TOUR_PREFIX, TOUR_START } from "./tour-steps";
 
-// Settings row that runs the first-run tour again: clears the done flag, then opens Today with ?tour=1.
+// Settings row that runs the first-run tour again: clears the done flag, then opens Today with ?tour=start.
 export function ReplayTour() {
   const router = useRouter();
   function replay() {
@@ -13,7 +13,7 @@ export function ReplayTour() {
     } catch {
       // Without storage the tour has no flag to clear and starts anyway.
     }
-    router.push("/teacher?tour=1");
+    router.push(`/teacher?tour=${TOUR_START}`);
   }
   return (
     <section className="mb-8">

@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "@/lib/write";
 import { Button } from "@/ui/button";
-import { TOUR_STEPS, selectorFor, tourKey } from "./tour-steps";
+import { layerOpen } from "@/features/teacher/use-hotkeys";
+import { useTeacher } from "@/features/teacher/store";
+import { TOUR_STEPS, deviceOf, isStray, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -10,29 +14,37 @@ const CARD = 288;
 const GAP = 12;
 const PAD = 4;
 
-// localStorage can throw in private windows; the tour then simply shows once per visit.
-function read(key: string) {
+// Storage can throw in private windows; the tour then simply offers itself again next visit.
+function read(store: "local" | "session", key: string) {
   try {
-    return localStorage.getItem(key);
+    return (store === "local" ? localStorage : sessionStorage).getItem(key);
   } catch {
     return null;
   }
 }
 
-function write(key: string, value: string) {
+function save(store: "local" | "session", key: string, value: string | null) {
   try {
-    localStorage.setItem(key, value);
+    const s = store === "local" ? localStorage : sessionStorage;
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, value);
   } catch {
     // Nothing to keep the flag in, so the tour may show again next visit, which is harmless.
   }
 }
 
-function findTarget(selector: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return el;
+function findTarget(selectors: string[]): HTMLElement | null {
+  for (const sel of selectors) {
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return el;
+    }
   }
   return null;
+}
+
+function typing(t: EventTarget | null) {
+  return t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 }
 
 // Below a target in the lower half would run off the screen, so the card goes above it; a target in the rail gets the card beside it.
@@ -40,7 +52,7 @@ function place(box: Box | null, h: number): { top: number; left: number } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const w = Math.min(CARD, vw - 32);
-  if (!box) return { top: Math.max(16, (vh - h) / 2), left: (vw - w) / 2 };
+  if (!box) return { top: Math.max(16, vh - h - 96), left: (vw - w) / 2 };
   const clampX = (x: number) => Math.min(Math.max(16, x), vw - w - 16);
   const clampY = (y: number) => Math.min(Math.max(16, y), vh - h - 16);
   if (box.top + box.height / 2 > vh / 2) return { top: clampY(box.top - h - GAP), left: clampX(box.left + box.width / 2 - w / 2) };
@@ -48,80 +60,192 @@ function place(box: Box | null, h: number): { top: number; left: number } {
   return { top: clampY(box.top + box.height + GAP), left: clampX(box.left) };
 }
 
-// The first-run walk through the console: starts only from ?tour=1 and only until
-// Skip or Done has been pressed once for this person; Esc closes it for this visit only.
+// The walk through the console, mounted once in the shell so it survives moving between sections. Each step is finished by
+// doing its task. A press anywhere else pauses the tour into a small pill instead of ending it, and Resume picks the same
+// step back up, on the right page.
 export function Tour({ personId }: { personId: string }) {
-  const key = tourKey(personId);
+  const t = useTeacher();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const [i, setI] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [settling, setSettling] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const [phone, setPhone] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
-
+  const pill = useRef<HTMLDivElement>(null);
+  const device = useRef("desktop");
+  const started = useRef(false);
+  const creating = useRef(false);
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("tour") !== "1") return;
-    url.searchParams.delete("tour");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    if (read(key) === "done") return;
-    // Not cancelled on cleanup: the param is already gone, so a Strict Mode re-run would never start the tour.
-    requestAnimationFrame(() => setI(0));
-  }, [key]);
+    creating.current = t.creating.open;
+  });
 
-  const finish = useCallback(() => {
-    write(key, "done");
-    setI(null);
-  }, [key]);
+  // Start: the address asks for it, or a first visit to an empty school on a device that has not seen it.
+  useEffect(() => {
+    device.current = deviceOf(window.innerWidth);
+    const asked = params.get("tour");
+    const done = read("local", tourKey(personId, device.current)) === "done";
+    if (asked) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tour");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    const saved = read("session", stepKey(personId));
+    if (asked) save("session", stepKey(personId), null);
+    if (!asked && !started.current && saved !== null && !done && i === null) {
+      const n = Number(saved);
+      if (n >= 0 && n < TOUR_STEPS.length) {
+        started.current = true;
+        requestAnimationFrame(() => (setI(n), setPaused(true)));
+        return;
+      }
+    }
+    if (i === null && !started.current && shouldStart({ asked, done, path: pathname, shifts: t.shifts.length, students: t.students.length })) {
+      save("session", stepKey(personId), "0");
+      started.current = true;
+      requestAnimationFrame(() => setI(0));
+    }
+    // Runs on arrival and when the address asks again; the state it reads is the start-up state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personId, params]);
+
+  const finish = useCallback(
+    (all: boolean) => {
+      save("local", tourKey(personId, device.current), "done");
+      save("session", stepKey(personId), null);
+      setI(null);
+      setPaused(false);
+      setSettling(false);
+      if (all) toast("Tour done. Replay it any time from Settings.");
+    },
+    [personId],
+  );
+
+  const goTo = useCallback((n: number) => {
+    save("session", stepKey(personId), String(n));
+    setI(n);
+  }, [personId]);
 
   const step = i === null ? null : TOUR_STEPS[i];
+
   const measure = useCallback(() => {
     if (!step) return;
-    const el = findTarget(selectorFor(step));
+    const el = findTarget(targetsFor(step));
     const r = el?.getBoundingClientRect();
-    setPhone(!!el && el.tagName === "BUTTON");
+    setPhone(deviceOf(window.innerWidth) === "phone");
     setBox(r ? { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 } : null);
   }, [step]);
 
+  // The target moves when a sheet opens or the page changes, so watch the document, one measure per frame.
   useEffect(() => {
-    const id = requestAnimationFrame(measure);
-    window.addEventListener("resize", measure);
-    return () => {
-      cancelAnimationFrame(id);
-      window.removeEventListener("resize", measure);
+    if (!step) return;
+    let raf = 0;
+    const again = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
     };
-  }, [measure]);
+    again();
+    const seen = new MutationObserver(again);
+    seen.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", again);
+    return () => {
+      cancelAnimationFrame(raf);
+      seen.disconnect();
+      window.removeEventListener("resize", again);
+    };
+  }, [measure, step, pathname]);
 
   useLayoutEffect(() => {
     if (card.current) setPos(place(box, card.current.offsetHeight));
-  }, [box, i, phone]);
+  }, [box, i, phone, paused, settling]);
+
+  // The task is done: hide the card at once, and move on once whatever it opened (the shift form) has been closed.
+  const complete = useCallback(() => {
+    if (i === null) return;
+    if (i + 1 >= TOUR_STEPS.length) return finish(true);
+    if (layerOpen() || "create" in TOUR_STEPS[i].done) setSettling(true);
+    else goTo(i + 1);
+  }, [i, finish, goTo]);
 
   useEffect(() => {
-    if (i !== null && pos) card.current?.querySelector<HTMLElement>("[data-next]")?.focus();
-  }, [i, pos]);
+    if (!settling || i === null) return;
+    const id = window.setInterval(() => {
+      if (layerOpen() || creating.current) return;
+      setSettling(false);
+      goTo(i + 1);
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [settling, i, goTo]);
 
-  const advance = useCallback(() => {
-    if (i === null) return;
-    if (i + 1 >= TOUR_STEPS.length) finish();
-    else setI(i + 1);
-  }, [i, finish]);
+  // Doing the task finishes the step: arriving at its page, opening the form, or pressing its key. Doing it while paused
+  // counts too, since the press that paused the tour is often the one that did the task another way.
+  useEffect(() => {
+    if (!step || settling) return;
+    const met = ("route" in step.done && pathname === step.done.route) || ("create" in step.done && t.creating.open);
+    if (!met) return;
+    const id = requestAnimationFrame(() => (setPaused(false), complete()));
+    return () => cancelAnimationFrame(id);
+  }, [step, settling, pathname, t.creating.open, complete]);
 
   useEffect(() => {
-    if (i === null) return;
+    if (!step || paused || settling || !("key" in step.done)) return;
+    const keys = step.done.key;
     const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
-      const onButton = document.activeElement instanceof HTMLButtonElement;
-      if (e.key === "Escape") setI(null);
-      else if (e.key === "ArrowRight" || e.key === "ArrowDown" || (e.key === "Enter" && !onButton)) advance();
-      else return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      if (e.isComposing || e.metaKey || e.ctrlKey || typing(e.target) || layerOpen() || e.repeat) return;
+      if (keys.includes(e.key.toLowerCase())) complete();
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [i, advance, finish]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step, paused, settling, complete]);
 
-  if (i === null || !step) return null;
+  // A stray press pauses the tour; it never ends it.
+  useEffect(() => {
+    if (!step || paused || settling) return;
+    const onDown = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
+      const target = findTarget(targetsFor(step));
+      const route = "route" in step.done ? step.done.route : null;
+      const hit = {
+        inTour: !!(card.current?.contains(el) || pill.current?.contains(el)),
+        onTarget: !!(target?.contains(el) || (route && el.closest(`a[href="${route}"]`))),
+        onTask: !!(step.allow && el.closest(step.allow) && (step.allow !== "button" || /new shift/i.test(`${el.closest("button")?.textContent} ${el.closest("button")?.getAttribute("aria-label")}`))),
+      };
+      // The More sheet is part of reaching a section behind it.
+      if (step.behindMore && el.closest('[role="dialog"]')) return;
+      if (isStray(hit)) setPaused(true);
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    return () => window.removeEventListener("pointerdown", onDown, true);
+  }, [step, paused, settling]);
+
+  const resume = () => {
+    if (!step) return;
+    setPaused(false);
+    if (step.page && pathname !== step.page) router.push(step.page);
+  };
+
+  if (i === null || !step || settling) return null;
   const last = i === TOUR_STEPS.length - 1;
+
+  if (paused) {
+    return (
+      <div
+        ref={pill}
+        role="region"
+        aria-label="Tour paused"
+        className="enter-fade fixed bottom-24 left-1/2 z-[61] flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-bg py-1 pr-1 pl-4 shadow-[0_8px_24px_oklch(0_0_0/0.12)] min-[900px]:bottom-6"
+      >
+        <span className="num whitespace-nowrap pr-2 text-[13px] text-ink-2">Paused, {i + 1} of {TOUR_STEPS.length}</span>
+        <Button variant="primary" onClick={resume} className="h-9 rounded-full px-4 max-[899px]:h-11">Resume</Button>
+        <Button onClick={() => finish(false)} className="h-9 rounded-full px-3 max-[899px]:h-11">End</Button>
+      </div>
+    );
+  }
+
   return (
     <>
       {box && (
@@ -134,18 +258,18 @@ export function Tour({ personId }: { personId: string }) {
       <div
         key={i}
         ref={card}
-        role="dialog"
+        role="region"
+        aria-live="polite"
         aria-label={`Tour, step ${i + 1} of ${TOUR_STEPS.length}`}
-        aria-describedby="tour-line"
         className="enter-fade fixed z-[61] rounded-sheet border border-line bg-bg p-4 shadow-[0_16px_48px_oklch(0_0_0/0.12)]"
         style={{ width: Math.min(CARD, window.innerWidth - 32), top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
       >
-        <p id="tour-line" className="text-[15px] leading-snug text-ink md:text-[13px]">{phone && step.phoneLine ? step.phoneLine : step.line}</p>
+        <p className="text-[15px] leading-snug text-ink md:text-[13px]">{phone && step.phoneLine ? step.phoneLine : step.line}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="num text-[13px] text-ink-3 md:text-[12px]">{i + 1} of {TOUR_STEPS.length}</span>
           <span className="flex-1" />
-          <Button onClick={finish} className="h-11 md:h-7">Skip</Button>
-          <Button data-next variant="primary" onClick={advance} className="h-11 md:h-7">{last ? "Done" : "Next"}</Button>
+          <Button onClick={() => finish(false)} className="h-11 md:h-7">End</Button>
+          <Button onClick={() => (last ? finish(true) : goTo(i + 1))} className="h-11 md:h-7">{last ? "Done" : "Skip step"}</Button>
         </div>
       </div>
     </>

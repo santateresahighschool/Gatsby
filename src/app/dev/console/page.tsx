@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const setup = q.waiting ? { staff: 1, waiting: Number(q.waiting), studentsIn: 3, canvas: true } : undefined;
   return (
     <FlagsProvider initial={{}} canWrite={false}>
-      <TeacherShell {...consoleFixture()}>
+      <TeacherShell {...consoleFixture()} personId="dev">
         {q.v === "today" ? <TodayView setup={setup} /> : <View />}
       </TeacherShell>
     </FlagsProvider>

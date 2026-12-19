@@ -1,36 +1,98 @@
-// The first-run tour: one line per console section, anchored to the nav element that opens it. Desktop anchors to the rail
-// row; on a phone the same step anchors to the tab bar link, or to More for the two sections that live behind it.
+// The first-run tour: six do-the-task steps, each anchored to the real control that does the task. A step is finished by
+// doing it (opening a section, pressing a key, opening the shift form), never only by pressing Next, and Next stays on the
+// card as the way to skip one step. Desktop anchors to the rail row; a phone anchors to the tab bar link, or to More for
+// the two sections behind it.
+export type TourDone =
+  | { route: string } // finished when the console is on this path
+  | { key: string[] } // finished when one of these keys is pressed with nothing open
+  | { create: true } // finished when the new-shift form opens
+  | { next: true }; // nothing to do: read it, then Next
+
 export type TourStep = {
   id: string;
-  href: string;
   line: string;
-  phoneLine?: string; // only for sections behind More, where the tab bar has no link of their own
+  phoneLine?: string; // wording when the control is different on a phone
+  href?: string; // the section link this step points at
+  behindMore?: boolean; // on a phone the link is inside the More sheet
+  page?: string; // the page this step lives on; Resume goes back to it
+  allow?: string; // a pointer press inside this selector is part of the task, not a stray click
+  done: TourDone;
 };
 
 export const TOUR_STEPS: TourStep[] = [
-  { id: "today", href: "/teacher", line: "Today is home: the shifts happening now and anything that needs you." },
-  { id: "signups", href: "/teacher/signups", line: "Signups lists everyone on every shift and who showed up." },
-  { id: "review", href: "/teacher/review", line: "Review holds check-ins that need a decision; approve or fix them here." },
-  { id: "calendar", href: "/teacher/calendar", line: "Calendar is where you make shifts, one at a time or a whole week." },
+  {
+    id: "review",
+    href: "/teacher/review",
+    line: "Check-ins that need a decision wait in Review. Press G then R, or click it.",
+    phoneLine: "Check-ins that need a decision wait in Review. Tap it.",
+    done: { route: "/teacher/review" },
+  },
+  {
+    id: "decide",
+    page: "/teacher/review",
+    allow: "main",
+    line: "Approve a card with D, or fix it with A. Nothing counts until you confirm.",
+    phoneLine: "Swipe a card right to approve it or left to fix it. Nothing counts until you confirm.",
+    done: { key: ["d", "a"] },
+  },
+  {
+    id: "calendar",
+    href: "/teacher/calendar",
+    line: "Shifts live on the calendar. Press G then C, or click it.",
+    phoneLine: "Shifts live on the calendar. Tap it.",
+    done: { route: "/teacher/calendar" },
+  },
+  {
+    id: "shift",
+    allow: "button",
+    line: "Make a shift: press C, or click New shift.",
+    phoneLine: "Make a shift: tap New shift.",
+    done: { create: true },
+  },
   {
     id: "students",
     href: "/teacher/students",
-    line: "Students is your roster, each person's hours, and where you fix them.",
-    phoneLine: "Tap More for Students: your roster, each person's hours, and where you fix them.",
+    behindMore: true,
+    line: "Students are your roster and every person's hours. Press G then U, or click it.",
+    phoneLine: "Students are your roster and every person's hours. Tap More, then Students.",
+    done: { route: "/teacher/students" },
   },
   {
     id: "settings",
     href: "/teacher/settings",
-    line: "Settings has invite links, school details and every switch. Replay this tour from here.",
-    phoneLine: "Settings is under More too: invite links, school details and every switch. Replay this tour from there.",
+    behindMore: true,
+    line: "Settings holds the invite links and every switch, and replays this tour. Press G then comma, or click it.",
+    phoneLine: "Settings holds the invite links and every switch, and replays this tour. Tap More, then Settings.",
+    done: { route: "/teacher/settings" },
   },
 ];
 
-export const tourKey = (personId: string) => `gatsby.tour.${personId}`;
+// First sign-in is tracked per device type: finishing the tour on a laptop still offers it on the phone.
+export const PHONE_MAX = 899;
+export const deviceOf = (width: number) => (width <= PHONE_MAX ? "phone" : "desktop");
+export const tourKey = (personId: string, device: string) => `gatsby.tour.${personId}.${device}`;
+export const stepKey = (personId: string) => `gatsby.tour.at.${personId}`;
 export const TOUR_PREFIX = "gatsby.tour.";
+export const TOUR_START = "start";
 
-// Rail rows on desktop; the tab bar link, or its More button, on a phone. The first one that is visible wins.
-export const selectorFor = (s: TourStep) =>
-  s.phoneLine
-    ? `aside a[href="${s.href}"], nav[aria-label="Sections"] button[aria-label="More"]`
-    : `aside a[href="${s.href}"], nav[aria-label="Sections"] a[href="${s.href}"]`;
+// Where the spotlight goes, best first: the section link inside an open More sheet, the rail row, the tab bar link, then
+// More itself for the sections that only live behind it.
+export function targetsFor(s: TourStep): string[] {
+  if (!s.href) return [];
+  const list = [`[role="dialog"] a[href="${s.href}"]`, `aside a[href="${s.href}"]`, `nav[aria-label="Sections"] a[href="${s.href}"]`];
+  if (s.behindMore) list.push(`nav[aria-label="Sections"] button[aria-label="More"]`);
+  return list;
+}
+
+// A press is a stray click when it lands outside the card, the pill, the spotlighted control and the step's own task area.
+export function isStray(hit: { inTour: boolean; onTarget: boolean; onTask: boolean }) {
+  return !hit.inTour && !hit.onTarget && !hit.onTask;
+}
+
+// First sign-in starts the tour by itself only for a school with nothing in it yet; the URL can always ask for it.
+export function shouldStart(opts: { asked: string | null; done: boolean; path: string; shifts: number; students: number }) {
+  if (opts.asked === TOUR_START) return true;
+  if (opts.done) return false;
+  if (opts.asked === "1") return true;
+  return opts.path === "/teacher" && opts.shifts === 0 && opts.students === 0;
+}

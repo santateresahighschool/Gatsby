@@ -21,6 +21,7 @@ import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
 import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
+import { Tour } from "@/features/onboarding/tour";
 import { SyncStatus } from "./sync-status";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
 import { useMod } from "@/lib/device";
@@ -32,14 +33,20 @@ type Props = {
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
   students: StudentWithHours[];
+  personId?: string;
   children: React.ReactNode;
 };
 
-export function TeacherShell({ children, clubName, tz, ...data }: Props) {
+export function TeacherShell({ children, clubName, tz, personId, ...data }: Props) {
   return (
     <SchoolIdentityProvider name={clubName} tz={tz}>
       <TeacherProvider {...data}>
         <Nav>{children}</Nav>
+        {personId && (
+          <Suspense fallback={null}>
+            <Tour personId={personId} />
+          </Suspense>
+        )}
         <LiveToast />
       </TeacherProvider>
     </SchoolIdentityProvider>

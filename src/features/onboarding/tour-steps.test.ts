@@ -1,28 +1,52 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { TOUR_STEPS, selectorFor, tourKey } from "./tour-steps.ts";
+import { TOUR_STEPS, deviceOf, isStray, shouldStart, targetsFor, tourKey } from "./tour-steps.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { ROUTES } from "../teacher/nav-tree.ts";
 
+type Step = (typeof TOUR_STEPS)[number];
+
 test("tour: six steps with unique ids", () => {
   assert.equal(TOUR_STEPS.length, 6);
-  assert.equal(new Set(TOUR_STEPS.map((s: { id: string }) => s.id)).size, 6);
+  assert.equal(new Set(TOUR_STEPS.map((s: Step) => s.id)).size, 6);
 });
 
-test("tour: every step opens a real console route", () => {
+test("tour: every route a step opens or waits on is a real console route", () => {
   const paths = new Set(ROUTES.map((r: { path: string }) => r.path));
-  for (const s of TOUR_STEPS) assert.ok(paths.has(s.href), s.href);
-});
-
-test("tour: sections behind More anchor to More and carry phone wording", () => {
-  for (const s of TOUR_STEPS) {
-    const behindMore = ["students", "settings"].includes(s.id);
-    assert.equal(!!s.phoneLine, behindMore, s.id);
-    assert.equal(selectorFor(s).includes('[aria-label="More"]'), behindMore, s.id);
+  for (const s of TOUR_STEPS as Step[]) {
+    if ("route" in s.done) assert.ok(paths.has(s.done.route), s.id);
+    if (s.page) assert.ok(paths.has(s.page), s.id);
   }
 });
 
-test("tour: the done flag is per person", () => {
-  assert.notEqual(tourKey("a"), tourKey("b"));
+test("tour: sections behind More anchor to More last and carry phone wording", () => {
+  for (const s of TOUR_STEPS as Step[]) {
+    assert.equal(targetsFor(s).at(-1)?.includes('[aria-label="More"]') ?? false, !!s.behindMore, s.id);
+    if (s.behindMore) assert.ok(s.phoneLine, s.id);
+  }
+});
+
+test("tour: the done flag is per person and per device type", () => {
+  assert.notEqual(tourKey("a", "phone"), tourKey("b", "phone"));
+  assert.notEqual(tourKey("a", "phone"), tourKey("a", "desktop"));
+  assert.equal(deviceOf(390), "phone");
+  assert.equal(deviceOf(1280), "desktop");
+});
+
+test("tour: only a press outside the card, the target and the task is stray", () => {
+  assert.equal(isStray({ inTour: false, onTarget: false, onTask: false }), true);
+  assert.equal(isStray({ inTour: true, onTarget: false, onTask: false }), false);
+  assert.equal(isStray({ inTour: false, onTarget: true, onTask: false }), false);
+  assert.equal(isStray({ inTour: false, onTarget: false, onTask: true }), false);
+});
+
+test("tour: starts on ask, or on a first visit to an empty school that has not seen it", () => {
+  const base = { asked: null, done: false, path: "/teacher", shifts: 0, students: 0 };
+  assert.equal(shouldStart(base), true);
+  assert.equal(shouldStart({ ...base, done: true }), false);
+  assert.equal(shouldStart({ ...base, shifts: 2 }), false);
+  assert.equal(shouldStart({ ...base, path: "/teacher/review" }), false);
+  assert.equal(shouldStart({ ...base, done: true, asked: "start" }), true);
+  assert.equal(shouldStart({ ...base, done: true, asked: "1" }), false);
 });

@@ -14,7 +14,6 @@ export default async function Page() {
   const token = (kind: string) => links.find((l) => l.kind === kind)?.token;
   return (
     <TodayView
-      personId={me?.person.id ?? ""}
       alerts={alerts.length ? <StaffAlerts alerts={alerts} /> : undefined}
       setup={staff && { ...staff, studentToken: token("student"), staffToken: token("staff") }}
     />
