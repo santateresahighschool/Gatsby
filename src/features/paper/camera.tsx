@@ -1,14 +1,14 @@
 "use client";
 
-// Live viewfinder for Paper In (ADR 0035): asks for the back camera on mount, hands one captured frame up as a JPEG,
+// Live viewfinder for Paper In (ADR 0035): asks for the back camera on mount (a laptop leads with Upload and a drop area instead), hands one captured frame up as a JPEG,
 // and releases the camera on capture and on unmount. Without a camera or permission the viewfinder offers
 // "Approve camera", which asks again; when the browser refuses outright it opens the upload picker instead.
 // The timer counts 3, 2, 1 and then captures exactly like the shutter; a second tap cancels it.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Timer } from "lucide-react";
 import { Button } from "@/ui/button";
-import { refusedOutright } from "./camera-rules";
+import { DESKTOP_QUERY, refusedOutright } from "./camera-rules";
 
 const CONSTRAINTS = { video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false };
 
@@ -25,11 +25,21 @@ function open(): Promise<MediaStream> {
   return devices?.getUserMedia ? devices.getUserMedia(CONSTRAINTS) : Promise.reject(new Error("no camera API"));
 }
 
-export function Camera({ note, onCapture, onUpload }: { note: string; onCapture: (frame: Blob) => void; onUpload: () => void }) {
+function watchDesk(cb: () => void) {
+  const q = window.matchMedia?.(DESKTOP_QUERY);
+  q?.addEventListener("change", cb);
+  return () => q?.removeEventListener("change", cb);
+}
+
+export function Camera({ note, onCapture, onUpload, onFile }: { note: string; onCapture: (frame: Blob) => void; onUpload: () => void; onFile: (file: File) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const [state, setState] = useState<"asking" | "live" | "off">("asking");
+  const [cam, setCam] = useState(false); // true once someone picks the webcam on a laptop
+  const desk = useSyncExternalStore(watchDesk, () => !!window.matchMedia?.(DESKTOP_QUERY).matches, () => false);
+  const pick = desk && !cam;
+  const [over, setOver] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const mounted = useRef(true);
   const latest = useRef(onCapture); // the timer fires 3s after its render, so it sends to the current shift
@@ -58,6 +68,12 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
   useEffect(() => {
     let alive = true;
     mounted.current = true;
+    if (window.matchMedia?.(DESKTOP_QUERY).matches) {
+      // a laptop does not ask for the webcam until someone chooses it
+      return () => {
+        mounted.current = false;
+      };
+    }
     open()
       .then((s) => (alive ? attach(s) : s.getTracks().forEach((t) => t.stop())))
       .catch(() => alive && setState("off"));
@@ -68,6 +84,16 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
       release();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- ask once on mount; attach reads only refs
+
+  async function webcam() {
+    setCam(true);
+    setState("asking");
+    try {
+      attach(await open());
+    } catch {
+      if (mounted.current) setState("off");
+    }
+  }
 
   async function approve() {
     const before = await permission(); // read first, so the picker opens as close to the tap as possible
@@ -104,12 +130,36 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
   return (
     <div className="m-auto flex w-full max-w-[640px] flex-col gap-3 p-4">
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-control bg-panel">
-        <video ref={video} autoPlay playsInline muted onPlaying={() => setState("live")} aria-label="Camera" hidden={state === "off"} className="h-full w-full object-cover" />
-        {state === "off" && (
+        <video ref={video} autoPlay playsInline muted onPlaying={() => setState("live")} aria-label="Camera" hidden={state === "off" || pick} className="h-full w-full object-cover" />
+        {state === "off" && !pick && (
           <div className="absolute inset-0 grid place-items-center">
             <Button variant="outline" size="md" onClick={() => void approve()} className="max-[899px]:h-11 max-[899px]:px-4">
               Approve camera
             </Button>
+          </div>
+        )}
+        {pick && (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) onFile(f);
+            }}
+            className={`absolute inset-0 flex flex-col items-center justify-center gap-3 border border-dashed ${over ? "border-ink bg-ink/5" : "border-line"}`}
+          >
+            <Button variant="primary" size="md" onClick={onUpload}>
+              Upload a photo
+            </Button>
+            <span className="text-[12px] text-ink-3">or drop it here</span>
+            <button type="button" onClick={() => void webcam()} className="text-[12px] text-ink-3 underline underline-offset-2 hover:text-ink">
+              Use webcam
+            </button>
           </div>
         )}
         {count !== null && (
@@ -120,6 +170,7 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
       </div>
       <div className="flex items-center justify-between gap-3 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
         <span className="num text-[12px] text-ink-3 max-[899px]:text-center">{note}</span>
+        {!pick && (
         <div className="flex items-center gap-2 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
           <Button
             variant="quiet"
@@ -141,6 +192,7 @@ export function Camera({ note, onCapture, onUpload }: { note: string; onCapture:
             </Button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

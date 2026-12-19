@@ -158,7 +158,7 @@ export function PaperView({ initialLeft }: { initialLeft: number | null }) {
           out ? (
             <Empty>30 of 30 used this month. Scans come back on the 1st.</Empty>
           ) : (
-            <Camera note={quota ?? "Scan a paper sign-in sheet."} onCapture={(f) => void scan(f)} onUpload={() => file.current?.click()} />
+            <Camera note={quota ?? "Scan a paper sign-in sheet."} onCapture={(f) => void scan(f)} onUpload={() => file.current?.click()} onFile={(f) => void scan(f)} />
           )
         ) : (
           <div className="flex flex-1 gap-6 p-4 max-[899px]:flex-col">
