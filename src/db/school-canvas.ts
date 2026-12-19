@@ -23,6 +23,19 @@ export async function getCanvasConnection(): Promise<CanvasConnection | null> {
   return (data as unknown as CanvasConnection | null) ?? null;
 }
 
+// What the Canvas panel and the grade sender need to know about the signed-in admin (ADR 0079), from one RPC. Never the token.
+export type CanvasAccess =
+  | { connected: false }
+  | { connected: true; course_name: string; holder: boolean; can_send: boolean; holder_name: string | null; target: { id: number; name: string } | null; admins: { id: string; name: string; can_send: boolean }[] };
+
+export async function getCanvasAccess(): Promise<CanvasAccess | null> {
+  const { data, error } = await untypedRpc<CanvasAccess>((await createClient()) as never, "canvas_access");
+  return error ? null : data;
+}
+
+export const setCanvasTarget = (id: number | null, name: string | null) => rpc("set_canvas_target", { p_assignment_id: id, p_name: name });
+export const setCanvasSender = (person: string, on: boolean) => rpc("set_canvas_sender", { p_person: person, p_on: on });
+
 export const saveSchoolCanvas = (baseUrl: string, courseId: number, courseName: string, tokenSealed: string) =>
   rpc("save_school_canvas", { p_base_url: baseUrl, p_course_id: courseId, p_course_name: courseName, p_token_sealed: tokenSealed });
 
