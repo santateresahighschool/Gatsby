@@ -26,7 +26,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     { id: "h1", label: "Library tutoring", date: addDays(NOW.date, -3), hours: 2, state: "credited" as const, term: "Fall 2026" },
     { id: "h2", label: "Back-to-school night", date: addDays(NOW.date, -1), hours: 2.5, state: "credited" as const, term: "Fall 2026" },
     { id: "h3", label: "Campus cleanup", date: addDays(NOW.date, -1), hours: 1, state: "waiting" as const, term: "Fall 2026", canReport: true },
-    { id: "h5", label: "Food drive", date: addDays(NOW.date, -2), hours: null, state: "absent" as const, term: "Fall 2026", reported: true },
+    { id: "h5", label: "Food drive", date: addDays(NOW.date, -2), hours: null, state: "absent" as const, term: "Fall 2026", reported: true, turnedDown: true, note: "Your check-in was never scanned." },
+    { id: "h6", label: "Animal shelter weekend", date: addDays(NOW.date, -4), hours: 3, state: "rejected" as const, term: "Fall 2026", note: "The shelter could not confirm the dates. Ask Ms. Park to email me, then send it again." },
+    { id: "h7", label: "Tutoring at church", date: addDays(NOW.date, -6), hours: 1.5, state: "rejected" as const, term: "Fall 2026" },
     { id: "h4", label: "Spring carnival", date: "2026-04-10", hours: 3, state: "credited" as const, term: "Spring 2026" },
   ];
   return (
