@@ -123,6 +123,6 @@ test("a scan whose database call threw lands on a page that says so, never a bar
 });
 
 test("a school with no hours goal never reads '0 h of 0 h'", () => {
-  assert.equal(hoursLine("3.5", 25), "3.5 of 25 h");
-  assert.equal(hoursLine("3.5", 0), "3.5 h this term");
+  assert.equal(hoursLine("3 h 30 m", 25), "3 h 30 m of 25 h");
+  assert.equal(hoursLine("3 h 30 m", 0), "3 h 30 m this term");
 });

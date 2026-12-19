@@ -7,7 +7,7 @@ import { useDeviceChoice } from "@/lib/device";
 import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { EMPTY_BOARD, type Boards, type Line } from "./board";
 import { catchUpLine } from "./board-text";
-import { fmtHours } from "./fmt";
+import { fmtHoursMinutes } from "./hours-text";
 import { Header, Pills } from "./header";
 import { goalShare } from "./goal-share";
 
@@ -44,7 +44,7 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
   return (
     <div>
       <Header title="Leaderboard" install />
-      {term && <p className="px-5 text-ink-3">{term}</p>}
+      <p className="px-5 text-ink-3">{term ? `This term · ${term}` : "This term"}</p>
       {hasGrade && (
         <Pills
           value={scope}
@@ -104,9 +104,9 @@ function Row({ r, ranks, catchUp, goal }: { r: Line; ranks: boolean; catchUp: st
           {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
         </div>
       </div>
-      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)} h</span>
+      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHoursMinutes(r.hours)}</span>
       {r.me && goal > 0 && r.hours > 0 && (
-        <div role="img" aria-label={`${fmtHours(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-0.5 overflow-hidden rounded-full bg-line">
+        <div role="img" aria-label={`${fmtHoursMinutes(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-0.5 overflow-hidden rounded-full bg-line">
           <div className="fill h-full bg-accent" style={{ transform: `scaleX(${goalShare(r.hours, goal)})` }} />
         </div>
       )}
