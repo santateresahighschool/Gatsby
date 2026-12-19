@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { fmtHoursMinutes, goalLines, hoursParts, hoursHint, parseHours, waitingLabel } from "./hours-text.ts";
+import { fmtHoursMinutes, goalLines, hoursParts, hoursHint, parseHours, waitingLabel, wantsNextOpen } from "./hours-text.ts";
 
 test("fmtHoursMinutes reads hours as clock time", () => {
   assert.equal(fmtHoursMinutes(12.5), "12 h 30 m");
@@ -55,6 +55,18 @@ test("waitingLabel names who the row is waiting on", () => {
   assert.equal(waitingLabel({ asked: true, hours: 2 }), "Sent to your teacher");
   assert.equal(waitingLabel({ hours: null }), "No check-out");
   assert.equal(waitingLabel({ hours: 1.25 }), "Being counted");
+});
+
+test("a shift in progress is counting", () => {
+  assert.equal(waitingLabel({ live: true, hours: null }), "Checked in, counting");
+});
+
+test("the next open shift is offered until the goal is reached", () => {
+  assert.equal(wantsNextOpen(0, 20), true);
+  assert.equal(wantsNextOpen(4.5, 20), true);
+  assert.equal(wantsNextOpen(20, 20), false);
+  assert.equal(wantsNextOpen(0, 0), true);
+  assert.equal(wantsNextOpen(3, 0), false);
 });
 
 test("hoursHint reads the amount back or says what to fix", () => {
