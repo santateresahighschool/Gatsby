@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 import { clock, dayShort, hours } from "@/lib/time";
 import { credit } from "./review-card";
 import { FLAG, missing, type Decision } from "./stage";
+import { useMod } from "@/lib/device";
 
 // One row per signup, the way the home page shows Review: who, when, how long, and the two marks on the right. A mark only stages
 // (ADR 0059); the row then shows it with an Undo, and Confirm under the list commits them all once nothing is left open.
@@ -23,6 +24,7 @@ export function List({
   set: (r: SignupRow, to: Decision | undefined) => void;
   onConfirm: () => void;
 }) {
+  const mod = useMod();
   const left = queue.filter((r) => !pick(r)).length;
   return (
     <div className="flex min-h-0 flex-1 flex-col max-[899px]:pb-24">
@@ -35,7 +37,7 @@ export function List({
         <span aria-live="polite" className="num text-[15px] text-ink-3 min-[900px]:text-[13px]">{left > 0 ? `${left} left` : ""}</span>
         <Button variant="primary" size="md" onClick={onConfirm} disabled={left > 0} className="max-[899px]:h-11 max-[899px]:px-5 max-[899px]:text-[15px]">
           Confirm {queue.length}
-          <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">⌘↵</Kbd>
+          <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>
       </div>
     </div>

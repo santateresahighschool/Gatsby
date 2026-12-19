@@ -41,3 +41,11 @@ export const buzz = () => {
 // True inside the app saved to the Home Screen. iOS sets navigator.standalone; everything else answers the media query.
 export const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+// The modifier a shortcut hint should print: ⌘ on Apple devices, Ctrl+ everywhere else. The handlers already accept either key
+// (use-hotkeys reads metaKey or ctrlKey), so only the label differs. The server and first paint say ⌘, then a Windows or Linux browser flips it.
+export const modFor = (platform: string) => (/Mac|iPhone|iPad|iPod/.test(platform) ? "⌘" : "Ctrl+");
+const never = () => () => {};
+export function useMod() {
+  return useSyncExternalStore(never, () => modFor(navigator.platform || navigator.userAgent), () => "⌘");
+}
