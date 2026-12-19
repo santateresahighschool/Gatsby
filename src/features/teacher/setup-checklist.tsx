@@ -9,7 +9,8 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Glyph } from "@/ui/glyph";
 import { Kbd } from "@/ui/kbd";
-import { useClipClaim } from "@/features/onboarding/clip-corner";
+import { ClipVideo, useClipClaim } from "@/features/onboarding/clip-corner";
+import { clipFor } from "@/features/onboarding/clips";
 import { CanvasPanel } from "@/features/onboarding/canvas-panel";
 import { useTeacher } from "./store";
 
@@ -101,11 +102,12 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   const required = ["students", "shift", "share"] as const;
   const now = required.find((k) => !done[k]);
   const clipOf = { students: "add-students", shift: "first-shift", share: "share-join-link" } as const;
-  // The corner clip teaches the step to do now, or Canvas while its panel is open.
-  useClipClaim("checklist", 1, panel ? "canvas" : now ? clipOf[now] : null);
+  // The corner clip teaches the step to do now; the Canvas panel plays its own clip inline.
+  useClipClaim("checklist", 1, panel || !now ? null : clipOf[now]);
   // Connecting the last open step keeps the panel up so its success screen shows before the list goes away.
   if (!left && !panel) return null;
 
+  const nowClip = now ? clipFor(clipOf[now]) : null;
   const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : "later");
 
   return (
@@ -133,6 +135,8 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
           QR code
         </Button>
       </Step>
+      {/* On a phone the corner player is hidden, so the clip for the step to do now plays here. */}
+      {nowClip && !panel && <ClipVideo key={nowClip.key} clip={nowClip} className="mx-3 my-2 max-w-[320px] min-[900px]:hidden" />}
       <Heading>Optional</Heading>
       <Step done={done.canvas} label="Connect Canvas" mode="optional">
         {!done.canvas && (

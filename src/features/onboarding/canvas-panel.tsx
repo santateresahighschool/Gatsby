@@ -7,6 +7,8 @@ import { Dialog } from "@/ui/dialog";
 import { canvasAccess, connectCanvas, disconnectCanvas } from "@/features/canvas/actions";
 import type { CanvasAccess } from "@/db/school-canvas";
 import { CanvasConnected } from "./canvas-connected";
+import { ClipVideo } from "./clip-corner";
+import { clipFor } from "./clips";
 import { settingsHref, studentCount, TOKENS_OFF_MAIL, WHY_TOKEN_HREF } from "@/features/canvas/links";
 
 const STEPS = [
@@ -72,6 +74,7 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
     });
   }
 
+  const clip = clipFor("canvas");
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Connect Canvas" sheet>
       <div className="flex flex-col gap-5 p-6 max-[899px]:p-5">
@@ -82,6 +85,8 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
           <CanvasConnected access={shown} students={studentCount(students)} onAgain={() => setAgain(true)} onDisconnect={disconnect} onClose={onClose} onChanged={refresh} />
         ) : (
           <>
+            {/* A modal hides the corner player behind its overlay, so the Canvas clip plays here once it is recorded. */}
+            {clip && <ClipVideo clip={clip} className="max-w-[360px]" />}
             <form onSubmit={connect} className="flex flex-col gap-5" noValidate>
               <div className="flex flex-col gap-1">
                 <label htmlFor="canvas-address" className={label}>

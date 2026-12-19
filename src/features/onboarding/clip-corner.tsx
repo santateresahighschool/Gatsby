@@ -56,16 +56,12 @@ export function ClipVideo({ clip, className }: { clip: ClipView; className?: str
 // Mounted once in the console shell. Close and minimize are remembered per person and per clip, on this device.
 export function ClipCorner({ personId }: { personId: string }) {
   const claim = useSyncExternalStore(subscribe, () => current, () => null);
-  const [owner, key] = claim ? claim.split("|") : [null, null];
+  const key = claim ? claim.split("|")[1] : null;
   const clip = clipFor(key);
   const [mode, setMode] = useDeviceChoice<Mode>(`gatsby.clip.${personId}.${key ?? ""}`, "open", MODES);
   if (!clip || mode === "closed") return null;
-  // Bottom right on a desktop. On a phone it sits right, above the tab bar and its fade, except during the tour, whose card
-  // sits down there, when it moves under the header.
-  const place = cn(
-    "fixed right-3 z-[55] enter-fade min-[900px]:right-4 min-[900px]:bottom-4",
-    owner === "tour" ? "max-[899px]:top-16" : "max-[899px]:bottom-[calc(env(safe-area-inset-bottom)+104px)]",
-  );
+  // Desktop only: on a phone every corner covers a tab or a button, so the tour card and the checklist play the clip inline.
+  const place = "fixed right-4 bottom-4 z-[55] enter-fade max-[899px]:hidden";
   if (mode === "min") {
     return (
       <div data-clip role="region" aria-label={`Clip: ${clip.title}`} className={cn(place, "flex items-center gap-1 rounded-full border border-line bg-bg py-1 pr-1 pl-4 shadow-[0_8px_24px_oklch(0_0_0/0.12)]")}>

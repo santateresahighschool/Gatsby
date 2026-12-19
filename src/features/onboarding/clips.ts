@@ -2,10 +2,10 @@
 // step on screen, and the corner player shows it only once the clip is recorded, so a key can ship long before its video.
 //
 // To add a clip (example: add-students):
-//   1. Drop the file at public/videos/clips/add-students.mp4 (H.264 mp4, a few MB at most; .webm also works, see step 2).
+//   1. Drop the file at public/videos/add-students.mp4 (H.264 mp4, a few MB at most; .webm also works, see step 2).
 //   2. Add the key to RECORDED below: `export const RECORDED: readonly ClipKey[] = ["add-students"];`
 //      For a .webm or a Supabase storage URL instead, put the full URL in that key's `src` in CLIPS and skip RECORDED.
-//   3. Optional captions: drop public/videos/clips/add-students.vtt and set `captions: true` on that key's line in CLIPS.
+//   3. Optional captions: drop public/videos/add-students.vtt and set `captions: true` on that key's line in CLIPS.
 export type ClipKey =
   | "add-students"
   | "first-shift"
@@ -31,10 +31,10 @@ export const CLIPS: Record<ClipKey, Clip> = {
   "student-join": { title: "Join your club" },
 };
 
-// Keys whose file sits at public/videos/clips/<key>.mp4. Empty until Josh records them.
-export const RECORDED: readonly ClipKey[] = ["add-students", "review-deck"];
+// Keys whose file sits at public/videos/<key>.mp4. Empty until Josh records them.
+export const RECORDED: readonly ClipKey[] = [];
 
-export const clipPath = (key: string, ext = "mp4") => `/videos/clips/${key}.${ext}`;
+export const clipPath = (key: string, ext = "mp4") => `/videos/${key}.${ext}`;
 
 export type ClipView = { key: ClipKey; title: string; src: string; type: "video/mp4" | "video/webm"; captions?: string };
 

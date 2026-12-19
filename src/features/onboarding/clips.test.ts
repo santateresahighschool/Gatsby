@@ -29,14 +29,14 @@ test("clips: the registry keeps its nine keys, none playing until recorded", () 
   for (const k of Object.keys(CLIPS)) assert.equal(clipFor(k), null, `${k} has no video yet`);
 });
 
-test("clips: a recorded key plays from public/videos/clips/<key>.mp4, with captions when asked", () => {
+test("clips: a recorded key plays from public/videos/<key>.mp4, with captions when asked", () => {
   const table = { "add-students": { title: "Add", captions: true }, kiosk: { title: "Kiosk" } };
   assert.deepEqual(clipFor("add-students", table, ["add-students"]), {
     key: "add-students",
     title: "Add",
-    src: "/videos/clips/add-students.mp4",
+    src: "/videos/add-students.mp4",
     type: "video/mp4",
-    captions: "/videos/clips/add-students.vtt",
+    captions: "/videos/add-students.vtt",
   });
   assert.equal(clipFor("kiosk", table, ["add-students"]), null);
   assert.equal(clipFor("kiosk", table, ["kiosk"])?.captions, undefined);
