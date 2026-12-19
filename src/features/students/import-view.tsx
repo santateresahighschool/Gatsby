@@ -16,6 +16,7 @@ import type { PulledSection, PulledStudent } from "@/features/canvas/roster";
 import { CanvasPick, pulledSheet } from "./canvas-pull";
 import { importHours, importRoster, previewRoster, undoHours, undoRoster } from "./actions";
 import { labelColumns } from "./label-columns";
+import { decode, unreadable } from "./roster-file";
 import { RosterReview } from "./roster-review";
 import { bodyOf, needs, plural, type Ready, type Sheet } from "./roster-sheet";
 import { buildRows, cells, detectColumns, leftovers, looksLikeHeader, mappingOf, type Mapped, type RosterRow } from "./roster-parse";
@@ -57,14 +58,23 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
   }
 
   function read(text: string, source = "pasted list") {
+    const why = unreadable(text);
+    if (why) return setState({ kind: "error", error: why });
     const all = cells(text);
-    if (!all.length) return;
+    if (!all.length) return setState({ kind: "error", error: "No names or emails found in that. Paste the cells or choose a CSV." });
     const sheet = sheetOf(all, source);
     void check(sheet);
     // The rules have named what they can; a model only gets a look at the columns left over.
     const head = sheet.head ? all[0] : null;
     const left = leftovers(head, bodyOf(sheet), detectColumns(head, bodyOf(sheet).slice(0, 20)));
     if (left.length) void labelColumns(left).then((labels) => labels.length && refine(sheet, labels));
+  }
+
+  // Any file may be chosen or dropped (a Mac greys out what the accept list leaves out); read() says why one cannot be used.
+  function open(f: File | undefined) {
+    if (!f) return;
+    setState({ kind: "reading" });
+    f.arrayBuffer().then((b) => read(decode(new Uint8Array(b)), f.name), () => setState({ kind: "error", error: "Could not read that file. Try another, or paste the cells here." }));
   }
 
   // Applies a model's labels to the file still on screen, only to columns the person has not touched and fields not yet taken.
@@ -141,7 +151,7 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
   return (
     <>
       <ViewHeader crumbs={[{ label: "People", href: staff ? "/teacher/students?tab=staff" : "/teacher/students" }, staff ? "Import staff" : "Import"]} />
-      <input ref={file} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden onChange={(e) => void e.target.files?.[0]?.text().then((t) => read(t, e.target.files?.[0]?.name)).finally(() => (e.target.value = ""))} />
+      <input ref={file} type="file" hidden onChange={(e) => (open(e.target.files?.[0]), (e.target.value = ""))} />
       <div className="scroll-y flex flex-1 flex-col">
         {(state.kind === "idle" || state.kind === "error") && (
           <div className="flex flex-1 flex-col gap-3 p-4">
@@ -162,8 +172,7 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
               onDrop={(e) => {
                 e.preventDefault();
                 setOver(false);
-                const f = e.dataTransfer.files[0];
-                void f?.text().then((t) => read(t, f.name));
+                open(e.dataTransfer.files[0]);
               }}
               className={cn(
                 "flex min-h-64 flex-1 items-center justify-center rounded-sheet border border-dashed border-line px-6 text-center text-[15px] text-ink-3 transition-colors hover:bg-panel focus-visible:border-accent",
