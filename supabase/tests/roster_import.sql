@@ -176,7 +176,7 @@ select pg_temp.eq('import: rows land in the callers school', $q$select count(*):
 select pg_temp.eq('import: a rejected row is not written', $q$select count(*)::text from public.people where email in ('noname@school-test.invalid','young@school-test.invalid','oddgrade@school-test.invalid')$q$, '0');
 select pg_temp.eq('grade optional: a missing or blank grade lands as a student with no grade',
   $q$select count(*) || '/' || count(*) filter (where grade is null and role = 'student' and status = 'active') from public.people where school_id = {T} and email in ('nograde@school-test.invalid','blankgrade@school-test.invalid')$q$, '2/2');
-select pg_temp.eq('grade optional: a given grade that is not 9 to 12 is still refused', $q$select (select count(*) from public._roster_scan({T}, '[{"name":"X Y","email":"xy@school-test.invalid","grade":"8"}]') where verdict = 'grade')::text$q$, '1');
+select pg_temp.eq('grade optional: a given grade that is not 9 to 12 is still refused', $q$select jsonb_array_length(r -> 'rejected')::text || '/' || (r ->> 'new') from public.roster_import_preview('[{"name":"X Y","email":"xy@school-test.invalid","grade":"8"}]') r$q$, '1/0');
 select pg_temp.eq('import: an existing address keeps its name', $q$select full_name from public.people where school_id = {T} and email = 's1@pilot-test.invalid'$q$, 'Roles S1');
 select pg_temp.eq('import: a retry with the same batch id returns the stored result and adds nothing',
   $q$select (public.roster_import({b1}, (select j from mixed)) ->> 'applied') || '/' || (select count(*) from public.people where school_id = {T})$q$, '6/' || (select count(*) from public.people where school_id = pg_temp.f('T'))::text);

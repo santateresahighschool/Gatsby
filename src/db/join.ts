@@ -38,8 +38,8 @@ export async function listPendingMembers(): Promise<PendingMember[]> {
   return (data ?? []).map((p) => ({ id: p.id, name: p.full_name, email: p.email, role: p.role as PendingMember["role"], grade: p.grade }));
 }
 
-export async function joinWithLink(token: string, grade: number | null): Promise<Done<{ status: string; home: { is_admin: boolean; role: "student" | "staff" } }>> {
-  const r = await rpc<{ status: string; is_admin: boolean; role: "student" | "staff" }>("join_with_link", { p_token: token, p_grade: grade });
+export async function joinWithLink(token: string, grade: number | null, name: string | null = null): Promise<Done<{ status: string; home: { is_admin: boolean; role: "student" | "staff" } }>> {
+  const r = await rpc<{ status: string; is_admin: boolean; role: "student" | "staff" }>("join_with_link", { p_token: token, p_grade: grade, p_name: name });
   if (r.error || !r.data) return { ok: false, code: code(r.error) };
   return { ok: true, status: r.data.status, home: r.data };
 }

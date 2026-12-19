@@ -15,6 +15,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const [info, claims] = await Promise.all([getJoinInfo(token), supabase.auth.getClaims()]);
   const email = (claims.data?.claims?.email as string | undefined) ?? "";
   const signedIn = !!claims.data?.claims;
+  // Google sign-ins carry the person's name; code sign-ins leave the field empty.
+  const meta = (claims.data?.claims?.user_metadata ?? {}) as { full_name?: string; name?: string };
+  const defaultName = meta.full_name ?? meta.name ?? "";
   return (
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col items-center px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <Wordmark className="text-[28px]" />
@@ -39,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
                   Use a different email
                 </button>
               </form>
-              <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} />
+              <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} />
             </>
           ) : (
             <>
