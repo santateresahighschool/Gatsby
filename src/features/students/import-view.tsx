@@ -93,7 +93,7 @@ export function ImportView() {
 
   return (
     <>
-      <ViewHeader crumbs={[{ label: "Students", href: "/teacher/students" }, "Import"]} />
+      <ViewHeader crumbs={[{ label: "People", href: "/teacher/students" }, "Import"]} />
       <input ref={file} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden onChange={(e) => void e.target.files?.[0]?.text().then(read).finally(() => (e.target.value = ""))} />
       <div className="scroll-y flex flex-1 flex-col">
         {(state.kind === "idle" || state.kind === "error") && (
