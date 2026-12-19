@@ -64,8 +64,8 @@ export function Deck({
   const shown = front ?? ghost;
   if (!shown) return null;
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-hidden px-5 pt-1 pb-24 min-[900px]:justify-center min-[900px]:gap-4 min-[900px]:px-4 min-[900px]:pb-4">
-      <div className="relative w-full max-w-[420px] min-h-0 flex-1 min-[900px]:h-[360px] min-[900px]:flex-none">
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-hidden px-5 pt-1 pb-24 min-[900px]:justify-center min-[900px]:gap-6 min-[900px]:px-4 min-[900px]:pb-4">
+      <div className="relative w-full max-w-[420px] min-h-0 flex-1 min-[900px]:flex-none">
         {front && peek && (
           <div
             key={peek.id}
@@ -93,32 +93,32 @@ export function Deck({
           <Face row={shown} className="h-full" aria-hidden />
         )}
       </div>
-      <div className="flex w-full max-w-[420px] items-center justify-between">
+      <div className="flex w-full max-w-[420px] items-center justify-between min-[900px]:grid min-[900px]:grid-cols-[1fr_auto_1fr]">
         <Button
           variant="quiet"
           onClick={onBack}
           disabled={!onBack}
           aria-label="Undo the last mark"
-          className={cn("-ml-2 h-9 gap-1 px-2 text-ink-3 max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", !onBack && "invisible")}
+          className={cn("-ml-2 justify-self-start h-9 gap-1 px-2 text-ink-3 max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", !onBack && "invisible")}
         >
           <Undo2 size={15} strokeWidth={1.5} className="max-[899px]:size-5" />
           Undo <Kbd className="max-[899px]:hidden">W</Kbd>
         </Button>
-        <span className="num text-[13px] text-ink-3 max-[899px]:text-[15px]">
+        <div className="flex items-center gap-2 max-[899px]:hidden">
+          <Button variant="outline" size="md" disabled={!front} onClick={() => send("absent")}>
+            Absent <Kbd>A</Kbd>
+          </Button>
+          <Button variant="primary" size="md" disabled={!front} onClick={() => send("present")}>
+            Present <Kbd className="border-white/30 bg-transparent text-white/80">D</Kbd>
+          </Button>
+        </div>
+        <span className="num text-[13px] text-ink-3 justify-self-end max-[899px]:text-[15px]">
           {position} of {total}
         </span>
       </div>
       <div className="hidden max-[899px]:contents">
         <Button variant="outline" className="sr-only" disabled={!front} onClick={() => send("absent")}>Absent</Button>
         <Button variant="primary" className="sr-only" disabled={!front} onClick={() => send("present")}>Present</Button>
-      </div>
-      <div className="flex items-center gap-2 max-[899px]:hidden">
-        <Button variant="outline" size="md" disabled={!front} onClick={() => send("absent")}>
-          Absent <Kbd>A</Kbd>
-        </Button>
-        <Button variant="primary" size="md" disabled={!front} onClick={() => send("present")}>
-          Present <Kbd className="border-white/30 bg-transparent text-white/80">D</Kbd>
-        </Button>
       </div>
     </div>
   );
