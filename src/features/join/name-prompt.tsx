@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { Button } from "@/ui/button";
+import { useDeviceChoice } from "@/lib/device";
 import { Dialog } from "@/ui/dialog";
 import { saveMyProfile } from "./actions";
 import { failedCall } from "./errors";
@@ -10,13 +11,19 @@ import { missing } from "./missing";
 
 const GRADES = [9, 10, 11, 12];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+const noop = () => () => {};
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
 // Asked on the next open by a student who signed in straight from a school address and never saw the join form: a name
 // while theirs is still their email, and a grade (with an optional class period) while they have none, because a missing
-// grade used to slip past every grade-limited shift. Closing it only hides it until the next open.
+// grade used to slip past every grade-limited shift. Closing it hides it for the rest of the day on this phone.
 export function NamePrompt({ suggestion = "", needsName = true, needsGrade = false }: { suggestion?: string; needsName?: boolean; needsGrade?: boolean }) {
-  const [open, setOpen] = useState(true);
+  const today = new Date().toLocaleDateString("sv");
+  const [skipped, skip] = useDeviceChoice("gatsby.name-prompt.skipped", "", [today]);
+  const [saved, setSaved] = useState(false);
+  // The server cannot read the skip, so the sheet waits for the phone instead of flashing open and shut.
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  const open = ready && !saved && skipped !== today;
   const [who, setWho] = useState(suggestion);
   const [grade, setGrade] = useState<number | null>(null);
   const [period, setPeriod] = useState<number | null>(null);
@@ -31,14 +38,14 @@ export function NamePrompt({ suggestion = "", needsName = true, needsGrade = fal
       try {
         const r = await saveMyProfile(needsName ? clean(who) : null, needsGrade ? grade : null, needsGrade ? period : null);
         if (!r.ok) return setError(r.error);
-        setOpen(false);
+        setSaved(true);
         router.refresh();
       } catch {
         setError(failedCall(navigator.onLine, "Save"));
       }
     });
   return (
-    <Dialog open={open} onOpenChange={setOpen} title={title} sheet close>
+    <Dialog open={open} onOpenChange={(o) => !o && skip(today)} title={title} sheet close>
       <form
         className="flex flex-col gap-4 p-5"
         onSubmit={(e) => {
@@ -46,7 +53,6 @@ export function NamePrompt({ suggestion = "", needsName = true, needsGrade = fal
           if (ok) save();
         }}
       >
-        <p className="text-[17px]">{title}</p>
         {needsName && (
           <input
             aria-label="Your first and last name"
