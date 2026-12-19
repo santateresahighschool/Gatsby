@@ -30,6 +30,8 @@ const LOOSE: [Field, RegExp][] = [
   ["id", /(student|sis|local|state)(id|number|no)\b|^id/],
   ["name", /name/],
 ];
+// A column about someone else is never a student's: "Parent Email" must not become the address an account is made on.
+const OTHER_PERSON = /(^|[^a-z])(parent|guardian|mom|mother|dad|father|contact|emergency)/i;
 const EXACT = 0.95;
 const LOOSE_HIT = 0.75;
 
@@ -106,6 +108,7 @@ export function detectColumns(header: string[] | null, sample: string[][]): Dete
   const cols = Array.from({ length: width }, (_, c) => sample.map((r) => r[c] ?? "").filter(Boolean));
   const found: Detected[] = cols.map((vals, c): Detected => {
     const k = key(header?.[c] ?? "");
+    if (OTHER_PERSON.test(header?.[c] ?? "")) return { field: null, confidence: 1 };
     if (k) {
       for (const f of Object.keys(ALIASES) as Field[]) if (ALIASES[f].test(k)) return { field: f, confidence: EXACT };
       for (const [f, re] of LOOSE) if (re.test(k)) return { field: f, confidence: LOOSE_HIT };
@@ -129,7 +132,32 @@ export function detectColumns(header: string[] | null, sample: string[][]): Dete
     if (d.field && (!best.has(d.field) || d.confidence > found[best.get(d.field)!].confidence)) best.set(d.field, c);
   });
   const split = best.has("first") && best.has("last");
-  return found.map((d, c) => (d.field && (best.get(d.field) !== c || (split && d.field === "name")) ? { field: null, confidence: 0.2 } : d));
+  return realign(found.map((d, c) => (d.field && (best.get(d.field) !== c || (split && d.field === "name")) ? { field: null, confidence: 0.2 } : d)), cols);
+}
+
+// An unquoted "Ruiz, Ana" is two cells, so every heading sits one column left of its data. When the column called Email
+// holds no addresses and another column is mostly addresses, the addresses win: Email moves there, the two name cells
+// before it become last and first, and a grade column that was shifted away is found again.
+function realign(out: Detected[], cols: string[][]): Detected[] {
+  const e = out.findIndex((d) => d.field === "email");
+  if (e < 0 || !cols[e].length || share(cols[e], (v) => EMAILISH.test(v)) > 0.2) return out;
+  let at = -1;
+  cols.forEach((vals, c) => {
+    const s = share(vals, (v) => EMAILISH.test(v));
+    if (c !== e && s >= 0.6 && (at < 0 || s > share(cols[at], (v) => EMAILISH.test(v)))) at = c;
+  });
+  if (at < 0) return out;
+  const next = out.slice();
+  next[at] = { field: "email", confidence: 0.7 };
+  next[e] = { field: null, confidence: 0.2 };
+  const n = e - 1;
+  if (n >= 0 && next[n].field === "name" && share(cols[e], (v) => /^[a-z][a-z '’.-]*$/i.test(v)) >= 0.8) {
+    next[n] = { field: "last", confidence: 0.6 };
+    next[e] = { field: "first", confidence: 0.6 };
+  }
+  const g = cols.findIndex((vals, c) => next[c].field === null && vals.length > 0 && share(vals, (v) => GRADEISH.test(v)) >= 0.8);
+  if (g >= 0 && !next.some((d) => d.field === "grade")) next[g] = { field: "grade", confidence: 0.6 };
+  return next;
 }
 
 // Detection as the mapper wants it: id, period and group are not stored here, so they start as skipped.
