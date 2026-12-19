@@ -122,6 +122,7 @@ select pg_temp.eq('G9 a student reads only their own group rows', $q$select coun
 select pg_temp.eq('G10 no period stays empty', $q$select coalesce(period::text, 'none') from public.people where auth_user_id = auth.uid()$q$, 'none');
 select pg_temp.errs('G11 a student cannot make a group', $q$select public.group_create('Sneaky')$q$, 'not_a_teacher');
 select pg_temp.errs('G12 a student cannot confirm', $q$select public.group_set_members({exec}, array[{kidp}], true)$q$, 'not_a_teacher');
+select pg_temp.errs('G12a a student cannot restore claims', $q$select public.group_restore_claims({exec}, array[{kidp}])$q$, 'not_a_teacher');
 select pg_temp.back();
 
 -- ===================================================================== adviser confirms and removes
@@ -132,6 +133,10 @@ select pg_temp.eq('G15 and the claim is now confirmed', $q$select (confirmed_at 
 select pg_temp.eq('G16 removing takes the person out', $q$select public.group_set_members({off}, array[{kidp}], false)::text$q$, '1');
 select pg_temp.eq('G17 only students can be added', $q$select public.group_set_members({off}, array[(select id from public.people where email = 'amy@sunrise-dist.invalid')], true)::text$q$, '0');
 select pg_temp.errs('G18 an unknown group is refused', $q$select public.group_set_members(gen_random_uuid(), array[{kidp}], true)$q$, 'group_not_found');
+select pg_temp.eq('G18a undoing a confirm puts the claim back', $q$select public.group_restore_claims({exec}, array[{kidp}])::text$q$, '1');
+select pg_temp.eq('G18b and it waits for the adviser again', $q$select (confirmed_at is null and self_reported)::text from public.group_members where group_id = {exec} and person_id = {kidp}$q$, 'true');
+select pg_temp.errs('G18c restoring into an unknown group is refused', $q$select public.group_restore_claims(gen_random_uuid(), array[{kidp}])$q$, 'group_not_found');
+select public.group_set_members(pg_temp.f('exec'), array[pg_temp.f('kidp')], true);
 select pg_temp.back();
 
 -- ===================================================================== profile after joining

@@ -20,6 +20,9 @@ const WORDS: Record<string, string> = {
   no_change: "Already marked that way.",
   needs_attention: "That signup needs a look first.",
   changed_since: "That changed since you opened it. Refresh the page.",
+  bad_group_name: "Give the group a name of 2 to 40 characters.",
+  group_exists: "That group already exists.",
+  group_not_found: "That group is gone. Refresh the page.",
   bad_times: "Check-out has to be after check-in.",
 };
 

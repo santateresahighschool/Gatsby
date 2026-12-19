@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import type { StaffRow } from "@/db/types";
+import type { GroupWithMembers, StaffRow } from "@/db/types";
 import { Chip, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
 import { Empty as Start } from "@/ui/feedback";
 import { useTeacher } from "@/features/teacher/store";
@@ -15,6 +15,8 @@ import { useListNav } from "@/features/teacher/use-list-nav";
 import { useFlag } from "@/features/settings/use-flags";
 import { useQueryState } from "@/features/teacher/use-query-state";
 import { StaffList } from "./staff-list";
+import { GroupBand, NewGroup } from "./group-band";
+import { useGroups } from "./use-groups";
 
 // Phones get narrow number columns on the 20px gutter, and the behind-pace view trades Rank for Gap so the name keeps its room.
 const GRID = "grid items-center gap-3 px-4 max-[899px]:px-5";
@@ -25,7 +27,7 @@ const cols = (behind: boolean) =>
 // One decimal everywhere in the list, so the column lines up.
 const tenth = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
-export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
+export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: StaffRow[]; groups?: GroupWithMembers[] }) {
   const { students } = useTeacher();
   const router = useRouter();
   const [tab, setTab] = useQueryState("tab", "students");
@@ -34,6 +36,7 @@ export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
   const [sort, setSort] = useQueryState("sort", "");
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const { groups, group, setGroup, groupOn, inGroup, setIn } = useGroups(fromServer, students);
 
   const onStaff = tab === "staff";
   const paceOn = useFlag("behind_pace");
@@ -42,10 +45,10 @@ export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
   const gradeOn = grades.length > 1 && grades.map(String).includes(grade) ? grade : "";
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!gradeOn || String(s.grade) === gradeOn) && (!needle || s.name.toLowerCase().includes(needle)));
+    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!gradeOn || String(s.grade) === gradeOn) && (!groupOn || inGroup.has(s.id)) && (!needle || s.name.toLowerCase().includes(needle)));
     if (sort) return list.sort((a, b) => (sort === "low" ? a.hours - b.hours : b.hours - a.hours));
     return behind ? list.sort((a, b) => b.goal - b.hours - (a.goal - a.hours)) : list;
-  }, [students, behind, gradeOn, sort, q]);
+  }, [students, behind, gradeOn, groupOn, inGroup, sort, q]);
 
   const nav = useListNav(rows.map((s) => s.id));
   useHotkeys({
@@ -85,6 +88,16 @@ export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
                   Grade {g}
                 </Chip>
               ))}
+            {!onStaff &&
+              groups.map((g) => {
+                const on = group === g.id;
+                return (
+                  <Chip key={g.id} active={on} aria-pressed={on} onClick={() => setGroup(on ? null : g.id)}>
+                    {g.name} {g.members.filter((m) => m.confirmed).length}
+                  </Chip>
+                );
+              })}
+            {!onStaff && <NewGroup />}
             {!onStaff && paceOn && (
               <Chip active={behind} aria-pressed={behind} onClick={() => setView(behind ? null : "behind-pace")} onClear={behind ? () => setView(null) : undefined}>
                 Behind pace
@@ -97,6 +110,7 @@ export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
         <StaffList staff={staff} q={q} />
       ) : (
       <div className="scroll-y flex-1">
+        {groupOn && <GroupBand group={groupOn} students={students} onSet={(ids, on) => setIn(groupOn, ids, on)} />}
         <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3 max-[899px]:h-11 max-[899px]:text-[15px]")}>
           <span>Name</span>
           <span>Grade</span>
