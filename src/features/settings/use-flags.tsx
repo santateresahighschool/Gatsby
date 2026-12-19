@@ -30,6 +30,12 @@ export function useFlag(feature: FeatureId): boolean {
   return isFeatureOn(valueOf(useContext(Flags), featureKey(feature)));
 }
 
+// Every feature switch at once, for lists that filter by feature, such as the palette.
+export function useFeatureOn(): (f: string) => boolean {
+  const c = useContext(Flags);
+  return (f) => isFeatureOn(valueOf(c, `feature.${f}`));
+}
+
 export function useCanWrite(): boolean {
   return useContext(Flags)?.canWrite ?? false;
 }
