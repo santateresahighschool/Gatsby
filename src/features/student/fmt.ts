@@ -15,6 +15,12 @@ export function dayHeading(date: string, tz: string) {
   return date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : dayShort(date);
 }
 
+// The day in a shift's own detail: today and tomorrow in words, with the date after tomorrow so it is still findable.
+export function whenDay(date: string, tz: string) {
+  const today = nowIn(tz).date;
+  return date === today ? "Today" : date === addDays(today, 1) ? `Tomorrow, ${dayShort(date)}` : dayShort(date);
+}
+
 // A shift's length in the words a student says it: "2 h", "1 h 15 min", "45 min".
 export function lengthLabel(start: string, end: string) {
   const m = minutes(end) - minutes(start);

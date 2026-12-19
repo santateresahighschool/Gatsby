@@ -8,7 +8,7 @@ import { ThreadArc } from "@/ui/wordmark";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
 import { ordinal, say, type Reason } from "./errors";
-import { lengthLabel } from "./fmt";
+import { lengthLabel, whenDay } from "./fmt";
 
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
 export type Failure = { shiftId: string; reason: Reason; retry?: () => void };
@@ -51,7 +51,7 @@ export function ShiftDetail(p: Props) {
       <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 min-[900px]:grid-cols-[64px_1fr]">
         <dt className="text-ink-3">When</dt>
         <dd>
-          {sc.dayLabel(shift.date).replace("Today, ", "")}, {range(shift.start, shift.end)}
+          {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
         </dd>
         <dt className="text-ink-3">Length</dt>
         <dd>{lengthLabel(shift.start, shift.end)}</dd>
@@ -60,7 +60,17 @@ export function ShiftDetail(p: Props) {
         <dt className="text-ink-3">Credit</dt>
         <dd>{shift.creditRule === "actual" ? "Actual time" : "Fixed hours"}</dd>
         <dt className="text-ink-3">Spots</dt>
-        <dd>{entry?.slot === "waitlist" ? `Waitlist: you're ${ordinal(entry.position ?? 1)}` : `${Math.max(0, left)} of ${shift.capacity} left`}</dd>
+        <dd>
+          {entry?.slot === "waitlist" ? (
+            `Waitlist: you're ${ordinal(entry.position ?? 1)}`
+          ) : (
+            <>
+              {entry && <span className="font-medium text-accent">{"You're in"}</span>}
+              {entry && " · "}
+              {left <= 0 ? `Full, ${shift.capacity} of ${shift.capacity} taken` : `${left} of ${shift.capacity} left`}
+            </>
+          )}
+        </dd>
       </dl>
       <Actions {...p} />
     </div>

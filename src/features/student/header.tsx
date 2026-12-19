@@ -43,24 +43,36 @@ export function Pills<T extends string>({
   value,
   onChange,
 }: {
-  items: { id: T; label: string }[];
+  items: { id: T; label: string; count?: number }[];
   value: T;
   onChange: (v: T) => void;
 }) {
+  // Arrow keys move between tabs, and only the selected tab sits in the tab order (the tablist pattern).
+  const step = (e: React.KeyboardEvent, i: number) => {
+    const to = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+    if (to === null) return;
+    e.preventDefault();
+    const next = items[(to + items.length) % items.length];
+    onChange(next.id);
+    (e.currentTarget.parentElement?.children[items.indexOf(next)] as HTMLElement | undefined)?.focus();
+  };
   return (
     <div role="tablist" className="flex gap-1 px-4 pt-3 pb-1 min-[900px]:px-5">
-      {items.map((i) => (
+      {items.map((i, n) => (
         <button
           key={i.id}
           role="tab"
           aria-selected={value === i.id}
+          tabIndex={value === i.id ? 0 : -1}
           onClick={() => onChange(i.id)}
+          onKeyDown={(e) => step(e, n)}
           className={cn(
             "h-11 rounded-full px-4 text-[16px] font-medium transition-colors active:opacity-60 min-[900px]:h-9",
-            value === i.id ? "bg-panel text-ink" : "text-ink-3",
+            value === i.id ? "bg-panel text-ink" : "text-ink-3 min-[900px]:hover:bg-panel/60 min-[900px]:hover:text-ink-2",
           )}
         >
           {i.label}
+          {!!i.count && <span className="num ml-1.5 text-ink-3">{i.count}</span>}
         </button>
       ))}
     </div>
