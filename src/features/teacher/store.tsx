@@ -35,6 +35,7 @@ type Store = {
   addHours: (studentIds: string[], delta: number, reason: string) => void;
   setTime: (id: string, key: "checkedIn" | "checkedOut", v: string) => void;
   setGrade: (id: string, grade: number) => void;
+  setName: (id: string, name: string) => void;
   createShifts: (d: Draft) => void;
   addLedger: (studentId: string, delta: number, reason: string) => void;
   creating: { open: boolean; prefill: Partial<Draft> };
@@ -76,6 +77,7 @@ export function TeacherProvider({
   const [signups, setSignups] = useState(baseSignups);
   const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
   const [grades, setGrades] = useState<Record<string, number>>({});
+  const [nameOf, setNameOf] = useState<Record<string, string>>({});
   // Fresh server data already carries saved hours, so the local additions are dropped with it.
   const [seenStudents, setSeenStudents] = useState(baseStudents);
   if (seenStudents !== baseStudents) {
@@ -107,15 +109,15 @@ export function TeacherProvider({
   const students = useMemo<StudentRow[]>(() => {
     const all = baseStudents.map((s) => {
       const extra = (extraLedger[s.id] ?? []).filter((e) => !e.voidedReason).reduce((n, e) => n + e.hours, 0);
-      return { ...s, grade: grades[s.id] ?? s.grade, goal, hours: s.hours + extra, rank: 0 };
+      return { ...s, name: nameOf[s.id] ?? s.name, grade: grades[s.id] ?? s.grade, goal, hours: s.hours + extra, rank: 0 };
     });
     all.sort((a, b) => b.hours - a.hours);
     return all.map((s, i) => ({ ...s, rank: i + 1 }));
-  }, [baseStudents, extraLedger, grades, goal]);
+  }, [baseStudents, extraLedger, grades, nameOf, goal]);
 
   const names = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.name])), [students]);
   const gradeOf = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.grade])), [students]);
-  const { mark, remove, addToShift, addHours, setTime, setGrade } = useWrites({ signups, setSignups, setExtra, setGrades, shifts, grades: gradeOf, names });
+  const { mark, remove, addToShift, addHours, setTime, setGrade, setName } = useWrites({ signups, setSignups, setExtra, setGrades, setNameOf, shifts, grades: gradeOf, names });
 
   const createShifts = useCallback((d: Draft) => {
     const title = d.title.trim();
@@ -200,6 +202,7 @@ export function TeacherProvider({
     addHours,
     setTime,
     setGrade,
+    setName,
     createShifts,
     addLedger,
     creating,

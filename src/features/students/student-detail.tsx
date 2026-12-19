@@ -15,9 +15,10 @@ const sign = (n: number) => (n > 0 ? `+${hours(n)}` : n < 0 ? `−${hours(-n)}` 
 const GRID = "grid grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)_72px] items-center gap-3 max-[899px]:grid-cols-[minmax(0,1fr)_auto] max-[899px]:gap-y-0.5";
 
 export function StudentDetail({ id, name, term, termStart, terms, ledger }: { id: string; name: string; term: string; termStart: string | null; terms: TermStart[]; ledger: HoursEntry[] }) {
-  const { students, extraLedger, setGrade } = useTeacher();
+  const { students, extraLedger, setGrade, setName } = useTeacher();
   const [editing, setEditing] = useState(false);
   const s = students.find((x) => x.id === id);
+  const shownName = s?.name ?? name;
   const total = s?.hours ?? 0;
   const goal = s?.goal ?? 0;
   // A saved adjustment is in both lists once the page reloads, so the page's copy wins.
@@ -27,11 +28,11 @@ export function StudentDetail({ id, name, term, termStart, terms, ledger }: { id
 
   return (
     <>
-      <ViewHeader crumbs={[{ label: "People", href: "/teacher/students" }, name]} />
+      <ViewHeader crumbs={[{ label: "People", href: "/teacher/students" }, shownName]} />
       <div className="flex min-h-0 flex-1 max-[899px]:flex-col max-[899px]:overflow-y-auto">
         <div className="scroll-y flex-1 max-[899px]:flex-none max-[899px]:overflow-visible">
           <div className="max-w-[720px] px-8 py-8 max-[899px]:px-4 max-[899px]:py-6">
-            <h1 className="display text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{name}</h1>
+            <h1 className="display text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{shownName}</h1>
             <div className="mt-8 flex items-center max-[899px]:mt-5 justify-between gap-4">
               <div className="num text-[28px] leading-8 font-medium">
                 {hours(total)} <span className="text-[13px] font-normal text-ink-3">of {hours(goal)} h</span>
@@ -67,6 +68,9 @@ export function StudentDetail({ id, name, term, termStart, terms, ledger }: { id
         </div>
 
         <aside className="scroll-y w-[280px] shrink-0 border-l border-line p-4 max-[899px]:w-full max-[899px]:overflow-visible max-[899px]:border-t max-[899px]:border-l-0 max-[899px]:px-4 max-[899px]:pb-8">
+          <PropertyRow label="Name" edit={{ kind: "text", current: shownName, onSave: (v) => setName(id, v) }}>
+            {shownName}
+          </PropertyRow>
           <PropertyRow
             label="Grade"
             edit={{
