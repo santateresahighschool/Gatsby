@@ -5,6 +5,8 @@ import { JoinForm } from "@/features/join/join-form";
 import { joinMetadata } from "@/features/join/meta";
 import { words } from "@/features/join/errors";
 import { signOut } from "@/features/auth/actions";
+import { isWebmailEmail } from "@/features/auth/schools";
+import { getPerson, homeFor } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
 import { Wordmark } from "@/ui/wordmark";
@@ -22,6 +24,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const [info, claims] = await Promise.all([infoFor(token), supabase.auth.getClaims()]);
   const email = (claims.data?.claims?.email as string | undefined) ?? "";
   const signedIn = !!claims.data?.claims;
+  const person = signedIn ? await getPerson() : null;
+  // A personal address can never join a student link, so say so before the form instead of after it is filled in.
+  const personal = signedIn && !!info && info.kind === "student" && !info.member && !!email && (await isWebmailEmail(email));
   // Google sign-ins carry the person's name; code sign-ins leave the field empty.
   const meta = (claims.data?.claims?.user_metadata ?? {}) as { full_name?: string; name?: string };
   const defaultName = meta.full_name ?? meta.name ?? "";
@@ -31,9 +36,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
       {!info ? (
         <div className="mt-12 flex w-full flex-col gap-6">
           <p className="text-center text-[17px] text-balance text-ink-2">{words("link_invalid")}</p>
-          <Link href="/sign-in" className="contents">
+          <Link href={person ? homeFor(person) : signedIn ? "/" : "/sign-in"} className="contents">
             <Button variant="ink" size="lg" tabIndex={-1}>
-              Sign in
+              {person ? (person.role === "student" ? "Go to my shifts" : "Go to my page") : signedIn ? "Go home" : "Sign in"}
             </Button>
           </Link>
         </div>
@@ -42,14 +47,28 @@ export default async function Page({ params }: { params: Promise<{ token: string
           <h1 className="display text-center text-[28px] leading-9">{info.name}</h1>
           {signedIn ? (
             <>
-              <form action={signOut} className="-mt-3 flex flex-col items-center gap-1">
-                <input type="hidden" name="next" value={`/join/${token}`} />
-                <p className="text-[15px] break-all text-ink-2">Joining as {email}</p>
-                <button type="submit" className="hit text-[15px] text-ink-2 underline underline-offset-2">
-                  Use a different email
-                </button>
-              </form>
-              <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} groups={info.groups} />
+              {personal ? (
+                <form action={signOut} className="flex flex-col gap-4">
+                  <input type="hidden" name="next" value={`/join/${token}`} />
+                  <p role="alert" className="text-center text-[17px] text-balance break-words text-ink-2">
+                    {email} is a personal address. Use your school email to join {info.name}.
+                  </p>
+                  <Button type="submit" variant="ink" size="lg">
+                    Use a different email
+                  </Button>
+                </form>
+              ) : (
+                <>
+                  <form action={signOut} className="-mt-3 flex flex-col items-center gap-1">
+                    <input type="hidden" name="next" value={`/join/${token}`} />
+                    <p className="text-[15px] break-all text-ink-2">Joining as {email}</p>
+                    <button type="submit" className="hit text-[15px] text-ink-2 underline underline-offset-2">
+                      Use a different email
+                    </button>
+                  </form>
+                  <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} groups={info.groups} />
+                </>
+              )}
             </>
           ) : (
             <>
