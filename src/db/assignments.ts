@@ -38,3 +38,10 @@ export async function getMyAssignments(): Promise<MyAssignment[]> {
   const rows = await rpc<Row[]>("my_assignments");
   return rows.map((r) => ({ id: r.id as string, shiftId: r.shift_id as string, title: r.title as string, location: (r.location as string) ?? "", startsAt: r.starts_at as string, endsAt: r.ends_at as string, answer: r.answer as AssignAnswer, assignedBy: (r.assigned_by as string) ?? "" }));
 }
+
+// The people on the nearest earlier shift of the same event, for the "Same as last time" chip.
+export async function previousAssignees(shiftId: string): Promise<{ date: string; ids: string[] } | null> {
+  const rows = await rpc<Row[]>("previous_assignees", { p_shift_id: shiftId });
+  if (!rows.length) return null;
+  return { date: rows[0].on_date as string, ids: rows.map((r) => r.person_id as string) };
+}

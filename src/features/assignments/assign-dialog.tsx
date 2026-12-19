@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Assignable, Assigned, ShiftWithCounts } from "@/db/types";
 import { touchFirst } from "@/lib/keyboard-inset";
 import { cn } from "@/lib/cn";
@@ -56,6 +56,9 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const [grade, setGrade] = useState<number | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [sure, setSure] = useState(false);
+  const [previous, setPrevious] = useState<{ date: string; ids: string[] } | null>(null);
+  const [cur, setCur] = useState(-1);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
     const r = await loadRoster(shift.id);
@@ -63,6 +66,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
     setError("");
     setAssigned(r.assigned);
     setPeople(r.people);
+    setPrevious(r.previous);
   }, [shift.id]);
   useEffect(() => {
     // Fetch once per shift; the roster is the server's answer, never a cache of it.
@@ -79,6 +83,18 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const free = rows.filter((p) => !asked.has(p.personId));
   const allPicked = free.length > 0 && free.every((p) => picked.has(p.personId));
 
+  // "Same as last time": the people from the last shift of this event who can still be asked here.
+  const again = useMemo(() => (previous ? people.filter((p) => previous.ids.includes(p.personId) && !asked.has(p.personId)) : []), [previous, people, asked]);
+  const againAll = again.length > 0 && again.every((p) => picked.has(p.personId));
+
+  // W and S (or J and K, or the arrows) walk the list, Space picks: the whole roster without the mouse.
+  const move = (d: number) => {
+    const n = rows.length;
+    if (!n) return;
+    const next = Math.min(n - 1, Math.max(0, cur + d));
+    setCur(next);
+    listRef.current?.querySelector(`[data-row="${next}"]`)?.scrollIntoView({ block: "nearest" });
+  };
   const choose = (next: Set<string>) => {
     setPicked(next);
     setSure(false);
@@ -135,6 +151,23 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
           e.preventDefault();
           send();
+          return;
+        }
+        if (e.altKey || e.metaKey || e.ctrlKey) return;
+        const typing = (e.target as HTMLElement).tagName === "INPUT" && (e.target as HTMLInputElement).type === "text";
+        const k = e.key;
+        // In the search box only the arrows move, since W and S are letters there.
+        if (k === "ArrowDown" || (!typing && (k.toLowerCase() === "s" || k.toLowerCase() === "j"))) {
+          e.preventDefault();
+          if (typing) listRef.current?.focus();
+          move(1);
+        } else if (k === "ArrowUp" || (!typing && (k.toLowerCase() === "w" || k.toLowerCase() === "k"))) {
+          e.preventDefault();
+          if (typing) listRef.current?.focus();
+          move(-1);
+        } else if (!typing && (k === " " || k.toLowerCase() === "x") && cur >= 0 && rows[cur] && !asked.has(rows[cur].personId)) {
+          e.preventDefault();
+          toggle(rows[cur].personId);
         }
       }}
     >
@@ -163,14 +196,26 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
           </button>
         </div>
       </div>
-      <div className="scroll-y flex max-h-[min(320px,45dvh)] min-h-24 flex-col px-2 pb-1">
+      {again.length > 0 && previous && (
+        <div className="px-4 pb-1 max-[899px]:px-5">
+          <button
+            onClick={() => choose(againAll ? new Set([...picked].filter((id) => !again.some((p) => p.personId === id))) : new Set([...picked, ...again.map((p) => p.personId)]))}
+            aria-pressed={againAll}
+            className={cn("num h-7 rounded-control border border-line px-3 text-[13px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:text-[15px]", againAll && "bg-panel font-medium text-ink")}
+          >
+            Same as {dayShort(previous.date)} ({again.length})
+          </button>
+        </div>
+      )}
+      <div ref={listRef} tabIndex={-1} onFocus={(e) => e.target === e.currentTarget && cur < 0 && setCur(0)} className="scroll-y flex max-h-[min(320px,45dvh)] min-h-24 flex-col px-2 pb-1 outline-none">
         {error && <p role="alert" className="px-2 py-4 text-bad">{error}</p>}
         {!error && assigned === null && <p className="px-2 py-6 text-ink-3">Loading</p>}
         {!error && assigned !== null && rows.length === 0 && <p className="px-2 py-6 text-ink-3">Nobody matches.</p>}
-        {rows.map((p) => {
+        {rows.map((p, i) => {
           const a = asked.get(p.personId);
+          const here = i === cur ? "bg-panel" : "";
           return a ? (
-            <div key={p.personId} className="flex min-h-8 items-center gap-2 rounded-control px-2 text-[13px] max-[899px]:min-h-11 max-[899px]:text-[16px]">
+            <div key={p.personId} data-row={i} className={cn("flex min-h-8 items-center gap-2 rounded-control px-2 text-[13px] max-[899px]:min-h-11 max-[899px]:text-[16px]", here)}>
               <span className="min-w-0 flex-1 truncate">
                 {p.name} <GradeChip grade={p.grade} />
               </span>
@@ -180,8 +225,8 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
               </button>
             </div>
           ) : (
-            <label key={p.personId} className="flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2 text-[13px] hover:bg-panel max-[899px]:min-h-11 max-[899px]:text-[16px]">
-              <input type="checkbox" checked={picked.has(p.personId)} onChange={() => toggle(p.personId)} className="size-4 accent-[var(--accent)]" />
+            <label key={p.personId} data-row={i} className={cn("flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2 text-[13px] hover:bg-panel max-[899px]:min-h-11 max-[899px]:text-[16px]", here)}>
+              <input type="checkbox" checked={picked.has(p.personId)} onChange={() => toggle(p.personId)} tabIndex={-1} className="size-4 accent-[var(--accent)]" />
               <span className="min-w-0 flex-1 truncate">
                 {p.name} <GradeChip grade={p.grade} />
               </span>

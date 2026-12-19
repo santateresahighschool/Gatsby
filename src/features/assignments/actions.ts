@@ -2,7 +2,7 @@
 
 // Assigning people to a shift (onb3 ask D). Each action calls the db door and returns a result the screen can show.
 import { revalidatePath } from "next/cache";
-import { answerAssignment, assignToShift, listAssignable, listAssigned, unassignFromShift } from "@/db/assignments";
+import { answerAssignment, assignToShift, listAssignable, listAssigned, previousAssignees, unassignFromShift } from "@/db/assignments";
 import type { AssignAnswer, Assignable, Assigned } from "@/db/types";
 import { reasonOf, say } from "@/features/student/errors";
 
@@ -18,7 +18,7 @@ const words = (e: unknown) => {
   return WORDS[m] ?? say(reasonOf(m));
 };
 
-export type Roster = { ok: true; assigned: Assigned[]; people: Assignable[] } | { ok: false; error: string };
+export type Roster = { ok: true; assigned: Assigned[]; people: Assignable[]; previous: { date: string; ids: string[] } | null } | { ok: false; error: string };
 export type Assigns = { ok: true; added: string[]; skipped: number } | { ok: false; error: string };
 export type Plain = { ok: true } | { ok: false; error: string };
 export type Answered = { ok: true; answer: AssignAnswer; slot: "confirmed" | "waitlist" | null } | { ok: false; error: string };
@@ -26,8 +26,9 @@ export type Answered = { ok: true; answer: AssignAnswer; slot: "confirmed" | "wa
 export async function loadRoster(shiftId: string): Promise<Roster> {
   if (!UUID.test(shiftId)) return { ok: false, error: say("shift_not_found") };
   try {
-    const [assigned, people] = await Promise.all([listAssigned(shiftId), listAssignable(shiftId)]);
-    return { ok: true, assigned, people };
+    // The last-time crew is a nicety: if it cannot load, the roster still opens.
+    const [assigned, people, previous] = await Promise.all([listAssigned(shiftId), listAssignable(shiftId), previousAssignees(shiftId).catch(() => null)]);
+    return { ok: true, assigned, people, previous };
   } catch (e) {
     return { ok: false, error: words(e) };
   }
