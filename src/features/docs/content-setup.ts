@@ -84,7 +84,7 @@ export const SETUP: Doc[] = [
       {
         heading: "Disconnect or revoke",
         body: [
-          "To disconnect, open Settings, press Reconnect on the Canvas row and choose Disconnect, which deletes the stored token at once. There is no Undo, because bringing it back would need the token again, so Reconnect asks for it afresh.",
+          "To disconnect, open Settings, press Reconnect on the Canvas row and choose Disconnect, then confirm, which deletes the stored token. There is no Undo, because bringing it back would need the token again, so Reconnect asks for it afresh.",
           "To cut Gatsby off from the Canvas side, go to Account, Settings, Approved Integrations in Canvas and delete the token. Gatsby can no longer read or write, and your Canvas grades stay as they are.",
         ],
       },

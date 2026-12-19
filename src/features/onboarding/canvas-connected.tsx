@@ -15,6 +15,7 @@ const NOTHING_WRITTEN = "Gatsby will not write anything to Canvas until you conf
 // The connected screen of the Canvas panel (ADR 0079). The holder picks the assignment grades go to and chooses which
 // other admins may send grades; any other admin only sees who connected it and whether they may send.
 export function CanvasConnected({ access, students, onAgain, onDisconnect, onClose, onChanged }: { access: Connected; students: string; onAgain: () => void; onDisconnect: () => void; onClose: () => void; onChanged: () => void }) {
+  const [sure, setSure] = useState(false);
   return (
     <>
       <p className="text-[15px] text-ink-2">
@@ -28,21 +29,35 @@ export function CanvasConnected({ access, students, onAgain, onDisconnect, onClo
           <Senders admins={access.admins} onChanged={onChanged} />
         </>
       )}
-      <div className="flex justify-end gap-2">
-        {access.holder && (
-          <>
-            <Button variant="outline" onClick={onDisconnect} className="max-[899px]:h-11">
+      {sure ? (
+        <div className="flex flex-col gap-3" role="group" aria-label="Confirm disconnect">
+          <p className="text-[15px] text-ink md:text-[13px]">Disconnect Canvas? It deletes the saved token, so you will need a new one to connect again.</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setSure(false)} autoFocus className="max-[899px]:h-11">
+              Keep it
+            </Button>
+            <Button variant="ink" onClick={onDisconnect} className="max-[899px]:h-11">
               Disconnect
             </Button>
-            <Button variant="outline" onClick={onAgain} className="max-[899px]:h-11">
-              Reconnect
-            </Button>
-          </>
-        )}
-        <Button variant="ink" onClick={onClose} className="max-[899px]:h-11">
-          Done
-        </Button>
-      </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex justify-end gap-2">
+          {access.holder && (
+            <>
+              <Button variant="outline" onClick={() => setSure(true)} className="max-[899px]:h-11">
+                Disconnect
+              </Button>
+              <Button variant="outline" onClick={onAgain} className="max-[899px]:h-11">
+                Reconnect
+              </Button>
+            </>
+          )}
+          <Button variant="ink" onClick={onClose} className="max-[899px]:h-11">
+            Done
+          </Button>
+        </div>
+      )}
     </>
   );
 }
