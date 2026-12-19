@@ -1,4 +1,4 @@
-import { addDays, dayShort, minutes, nowIn } from "@/lib/time";
+import { addDays, dayShort, minutes, nowIn, range } from "@/lib/time";
 
 // Student-local until the shared formatter in src/lib/format.ts lands; swap the import then.
 export function fmtHours(n: number) {
@@ -19,6 +19,11 @@ export function dayHeading(date: string, tz: string) {
 export function whenDay(date: string, tz: string) {
   const today = nowIn(tz).date;
   return date === today ? "Today" : date === addDays(today, 1) ? `Tomorrow, ${dayShort(date)}` : dayShort(date);
+}
+
+// The shift a clash is with, told by name and time so two shifts with one title can be told apart.
+export function clashLabel(s: { title: string; start: string; end: string }) {
+  return `${s.title}, ${range(s.start, s.end)}`;
 }
 
 // A shift's length in the words a student says it: "2 h", "1 h 15 min", "45 min".

@@ -20,7 +20,7 @@ test("unknown or empty messages are a plain failure, never a raw code", () => {
 });
 
 test("overlap names the clashing shift when the client knows it", () => {
-  assert.equal(say("overlap", "Library shelving"), "You're at Library shelving then.");
+  assert.equal(say("overlap", "Library shelving, 6:30 – 7:30 PM"), "You're already at Library shelving, 6:30 – 7:30 PM.");
   assert.equal(say("overlap"), "You have another shift then.");
 });
 
