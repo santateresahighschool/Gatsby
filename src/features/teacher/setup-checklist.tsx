@@ -16,7 +16,7 @@ import { inviteMessage, shareLabel } from "@/features/join/invite-link";
 import { useSchoolName } from "./school-identity";
 import { PosterActions } from "@/features/join/qr-poster";
 import { useTeacher } from "./store";
-import { setupDone, setupProgress, stillArriving, type Setup } from "./setup-steps";
+import { reviewLine, setupDone, setupProgress, stillArriving, type Setup } from "./setup-steps";
 
 export type { Setup };
 
@@ -98,6 +98,21 @@ export function WaitingRow({ count }: { count: number }) {
         {count === 1 ? "1 staff member asked to join your school." : `${count} staff members asked to join your school.`}
       </span>
       <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
+        Review
+      </Button>
+    </div>
+  );
+}
+
+// Pending hours show on Today for every adviser, since on a phone the Review badge sits in the tab bar and is easy to miss.
+export function ReviewRow({ count }: { count: number }) {
+  const router = useRouter();
+  if (count < 1) return null;
+  return (
+    <div className="flex min-h-9 items-center gap-3 border-b border-line px-4 max-[899px]:min-h-14 max-[899px]:text-[16px]">
+      <Glyph state="review" />
+      <span className="min-w-0 flex-1 truncate">{reviewLine(count)}</span>
+      <Button variant="outline" onClick={() => router.push("/teacher/review")} className={btn}>
         Review
       </Button>
     </div>

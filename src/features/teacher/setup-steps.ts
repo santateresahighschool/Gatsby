@@ -16,3 +16,6 @@ export function setupProgress(done: ReturnType<typeof setupDone>) {
 
 // The list stays while some of the roster has joined and the rest has not, so the share buttons are there for the second wave.
 export const stillArriving = (setup: Setup, students: number) => setup.studentsIn > 0 && setup.studentsIn < students;
+
+// Today's prompt for finished sessions waiting on a verdict, the same count as the Review badge.
+export const reviewLine = (n: number) => (n === 1 ? "1 hour request to review." : `${n} hour requests to review.`);
