@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { TOUR_STEPS, deviceOf, isStray, lineFor, shouldStart, targetsFor, tourKey } from "./tour-steps.ts";
+import { deviceOf, isStray, lineFor, routeMet, sameBox, SETTLE_MS, settling, shouldStart, targetsFor, TOUR_STEPS, tourKey } from "./tour-steps.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { ROUTES } from "../teacher/nav-tree.ts";
 
@@ -74,4 +74,27 @@ test("tour: a step that names a section uses the label the rail and More sheet s
   assert.match(s?.line ?? "", /^People /);
   assert.match(s?.phoneLine ?? "", /Tap More, then People\.$/);
   assert.doesNotMatch(`${s?.line} ${s?.phoneLine}`, /Students/);
+});
+
+test("tour: the shift step has a spotlight on the New shift control", () => {
+  const s = (TOUR_STEPS as Step[]).find((x) => x.id === "shift") as Step;
+  assert.deepEqual(targetsFor(s), ['[data-tour="new-shift"]']);
+});
+
+test("tour: the ring keeps measuring until a sliding sheet has settled, then stops", () => {
+  assert.equal(settling(1000, 1000), true);
+  assert.equal(settling(1000 + SETTLE_MS - 1, 1000), true);
+  assert.equal(settling(1000 + SETTLE_MS, 1000), false);
+  const a = { top: 540, left: 8, width: 374, height: 56 };
+  assert.equal(sameBox(a, { ...a }), true);
+  assert.equal(sameBox(a, { ...a, top: 774 }), false);
+  assert.equal(sameBox(a, null), false);
+  assert.equal(sameBox(null, null), true);
+});
+
+test("tour: a section step is done on pages inside the section, not on a lookalike path", () => {
+  assert.equal(routeMet("/teacher/students", "/teacher/students"), true);
+  assert.equal(routeMet("/teacher/students/import", "/teacher/students"), true);
+  assert.equal(routeMet("/teacher/students-old", "/teacher/students"), false);
+  assert.equal(routeMet("/teacher", "/teacher/students"), false);
 });
