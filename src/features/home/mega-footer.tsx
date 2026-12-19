@@ -8,7 +8,7 @@ const column = "mx-auto flex max-w-[1120px] flex-col items-center px-6 pt-24 tex
 const link = "flex min-h-11 items-center hover:text-ink";
 const LINKS = [
   ["/pricing", "Pricing"],
-  ["/guides", "Articles"],
+  ["/guides", "Guides"],
   ["/docs", "Docs"],
   ["/student-data", "Student data"],
   ["/privacy", "Privacy"],
@@ -21,7 +21,7 @@ export function MegaFooter() {
       <div className={column}>
         <p className={cn("max-w-[12ch] lg:max-w-[16ch]", closing)}>Run your student body on Gatsby.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3 text-[15px]">
-          <SignInLink className={cn(pill, inkPill, "h-11 px-6")} />
+          <SignInLink className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
         </div>
         <nav aria-label="Footer" className="mt-24 flex flex-wrap justify-center gap-x-6 text-[15px] text-ink-2 lg:mt-32 lg:gap-x-8">
           {LINKS.map(([href, label]) => (
@@ -34,7 +34,7 @@ export function MegaFooter() {
             Why Gatsby?
           </button>
           <a href="https://antiwhisper.com" className={link}>
-            Made by Antiwhisper
+            A product of Antiwhisper
           </a>
         </nav>
       </div>

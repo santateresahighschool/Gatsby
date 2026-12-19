@@ -22,7 +22,7 @@ const ART: Record<string, () => React.ReactNode> = {
   staff: StaffVignette,
 };
 
-// The public front page (ADR 0051): a hairline header, one left edge for the headline and buttons, a console that grows past the column as it comes up, a static logo wall, the pricing tiers, one section per feature with its own picture and walk-through, the safety promises, then the closing footer.
+// The public front page (ADR 0051): a hairline header, one left edge for the headline and buttons, a console that grows past the column as it comes up, a static logo wall, one section per feature with its own picture and walk-through, the safety promises, the pricing tiers, then the closing footer.
 export function Home() {
   return (
     <div className="overflow-x-clip text-base">
@@ -39,7 +39,7 @@ export function Home() {
           </h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">For ASB advisors: sign-ups, QR check-in, volunteer hours and Canvas grades in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
-            <SignInLink className={cn(pill, inkPill, "h-11 px-6")} />
+            <SignInLink className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
           </div>
           <p className="mt-4 text-[15px] text-ink-2">Free during the beta</p>
         </section>
@@ -52,13 +52,6 @@ export function Home() {
           <Partners />
         </div>
 
-        <section id="pricing" aria-labelledby="pricing-h" className="mt-24 scroll-mt-24 lg:mt-32">
-          <h2 id="pricing-h" className="text-[40px] leading-[1.05] font-medium tracking-[-0.035em] lg:text-[56px]">
-            Pricing
-          </h2>
-          <PricingTiers level="h3" className="mt-8 lg:mt-12" />
-        </section>
-
         <div className="mt-32 flex flex-col gap-24 lg:gap-32">
           {FEATURES.map((f, i) => (
             <FeatureSection key={f.id} f={f} flip={i % 2 === 1} />
@@ -68,6 +61,13 @@ export function Home() {
         <div className="mt-32">
           <Safety />
         </div>
+
+        <section id="pricing" aria-labelledby="pricing-h" className="mt-32 scroll-mt-24">
+          <h2 id="pricing-h" className="text-[40px] leading-[1.05] font-medium tracking-[-0.035em] lg:text-[56px]">
+            Pricing
+          </h2>
+          <PricingTiers level="h3" className="mt-8 lg:mt-12" />
+        </section>
       </main>
       <MegaFooter />
     </div>

@@ -31,7 +31,7 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
       </main>
       <footer className="flex flex-wrap items-center justify-center gap-x-5 text-base text-ink-2">
         <a href="https://antiwhisper.com" className="basis-full py-3 text-center hover:text-ink">
-          Made by Antiwhisper
+          A product of Antiwhisper
         </a>
         <Link href="/" className="py-3 hover:text-ink">
           Home

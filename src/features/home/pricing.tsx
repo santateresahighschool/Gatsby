@@ -45,7 +45,7 @@ export function PricingTiers({ level = "h2", className }: { level?: "h2" | "h3";
           Limited beta
         </H>
         <p className={cn(price, "mt-6")}>Free</p>
-        <p className="mt-2 text-bg/70">Sign up and verify your school.</p>
+        <p className="mt-2 text-bg/70">Set up in a few minutes. No card needed.</p>
         <List dark items={["Sign-ups and waitlists", "QR check-in", "Review and volunteer hours", "Grades to Canvas", "Staff duties and stipends"]} />
         <Foot>
           <SignInLink className={cn(pill, cta, "mt-auto self-start bg-bg text-ink hover:bg-bg/90")} />
