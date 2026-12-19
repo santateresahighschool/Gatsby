@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import { useDeviceChoice } from "@/lib/device";
 import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { fmtHours } from "./fmt";
+import { catchUpLine } from "./board-text";
 import { Header, Pills } from "./header";
 
 export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
@@ -16,10 +17,6 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   const ranks = useFlag("ranks_to_students");
   // A student without a grade has no grade board, so they see the school's.
   const scope = !hasGrade ? "school" : gradeOnly ? "grade" : pick;
-  const short = (n: string) => {
-    const [first, last] = n.split(" ");
-    return last ? `${first} ${last[0]}.` : first;
-  };
 
   // My row gets a pinned copy above the tab bar (or at the top) only once the real row is fully out of view, so the copy never
   // slides over a neighbour the way a sticky row does when it is just barely off screen.
@@ -36,17 +33,17 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   // The one extra line under my row: how far the next person up is, by the same tenth-of-an-hour ties the ranks use.
   const mine = scoped.find((r) => r.id === viewerId);
   const above = mine && earned.length ? scoped.filter((r) => key(r.hours) > key(mine.hours)).sort((a, b) => a.hours - b.hours)[0] : undefined;
-  const catchUp = above && mine ? `${fmtHours(above.hours - mine.hours)} h to catch ${short(above.name)}` : null;
+  const catchUp = above && mine ? catchUpLine(above.hours - mine.hours, place(above.hours)) : null;
   const list: Line[] = earned.map((r) => ({
     id: r.id,
-    label: r.id === viewerId ? "You" : short(r.name),
+    label: r.id === viewerId ? "You" : r.name,
     rank: `${tied(r.hours) ? "=" : ""}${place(r.hours)}`,
     hours: r.hours,
     me: r.id === viewerId,
   }));
   if (zeros.length === 1) {
     const r = zeros[0];
-    list.push({ id: r.id, label: r.id === viewerId ? "You" : short(r.name), rank: String(earned.length + 1), hours: 0, me: r.id === viewerId });
+    list.push({ id: r.id, label: r.id === viewerId ? "You" : r.name, rank: String(earned.length + 1), hours: 0, me: r.id === viewerId });
   } else if (zeros.length > 1) {
     const me = zeros.some((r) => r.id === viewerId);
     list.push({ id: "zeros", label: me ? `You and ${zeros.length - 1} more` : `${zeros.length} students`, rank: `=${earned.length + 1}`, hours: 0, me });
@@ -77,7 +74,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         />
       )}
       <div className="px-5 pt-2">
-        {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your teacher." : "No one yet."}</p>}
+        {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your adviser." : "No one yet."}</p>}
         {list.map((r) => (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
             <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />

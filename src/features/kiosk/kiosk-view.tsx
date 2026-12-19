@@ -20,8 +20,8 @@ const REFUSED: Record<string, string> = {
   outside_window: "Check-in isn't open for this shift right now.",
   shift_not_today: "Check-in isn't open for this shift right now.",
   already_checked_in: "You're already checked in.",
-  not_signed_up: "You're not signed up for this shift. Ask a teacher.",
-  waitlisted_cannot_attend: "You're on the waitlist. Ask a teacher.",
+  not_signed_up: "You're not signed up for this shift. Ask your adviser.",
+  waitlisted_cannot_attend: "You're on the waitlist. Ask your adviser.",
 };
 
 const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code now", name: "Unlock", pause: "Unlock" };
@@ -61,7 +61,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
     (p: DoorName, unlock: string) => {
       setArrived((f) => [p.display_name, ...f.filter((n) => n !== p.display_name)].slice(0, 3));
       if (!live) return;
-      const failed = (error: string) => (setNotice(REFUSED[error] ?? "That didn't go through. Ask a teacher."), sync());
+      const failed = (error: string) => (setNotice(REFUSED[error] ?? "That didn't go through. Ask your adviser."), sync());
       checkInByName(shiftId, unlock, p.person_id).then((r) => (r.ok ? sync() : failed(r.error)), () => failed("failed"));
     },
     [live, shiftId, sync],

@@ -38,14 +38,12 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
     <div className="flex flex-col gap-4">
       {!member && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="join-name" className="text-[15px] text-ink-2">
-            Your name
-          </label>
           <input
             id="join-name"
             name="name"
             autoComplete="name"
             maxLength={80}
+            aria-label="Your first and last name"
             placeholder="First and last name"
             value={who}
             onChange={(e) => setWho(e.target.value)}
@@ -72,7 +70,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
       )}
       {needsGrade && (
         <>
-          <p id="join-period" className="text-center text-[17px]">Which period is your ASB class?</p>
+          <p id="join-period" className="text-center text-[17px]">Your ASB period (skip if you don&apos;t know)</p>
           <div role="radiogroup" aria-labelledby="join-period" className="grid grid-cols-7 gap-1.5">
             {PERIODS.map((n) => (
               <Button
@@ -92,7 +90,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
       )}
       {needsGrade && groups.length > 0 && (
         <>
-          <p id="join-groups" className="text-center text-[17px]">Are you in any of these?</p>
+          <p id="join-groups" className="text-center text-[17px]">Your groups (optional)</p>
           <div role="group" aria-labelledby="join-groups" className="flex flex-wrap justify-center gap-2">
             {groups.map((g) => (
               <Button key={g.id} aria-pressed={picked.includes(g.id)} variant={picked.includes(g.id) ? "ink" : "outline"} size="pill" className="w-auto" onClick={() => toggle(g.id)}>
