@@ -13,7 +13,7 @@ import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
 import { useHotkeys } from "./use-hotkeys";
 import { KioskLink, LiveCells } from "./live-cells";
-import { SetupChecklist, WaitingRow, type Setup } from "./setup-checklist";
+import { ReviewRow, SetupChecklist, WaitingRow, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
 
 type Group = { id: "live" | "later" | "done" | "soon"; label: string; glyph: GlyphState; rows: ShiftWithCounts[] };
@@ -26,7 +26,7 @@ function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
 }
 
 export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?: Setup } = {}) {
-  const { shifts, openCreate } = useTeacher();
+  const { shifts, reviewCount, openCreate } = useTeacher();
   const router = useRouter();
   const now = useSchoolClock().now();
   const [shut, setShut] = useState<Record<string, boolean>>({});
@@ -55,6 +55,7 @@ export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?:
       <ViewHeader crumbs={["Today"]} />
       {alerts}
       {setup && <WaitingRow count={setup.waiting} />}
+      <ReviewRow count={reviewCount} />
       <div className="scroll-y flex-1">
         {/* With no shifts at all the checklist's own New shift step speaks, so the empty line stays quiet. */}
         {setup && <SetupChecklist setup={setup} />}
