@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DOCS, bySlug } from "@/features/docs/docs";
 import { DocPage, DocsIndex } from "@/features/docs/docs-view";
-import { SITE } from "@/features/guides/types";
+import { publicMetadata } from "@/features/home/meta";
 
 export const dynamicParams = false;
 
@@ -12,10 +12,10 @@ type Props = { params: Promise<{ slug?: string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug;
-  if (!slug) return { title: "Docs", description: "How to run Gatsby at your school.", alternates: { canonical: `${SITE}/docs` } };
+  if (!slug) return publicMetadata("/docs", "Docs", "How to run Gatsby at your school.");
   const d = bySlug(slug[0]);
   if (!d || slug.length > 1) return {};
-  return { title: d.title, description: d.description, alternates: { canonical: `${SITE}/docs/${d.slug}` } };
+  return publicMetadata(`/docs/${d.slug}`, d.title, d.description, "article");
 }
 
 export default async function Page({ params }: Props) {

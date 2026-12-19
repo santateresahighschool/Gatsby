@@ -70,7 +70,7 @@ test("the index lists every article and the sitemap lists the index and every ar
 
 test("the articles route is public and labeled Guides", () => {
   assert.match(read("../../proxy.ts"), /pathname === "\/guides" \|\| pathname\.startsWith\("\/guides\/"\)/);
-  assert.match(read("../../app/guides/page.tsx"), /title: "Guides"/);
+  assert.match(read("../../app/guides/page.tsx"), /publicMetadata\("\/guides", "Guides"/);
 });
 
 test("every guide points at a docs how-to that exists", () => {

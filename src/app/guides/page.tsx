@@ -2,13 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GROUPS } from "@/features/guides/guides";
 import { GuideFrame, label, wrap } from "@/features/guides/guide-page";
-import { SITE } from "@/features/guides/types";
+import { publicMetadata } from "@/features/home/meta";
 
-export const metadata: Metadata = {
-  title: "Guides",
-  description: "Answers for teachers, advisors and counselors running school sign-ups, check-in and volunteer hours.",
-  alternates: { canonical: `${SITE}/guides` },
-};
+export const metadata: Metadata = publicMetadata("/guides", "Guides", "Answers for teachers, advisors and counselors running school sign-ups, check-in and volunteer hours.");
 
 export default function Page() {
   return (
