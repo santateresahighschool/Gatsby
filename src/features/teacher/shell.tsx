@@ -1,30 +1,27 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { RailBrand, RailRow } from "@/ui/rail";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, Ellipsis, Monitor, Search, Settings, Sun, Users, BookOpen, type LucideIcon } from "lucide-react";
+import { Calendar, FileScan, Inbox, ListChecks, Ellipsis, Monitor, Settings, Sun, Users, BookOpen, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { redo, undo } from "@/lib/write";
-import { Kbd } from "@/ui/kbd";
 import { Sheet } from "@/ui/drawer";
 import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
+import { Sidebar, useRail } from "./sidebar";
 import { LiveToast } from "./live-toast";
-import { SchoolIdentityProvider, useSchoolName } from "./school-identity";
+import { SchoolIdentityProvider } from "./school-identity";
 import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
 import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
 import { Tour } from "@/features/onboarding/tour";
-import { SyncStatus } from "./sync-status";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
-import { useMod } from "@/lib/device";
 
 type Props = {
   clubName: string;
@@ -79,9 +76,8 @@ const GO: Record<string, string> = {
 };
 
 function Frame({ children, main, onBack }: { children: React.ReactNode; main: React.RefObject<HTMLElement | null>; onBack?: () => void }) {
-  const mod = useMod();
   const t = useTeacher();
-  const schoolName = useSchoolName();
+  const [, toggleRail] = useRail();
   const router = useRouter();
   const pending = useRef<number | null>(null);
 
@@ -95,6 +91,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
   };
 
   useHotkeys({
+    "[": () => toggleRail(),
     "mod+k": (e) => {
       e.preventDefault();
       t.setPaletteOpen(!t.paletteOpen);
@@ -165,20 +162,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
   return (
     <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
       <div className="flex min-h-0 min-w-0 flex-1">
-      <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
-        <RailBrand name={schoolName} />
-        <button
-          onClick={() => t.setPaletteOpen(true)}
-          className="mt-1 flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"
-        >
-          <Search size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-          <span className="flex-1 text-left">Search</span>
-          <Kbd>{mod}K</Kbd>
-        </button>
-        <Suspense fallback={<div className="flex-1" />}>
-          <Rail />
-        </Suspense>
-      </aside>
+      <Sidebar />
       <main ref={main} className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-bg max-[899px]:pt-[env(safe-area-inset-top)] min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line">
         {children}
       </main>
@@ -190,41 +174,6 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
       <Palette />
       <ShortcutSheet open={t.helpOpen} onOpenChange={t.setHelpOpen} />
     </div>
-  );
-}
-
-function Rail() {
-  const t = useTeacher();
-  const pathname = usePathname();
-  const kiosk = useFlag("kiosk");
-
-  const is = (path: string) => (path === "/teacher" ? pathname === path : pathname.startsWith(path));
-
-  return (
-    <nav className="mt-2 flex flex-1 flex-col gap-0.5">
-      <RailRow href="/teacher" icon={Sun} active={is("/teacher")}>Today</RailRow>
-      <RailRow href="/teacher/review" icon={Inbox} active={is("/teacher/review")} badge={t.reviewCount}>Review</RailRow>
-      <RailRow href="/teacher/signups" icon={ListChecks} active={is("/teacher/signups")}>Signups</RailRow>
-      <RailRow href="/teacher/calendar" icon={Calendar} active={is("/teacher/calendar")}>Calendar</RailRow>
-      <RailRow href="/teacher/students" icon={Users} active={is("/teacher/students")}>People</RailRow>
-      <RailRow href="/teacher/paper" icon={FileScan} active={is("/teacher/paper")}>Paper</RailRow>
-      {kiosk && <RailRow href="/kiosk" icon={Monitor}>Kiosk</RailRow>}
-
-      <div className="mt-auto flex flex-col gap-0.5">
-        <SyncStatus />
-        <RailRow href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</RailRow>
-        <a href="/docs" target="_blank" rel="noopener" className="flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
-          <BookOpen size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-          Docs
-        </a>
-        <form action={signOut}>
-          <button type="submit" className="flex h-7 w-full items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
-            <span aria-hidden className="w-[15px] shrink-0" />
-            Sign out
-          </button>
-        </form>
-      </div>
-    </nav>
   );
 }
 
