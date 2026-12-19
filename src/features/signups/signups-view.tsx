@@ -260,7 +260,6 @@ export function SignupsView() {
                 {(close) => (
                   <>
                     <MenuItem onClick={() => (setBatch("shift"), close())}>Add to shift</MenuItem>
-                    <MenuItem onClick={() => (setBatch("text"), close())}>Text</MenuItem>
                     <MenuItem onClick={() => (removeTargets(), close())}>
                       <span className="text-bad">Remove</span>
                     </MenuItem>

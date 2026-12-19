@@ -5915,6 +5915,7 @@ export type Database = {
         }
       }
       set_kiosk_pin: { Args: { p_pin: string }; Returns: boolean }
+      set_student_grade: { Args: { p_grade: number; p_person_id: string }; Returns: number }
       set_officer: {
         Args: { p_on: boolean; p_person_id: string }
         Returns: {

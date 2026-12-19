@@ -14,12 +14,14 @@ const sign = (n: number) => (n > 0 ? `+${hours(n)}` : n < 0 ? `−${hours(-n)}` 
 const GRID = "grid grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)_72px] items-center gap-3 max-[899px]:grid-cols-[minmax(0,1fr)_auto] max-[899px]:gap-y-0.5";
 
 export function StudentDetail({ id, name, term, ledger }: { id: string; name: string; term: string; ledger: HoursEntry[] }) {
-  const { students, extraLedger, patchStudent } = useTeacher();
+  const { students, extraLedger, setGrade } = useTeacher();
   const [editing, setEditing] = useState(false);
   const s = students.find((x) => x.id === id);
   const total = s?.hours ?? 0;
   const goal = s?.goal ?? 0;
-  const rows = [...(extraLedger[id] ?? []), ...ledger];
+  // A saved adjustment is in both lists once the page reloads, so the page's copy wins.
+  const extra = (extraLedger[id] ?? []).filter((e) => !ledger.some((l) => l.id === e.id));
+  const rows = [...extra, ...ledger];
   const pct = goal > 0 ? Math.min(1, Math.max(0, total / goal)) : 0;
 
   return (
@@ -69,19 +71,12 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
               kind: "select",
               options: [9, 10, 11, 12].map((g) => ({ value: String(g), label: String(g) })),
               current: String(s?.grade ?? ""),
-              onSave: (v) => patchStudent(id, { grade: Number(v) as 9 | 10 | 11 | 12 }, `Grade set to ${v}`),
+              onSave: (v) => setGrade(id, Number(v)),
             }}
           >
             <span className="num">{s?.grade}</span>
           </PropertyRow>
-          <PropertyRow
-            label="Goal"
-            edit={{
-              kind: "number",
-              current: String(goal),
-              onSave: (v) => Number(v) > 0 && patchStudent(id, { goal: Number(v) }, `Goal set to ${v} h`),
-            }}
-          >
+          <PropertyRow label="Goal">
             <span className="num">{hours(goal)} h</span>
           </PropertyRow>
           <PropertyRow label="Hours" edit={{ kind: "action", onClick: () => setEditing(true) }}>

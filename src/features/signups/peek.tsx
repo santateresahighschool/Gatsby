@@ -5,7 +5,6 @@ import { X } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { Kbd } from "@/ui/kbd";
-import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, duration, hours, range } from "@/lib/time";
 import { PropertyRow } from "@/features/teacher/property";
@@ -17,8 +16,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
   const t = useTeacher();
   const st = row && statusOf(row);
 
-  const setTime = (key: "checkedIn" | "checkedOut", label: string) => (v: string) =>
-    row && t.update([row.id], () => ({ [key]: v || undefined }), v ? `${label} set to ${clock(v)}` : `${label} cleared`);
+  const setTime = (key: "checkedIn" | "checkedOut") => (v: string) => row && t.setTime(row.id, key, v);
 
   return (
     <>
@@ -62,33 +60,20 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
                 edit={{
                   kind: "select",
                   current: row.attendance,
-                  options: ATTENDANCE.map((a) => ({ value: a.id, label: a.label })),
-                  onSave: (v) => t.mark([row.id], v as SignupRow["attendance"]),
+                  // The other statuses follow from the check-in and the review, so only these two are a choice.
+                  options: ATTENDANCE.filter((a) => a.id === "present" || a.id === "absent" || a.id === row.attendance).map((a) => ({ value: a.id, label: a.label })),
+                  onSave: (v) => (v === "present" || v === "absent") && v !== row.attendance && void t.mark([row.id], v),
                 }}
               >
                 {st.label}
               </PropertyRow>
-              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", prefill: row.shift.start, onSave: setTime("checkedIn", "Check-in") }}>
+              <PropertyRow label="Check-in" empty="Set time" edit={{ kind: "time", current: row.checkedIn ?? "", prefill: row.shift.start, onSave: setTime("checkedIn") }}>
                 {row.checkedIn && <span className="num">{clock(row.checkedIn, true)}</span>}
               </PropertyRow>
-              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", prefill: row.shift.end, onSave: setTime("checkedOut", "Check-out") }}>
+              <PropertyRow label="Check-out" empty="Set time" edit={{ kind: "time", current: row.checkedOut ?? "", prefill: row.shift.end, onSave: setTime("checkedOut") }}>
                 {row.checkedOut && <span className="num">{clock(row.checkedOut, true)}</span>}
               </PropertyRow>
-              <PropertyRow
-                label="Hours"
-                empty="Set hours"
-                edit={{
-                  kind: "number",
-                  current: row.credit === undefined ? "" : String(row.credit),
-                  onSave: (v) => {
-                    const n = Number(v);
-                    if (v !== "" && !(Number.isFinite(n) && n >= 0)) return toast("Hours look like 1.5 or 1:30");
-                    t.update([row.id], () => ({ credit: v === "" ? undefined : n }), `Hours set to ${v === "" ? "none" : hours(n)}`);
-                  },
-                }}
-              >
-                {row.credit !== undefined && <span className="num">{hours(row.credit)}</span>}
-              </PropertyRow>
+              <PropertyRow label="Hours">{row.credit !== undefined && <span className="num">{hours(row.credit)}</span>}</PropertyRow>
               <PropertyRow label="Shift" edit={{ kind: "action", onClick: () => onShift(row.shiftId) }}>
                 {row.shift.title}
               </PropertyRow>
