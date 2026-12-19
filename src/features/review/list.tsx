@@ -18,6 +18,8 @@ export function List({
   pick,
   was,
   onHours,
+  cursor,
+  onCursor,
   set,
   onConfirm,
   onMarkClean,
@@ -26,6 +28,8 @@ export function List({
   pick: (r: SignupRow) => Decision | undefined;
   was: (r: SignupRow) => number | undefined;
   onHours: (r: SignupRow) => void;
+  cursor: string | null;
+  onCursor: (id: string) => void;
   set: (r: SignupRow, to: Decision | undefined) => void;
   onConfirm: () => void;
   onMarkClean: (rows: SignupRow[]) => void;
@@ -37,7 +41,7 @@ export function List({
     <div className="flex min-h-0 flex-1 flex-col max-[899px]:pb-24">
       <ul className="scroll-y flex-1 px-5 min-[900px]:px-4">
         {queue.map((r) => (
-          <Row key={r.id} r={r} state={pick(r)} was={was(r)} onHours={() => onHours(r)} set={(to) => set(r, to)} />
+          <Row key={r.id} r={r} state={pick(r)} was={was(r)} on={cursor === r.id} onCursor={() => onCursor(r.id)} onHours={() => onHours(r)} set={(to) => set(r, to)} />
         ))}
       </ul>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line px-5 pt-2 pb-2 min-[900px]:flex-nowrap min-[900px]:px-4 min-[900px]:pt-3 min-[900px]:pb-4">
@@ -56,7 +60,7 @@ export function List({
   );
 }
 
-function Row({ r, state, was, onHours, set: stage }: { r: SignupRow; state?: Decision; was?: number; onHours: () => void; set: (to: Decision | undefined) => void }) {
+function Row({ r, state, was, on, onCursor, onHours, set: stage }: { r: SignupRow; state?: Decision; was?: number; on: boolean; onCursor: () => void; onHours: () => void; set: (to: Decision | undefined) => void }) {
   const li = useRef<HTMLLIElement>(null);
   // The pressed button unmounts as the row swaps between marks and Undo, so focus moves to the row's new first button.
   const set = (to: Decision | undefined) => {
@@ -67,7 +71,8 @@ function Row({ r, state, was, onHours, set: stage }: { r: SignupRow; state?: Dec
   const out = !r.checkedOut ? "no check-out" : clock(r.checkedOut, true);
   const btn = "h-11 text-[15px] min-[900px]:h-8 min-[900px]:px-3 min-[900px]:text-[13px]";
   return (
-    <li ref={li} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3 min-[900px]:grid-cols-[minmax(0,1fr)_auto_12.5rem]">
+    <li ref={li} data-row={r.id} onMouseDown={onCursor} className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3 min-[900px]:grid-cols-[minmax(0,1fr)_auto_12.5rem]">
+      {on && <span aria-hidden className="absolute inset-y-0 -left-3 w-0.5 bg-accent min-[900px]:-left-2" />}
       <div className="min-w-0 text-[15px] text-ink-3 min-[900px]:text-[13px]">
         <p className="flex items-center gap-2">
           <span className="truncate text-[16px] font-medium text-ink min-[900px]:text-[13px]">{r.student.name}</span>
