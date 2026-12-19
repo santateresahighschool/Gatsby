@@ -52,7 +52,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
             </div>
             <div className="px-4 pt-2 pb-5">
               <h2 className="display text-[20px] leading-7">{row.student.name}</h2>
-              <p className="text-ink-3">Grade {row.student.grade}</p>
+              {row.student.grade && <p className="text-ink-3">Grade {row.student.grade}</p>}
             </div>
             <div className="flex flex-col gap-0.5 px-4">
               <PropertyRow

@@ -152,7 +152,7 @@ export function Face({
       <div className="relative flex min-w-0 items-start justify-between gap-4">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="display truncate text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{row.student.name}</h2>
-          <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>
+          {row.student.grade && <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>}
         </div>
         <p className="num shrink-0 text-[28px] leading-8 font-semibold">
           {lost ? "—" : hours(credit(row))}

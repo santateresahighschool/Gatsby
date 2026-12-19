@@ -13,7 +13,7 @@ export type ImportResult = { ok: true; added: number } | { ok: false; error: str
 
 const WORDS: Record<string, string> = {
   not_an_admin: "Only admins can import a roster.",
-  no_rows: "Nothing to import. Check the file has names, emails and grades.",
+  no_rows: "Nothing to import. Check the file has names and emails.",
   too_many_rows: "That is more than 3,000 rows. Split the file.",
   batch_id_in_use: "That import was already used. Try again.",
   batch_not_found: "Nothing to undo.",

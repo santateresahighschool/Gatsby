@@ -113,7 +113,7 @@ export function StudentsView() {
           >
             {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
             <span className="truncate font-medium">{s.name}</span>
-            <span className="num text-ink-2">{s.grade}</span>
+            <span className="num text-ink-2">{s.grade ?? "—"}</span>
             <span className="num text-right">{hours(s.hours)}</span>
             {behind && <span className="num text-right text-ink-2">{s.hours < s.goal ? hours(s.goal - s.hours) : "—"}</span>}
             <span className="num text-right text-ink-3">#{s.rank}</span>

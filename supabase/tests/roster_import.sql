@@ -151,30 +151,35 @@ insert into mixed values ($j$[
   {"name":"Bad Mail","email":"not-an-email","grade":10},
   {"name":"Too Young","email":"young@school-test.invalid","grade":8},
   {"name":"No Grade","email":"nograde@school-test.invalid"},
+  {"name":"Blank Grade","email":"blankgrade@school-test.invalid","grade":"  "},
+  {"name":"Odd Grade","email":"oddgrade@school-test.invalid","grade":"2027"},
   {"name":"Ana Again","email":"ana.ruiz@school-test.invalid","grade":9},
   {"name":"Existing Kid","email":"s1@pilot-test.invalid","grade":11},
   {"name":"Staffer","email":"stf@pilot-test.invalid","grade":11},
   {"name":"Shared Here","email":"shared@school-test.invalid","grade":10}
 ]$j$);
 select pg_temp.eq('preview: counts new, exists and off-domain',
-  $q$select (r ->> 'new') || '/' || (r ->> 'exists') || '/' || (r ->> 'off_domain') from public.roster_import_preview((select j from mixed)) r$q$, '4/2/1');
+  $q$select (r ->> 'new') || '/' || (r ->> 'exists') || '/' || (r ->> 'off_domain') from public.roster_import_preview((select j from mixed)) r$q$, '6/2/1');
 select pg_temp.eq('preview: one-word reasons per rejected row',
   $q$select string_agg((x ->> 'row') || ':' || (x ->> 'reason'), ',' order by (x ->> 'row')::int)
        from public.roster_import_preview((select j from mixed)) r, jsonb_array_elements(r -> 'rejected') x$q$,
-  '4:name,5:email,6:grade,7:grade,8:duplicate');
+  '4:name,5:email,6:grade,9:grade,10:duplicate');
 select pg_temp.eq('preview: writes nothing', $q$select count(*)::text from public.people where email = 'ben@school-test.invalid'$q$, '0');
 
 select pg_temp.put('b1', gen_random_uuid());
 select pg_temp.eq('import: result counts',
   $q$select (r ->> 'applied') || '/' || (r ->> 'existing') || '/' || (r ->> 'off_domain') || '/' || jsonb_array_length(r -> 'skipped')
-       from public.roster_import({b1}, (select j from mixed)) r$q$, '4/2/1/5');
+       from public.roster_import({b1}, (select j from mixed)) r$q$, '6/2/1/5');
 select pg_temp.eq('import: lowercased, trimmed, collapsed, student, active, grade',
   $q$select role || '/' || status || '/' || full_name || '/' || grade from public.people where email = 'ana.ruiz@school-test.invalid'$q$, 'student/active/Ana Ruiz/9');
 select pg_temp.eq('import: rows land in the callers school', $q$select count(*)::text from public.people where school_id = {T} and email in ('ana.ruiz@school-test.invalid','ben@school-test.invalid','cy@gmail-ish.invalid','shared@school-test.invalid')$q$, '4');
-select pg_temp.eq('import: a rejected row is not written', $q$select count(*)::text from public.people where email in ('noname@school-test.invalid','young@school-test.invalid','nograde@school-test.invalid')$q$, '0');
+select pg_temp.eq('import: a rejected row is not written', $q$select count(*)::text from public.people where email in ('noname@school-test.invalid','young@school-test.invalid','oddgrade@school-test.invalid')$q$, '0');
+select pg_temp.eq('grade optional: a missing or blank grade lands as a student with no grade',
+  $q$select count(*) || '/' || count(*) filter (where grade is null and role = 'student' and status = 'active') from public.people where school_id = {T} and email in ('nograde@school-test.invalid','blankgrade@school-test.invalid')$q$, '2/2');
+select pg_temp.eq('grade optional: a given grade that is not 9 to 12 is still refused', $q$select (select count(*) from public._roster_scan({T}, '[{"name":"X Y","email":"xy@school-test.invalid","grade":"8"}]') where verdict = 'grade')::text$q$, '1');
 select pg_temp.eq('import: an existing address keeps its name', $q$select full_name from public.people where school_id = {T} and email = 's1@pilot-test.invalid'$q$, 'Roles S1');
 select pg_temp.eq('import: a retry with the same batch id returns the stored result and adds nothing',
-  $q$select (public.roster_import({b1}, (select j from mixed)) ->> 'applied') || '/' || (select count(*) from public.people where school_id = {T})$q$, '4/' || (select count(*) from public.people where school_id = pg_temp.f('T'))::text);
+  $q$select (public.roster_import({b1}, (select j from mixed)) ->> 'applied') || '/' || (select count(*) from public.people where school_id = {T})$q$, '6/' || (select count(*) from public.people where school_id = pg_temp.f('T'))::text);
 select pg_temp.eq('import: a second import of the same list adds none',
   $q$select (public.roster_import(gen_random_uuid(), (select j from mixed)) ->> 'applied')$q$, '0');
 select pg_temp.back();
@@ -211,7 +216,7 @@ end $$;
 
 select pg_temp.as_('adm');
 select pg_temp.eq('undo: removes only the untouched row, keeps login, signup and hours',
-  $q$select (r ->> 'removed') || '/' || (r ->> 'kept') from public.roster_import_undo({b1}) r$q$, '1/3');
+  $q$select (r ->> 'removed') || '/' || (r ->> 'kept') from public.roster_import_undo({b1}) r$q$, '3/3');
 select pg_temp.eq('undo: the login row stays', $q$select count(*)::text from public.people where email = 'ana.ruiz@school-test.invalid'$q$, '1');
 select pg_temp.eq('undo: the signup row stays', $q$select count(*)::text from public.people where email = 'ben@school-test.invalid'$q$, '1');
 select pg_temp.eq('undo: the hours row stays', $q$select count(*)::text from public.people where email = 'cy@gmail-ish.invalid'$q$, '1');

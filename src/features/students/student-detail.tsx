@@ -69,12 +69,12 @@ export function StudentDetail({ id, name, term, ledger }: { id: string; name: st
             label="Grade"
             edit={{
               kind: "select",
-              options: [9, 10, 11, 12].map((g) => ({ value: String(g), label: String(g) })),
+              options: [...(s?.grade ? [] : [{ value: "", label: "No grade" }]), ...[9, 10, 11, 12].map((g) => ({ value: String(g), label: String(g) }))],
               current: String(s?.grade ?? ""),
               onSave: (v) => setGrade(id, Number(v)),
             }}
           >
-            <span className="num">{s?.grade}</span>
+            <span className="num">{s?.grade ?? "—"}</span>
           </PropertyRow>
           <PropertyRow label="Goal">
             <span className="num">{hours(goal)} h</span>

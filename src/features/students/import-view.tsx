@@ -1,6 +1,6 @@
 "use client";
 
-// Roster import (ADR 0041): drop or paste a CSV, see what will happen, press one button. Parsing happens in this tab;
+// Roster import (ADR 0041, 0067): drop or paste a CSV, check the columns, see what will happen, press one button. Parsing happens in this tab;
 // the database judges every row again, so the counts shown here are the counts that land.
 
 import { useEffect, useRef, useState } from "react";
@@ -9,13 +9,25 @@ import { cn } from "@/lib/cn";
 import { write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
+import { Switch } from "@/ui/switch";
 import { ViewHeader } from "@/features/teacher/header";
 import { importRoster, previewRoster, undoRoster, type Preview } from "./actions";
-import { parseRoster, type RosterRow } from "./roster-parse";
+import { RosterMapper } from "./roster-mapper";
+import { buildRows, cells, detectColumns, looksLikeHeader, mappingOf, type Mapped, type RosterRow } from "./roster-parse";
 
-const WORD: Record<string, string> = { name: "name", email: "email", grade: "grade", duplicate: "twice" };
+const WORD: Record<string, string> = { name: "no name", email: "bad email", grade: "bad grade", duplicate: "repeated" };
 const plural = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
-type State = { kind: "idle" } | { kind: "reading" } | { kind: "error"; error: string } | { kind: "ready"; rows: RosterRow[]; p: Preview } | { kind: "done"; added: number };
+type Sheet = { all: string[][]; head: boolean; map: Mapped[] };
+type Ready = { sheet: Sheet; rows: RosterRow[]; p: Preview | null };
+type State = { kind: "idle" } | { kind: "reading" } | { kind: "error"; error: string } | ({ kind: "ready" } & Ready) | { kind: "done"; added: number };
+
+const bodyOf = (s: Sheet) => (s.head ? s.all.slice(1) : s.all);
+const needs = (m: Mapped[]) => (!m.includes("email") ? "Pick the email column." : !(m.includes("name") || m.includes("first") || m.includes("last")) ? "Pick the name column." : null);
+
+// A file read with defaults: the first row is headings unless it holds an address.
+function sheetOf(all: string[][], head = looksLikeHeader(all[0])): Sheet {
+  return { all, head, map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [] }).slice(0, 20))) };
+}
 
 export function ImportView() {
   const router = useRouter();
@@ -24,20 +36,26 @@ export function ImportView() {
   const file = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
 
-  async function read(text: string) {
-    const rows = parseRoster(text);
-    if (!rows.length) return;
+  // Judges the rows under this mapping. The mapper stays on screen while the database answers.
+  async function check(sheet: Sheet) {
     const mine = ++seq.current;
-    setState({ kind: "reading" });
+    const rows = buildRows(bodyOf(sheet), sheet.map);
+    if (needs(sheet.map) || !rows.length) return setState({ kind: "ready", sheet, rows, p: null });
+    setState((s) => (s.kind === "ready" ? { ...s, sheet, rows } : { kind: "reading" }));
     const r = await previewRoster(rows);
     if (mine !== seq.current) return;
-    setState(r.ok ? { kind: "ready", rows, p: r } : { kind: "error", error: r.error });
+    setState(r.ok ? { kind: "ready", sheet, rows, p: r } : { kind: "error", error: r.error });
+  }
+
+  function read(text: string) {
+    const all = cells(text);
+    if (all.length) void check(sheetOf(all));
   }
 
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
       const text = e.clipboardData?.getData("text");
-      if (text?.trim()) void read(text);
+      if (text?.trim()) read(text);
     };
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
@@ -49,14 +67,15 @@ export function ImportView() {
   };
 
   function run() {
-    if (state.kind !== "ready" || !state.p.new) return;
+    if (state.kind !== "ready" || !state.p?.new) return;
     const prev = state;
+    const added = state.p.new;
     let batch: string | null = null;
     void write({
-      label: `Imported ${plural(prev.p.new)}`,
+      label: `Imported ${plural(added)}`,
       key: "roster:import",
       fail: "Could not import the roster",
-      apply: () => setState({ kind: "done", added: prev.p.new }),
+      apply: () => setState({ kind: "done", added }),
       revert: () => setState(prev),
       commit: async (id) => {
         batch = id;
@@ -105,45 +124,63 @@ export function ImportView() {
             Imported {plural(state.added)}.
           </Empty>
         )}
-        {state.kind === "ready" && <Ready rows={state.rows} p={state.p} onImport={run} onClear={reset} />}
+        {state.kind === "ready" && <Review r={state} onSheet={(sheet) => void check(sheet)} onImport={run} onClear={reset} />}
       </div>
     </>
   );
 }
 
-function Ready({ rows, p, onImport, onClear }: { rows: RosterRow[]; p: Preview; onImport: () => void; onClear: () => void }) {
-  const stat = (n: number, label: string) => (
+function Review({ r, onSheet, onImport, onClear }: { r: Ready; onSheet: (s: Sheet) => void; onImport: () => void; onClear: () => void }) {
+  const { sheet, rows, p } = r;
+  const pick = (col: number, f: Mapped) => onSheet({ ...sheet, map: sheet.map.map((x, c) => (c === col ? f : x === f && f !== null ? null : x)) });
+  const flip = (head: boolean) => onSheet(sheetOf(sheet.all, head));
+  const hint = needs(sheet.map);
+  const skipped = p ? p.rejected.reduce<Record<string, number>>((n, x) => ({ ...n, [x.reason]: (n[x.reason] ?? 0) + 1 }), {}) : {};
+  const stat = (n: number, label: string, note?: string) => (
     <div className="flex flex-col gap-0.5">
       <span className="num text-[28px] font-semibold leading-none text-ink">{n}</span>
       <span className="text-[13px] text-ink-3">{label}</span>
+      {note && <span className="text-[12px] text-ink-3">{note}</span>}
     </div>
   );
   return (
     <div className="flex flex-col gap-6 p-4">
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-        {stat(p.new, "new")}
-        {stat(p.exists, "on roster")}
-        {stat(p.rejected.length, "rejected")}
-        {p.offDomain > 0 && stat(p.offDomain, "other domain")}
+      <div className="flex flex-col gap-3">
+        <RosterMapper head={sheet.head ? sheet.all[0] : null} body={bodyOf(sheet)} map={sheet.map} onPick={pick} />
+        <label className="flex items-center gap-2 text-[13px] text-ink-2 max-[899px]:text-[15px]">
+          <Switch checked={sheet.head} onChange={flip} label="First row is headings" />
+          First row is headings
+        </label>
       </div>
-      {p.rejected.length > 0 && (
-        <div role="table" aria-label="Rejected rows" className="flex flex-col">
-          {p.rejected.slice(0, 50).map((r) => (
-            <div role="row" key={r.row} className="grid grid-cols-[48px_minmax(0,1fr)_64px] items-center gap-3 border-t border-line/60 py-1.5 text-[13px]">
-              <span className="num text-ink-3">{r.row}</span>
-              <span className="truncate text-ink-2">{rows[r.row - 1]?.email || rows[r.row - 1]?.name || "—"}</span>
-              <span className="text-warn">{WORD[r.reason] ?? r.reason}</span>
+      {hint && <p role="status" className="text-[13px] text-warn max-[899px]:text-[15px]">{hint}</p>}
+      {p && (
+        <>
+          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+            {stat(p.new, "new", rows.some((x) => !x.grade) ? "some without a grade" : undefined)}
+            {stat(p.exists, "already there")}
+            {stat(p.rejected.length, "skipped", Object.entries(skipped).map(([k, n]) => `${n} ${WORD[k] ?? k}`).join(", "))}
+            {p.offDomain > 0 && stat(p.offDomain, "other domain")}
+          </div>
+          {p.rejected.length > 0 && (
+            <div role="table" aria-label="Skipped rows" className="flex flex-col">
+              {p.rejected.slice(0, 12).map((x) => (
+                <div role="row" key={x.row} className="grid grid-cols-[48px_minmax(0,1fr)_72px] items-center gap-3 border-t border-line/60 py-1.5 text-[13px]">
+                  <span className="num text-ink-3">{x.row}</span>
+                  <span className="truncate text-ink-2">{rows[x.row - 1]?.email || rows[x.row - 1]?.name || "—"}</span>
+                  <span className="text-warn">{WORD[x.reason] ?? x.reason}</span>
+                </div>
+              ))}
+              {p.rejected.length > 12 && <span className="border-t border-line/60 pt-1.5 text-[13px] text-ink-3">and {p.rejected.length - 12} more</span>}
             </div>
-          ))}
-          {p.rejected.length > 50 && <span className="border-t border-line/60 pt-1.5 text-[13px] text-ink-3">and {p.rejected.length - 50} more</span>}
-        </div>
+          )}
+        </>
       )}
       <div className="flex items-center gap-2 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
         <Button variant="quiet" size="md" onClick={onClear} className="max-[899px]:h-11">
           Clear
         </Button>
-        <Button variant="primary" size="md" onClick={onImport} disabled={p.new === 0} className="max-[899px]:h-11 max-[899px]:text-[16px]">
-          Import {plural(p.new)}
+        <Button variant="primary" size="md" onClick={onImport} disabled={!p || p.new === 0} className="max-[899px]:h-11 max-[899px]:text-[16px]">
+          Import {plural(p?.new ?? 0)}
         </Button>
       </div>
     </div>
