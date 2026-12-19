@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { ordinal, reasonOf, retryable, say } from "./errors.ts";
 
 test("every database code maps to its own sentence", () => {
-  const codes = ["shift_full", "overlap", "shift_closed", "shift_started", "shift_cancelled", "shift_not_found", "grade_not_allowed", "wrong_audience", "already_signed_up", "signup_not_found", "not_a_student"];
+  const codes = ["shift_full", "overlap", "shift_closed", "shift_started", "shift_cancelled", "shift_not_found", "grade_not_allowed", "wrong_audience", "already_signed_up", "signup_not_found", "not_a_student", "already_disputed", "already_credited", "shift_not_started", "waitlisted_cannot_attend"];
   const lines = codes.map((c) => say(reasonOf(c)));
   for (const c of codes) assert.notEqual(reasonOf(c), "error", c);
   assert.equal(new Set(lines).size, codes.length);

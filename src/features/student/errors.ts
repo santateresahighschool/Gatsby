@@ -13,6 +13,11 @@ export type Reason =
   | "already_signed_up"
   | "signup_not_found"
   | "not_a_student"
+  | "requests_off"
+  | "already_disputed"
+  | "already_credited"
+  | "shift_not_started"
+  | "waitlisted_cannot_attend"
   | "offline"
   | "error";
 
@@ -28,6 +33,11 @@ const COPY: Record<Reason, string> = {
   already_signed_up: "You're already on this shift.",
   signup_not_found: "Already dropped.",
   not_a_student: "Only students can sign up.",
+  requests_off: "Your teacher turned this off.",
+  already_disputed: "You already reported this one.",
+  already_credited: "These hours are already credited.",
+  shift_not_started: "This shift has not started yet.",
+  waitlisted_cannot_attend: "You were on the waitlist for this shift.",
   offline: "Not saved. You're offline.",
   error: "Not saved. Try again.",
 };

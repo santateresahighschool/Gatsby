@@ -55,7 +55,8 @@ export type HoursEntry = {
 };
 
 export type HoursState = "waiting" | "credited" | "absent";
-export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string };
+// canReport: a finished shift with no credit and no report yet, the only kind "This is wrong" can be sent for.
+export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string; canReport?: boolean; reported?: boolean };
 
 export type KioskCode = { code: string; secondsLeft: number };
 

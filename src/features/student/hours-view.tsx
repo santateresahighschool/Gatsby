@@ -7,12 +7,15 @@ import type { HoursItem, HoursState } from "@/db";
 import { Button } from "@/ui/button";
 import { Panel } from "@/ui/drawer";
 import { toast } from "@/ui/toast";
+import { useSchoolClock } from "@/lib/school-clock";
 import { cn } from "@/lib/cn";
-import { dayShort } from "@/lib/time";
+import { dayShort, local } from "@/lib/time";
 import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { useFlag } from "@/features/settings/use-flags";
+import { askForHours, reportWrong } from "./actions";
 import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
+import { say } from "./errors";
 import { Header } from "./header";
 import { fmtHoursMinutes, parseHours } from "./hours-text";
 
@@ -26,35 +29,43 @@ const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outl
 
 export type NextOpen = { id: string; title: string; when: string; mine: boolean };
 
-function Row({ it, flagged, onTap, disabled }: { it: HoursItem; flagged: boolean; onTap: () => void; disabled: boolean }) {
-  return (
-    <button onClick={onTap} disabled={disabled} className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left active:opacity-60 min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3 min-[900px]:transition-colors min-[900px]:enabled:hover:bg-panel">
+const ROW = "flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3";
+
+function Row({ it, onTap }: { it: HoursItem; onTap: (() => void) | null }) {
+  const body = (
+    <>
       <div className="min-w-0">
         <div className="truncate">{it.label}</div>
         <div className="num text-ink-2">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          <span className="text-ink-3">  {dayShort(it.date)}</span>
+          <span className="text-ink-3">{it.reported && " · Reported"}  {dayShort(it.date)}</span>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end">
-        <span className={cn("num font-medium", (it.hours === null || it.state === "waiting") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
-        {flagged && <span className="text-ink-3">Sent</span>}
-      </div>
+      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
+    </>
+  );
+  if (!onTap) return <div className={ROW}>{body}</div>;
+  return (
+    <button onClick={onTap} className={cn(ROW, "active:opacity-60 min-[900px]:transition-colors min-[900px]:hover:bg-panel")}>
+      {body}
     </button>
   );
 }
 
 export function HoursView({ total, goal, term, items: initial, next }: { total: number; goal: number; term: string; items: HoursItem[]; next: NextOpen | null }) {
   const requests = useFlag("hour_requests");
-  const [items, setItems] = useState(initial);
+  const sc = useSchoolClock();
+  const [added, setAdded] = useState<HoursItem[]>([]);
+  const [reported, setReported] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const items = [...added.filter((a) => !initial.some((i) => i.id === a.id)), ...initial.map((i) => (reported.has(i.id) ? { ...i, reported: true } : i))];
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
   const [wrong, setWrong] = useState<HoursItem | null>(null);
   const [note, setNote] = useState("");
-  const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState<Set<string>>(new Set());
-  const [clock, setClock] = useState(false);
   const counted = useCountUp(total);
 
   const current = items.filter((i) => i.term === term);
@@ -63,32 +74,40 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
   const parsed = parseHours(amount);
   const prior = new Map<string, HoursItem[]>();
   items.filter((i) => i.term !== term).forEach((i) => prior.set(i.term, [...(prior.get(i.term) ?? []), i]));
-  const tap = (it: HoursItem) => requests && !flagged.has(it.id) && setWrong(it);
+  // Only a shift that has happened, is not credited and has not been reported can be disputed.
+  const tap = (it: HoursItem) => (requests && it.canReport && !it.reported ? () => setWrong(it) : null);
 
-  function send() {
+  async function send() {
     const h = parseHours(amount);
-    if (!label.trim() || !h) return;
-    const req: HoursItem = { id: `rq-${Date.now()}`, label: label.trim(), date: "2026-12-18", hours: h, state: "waiting", term };
-    setItems((r) => [req, ...r]);
+    if (!label.trim() || !h || busy) return;
+    if (!navigator.onLine) return setProblem(say("offline"));
+    setBusy(true);
+    setProblem(null);
+    const res = await askForHours(label, h).catch(() => null);
+    setBusy(false);
+    if (!res) return setProblem(say("error"));
+    if (!res.ok) return setProblem(say(res.reason));
+    setAdded((r) => [{ id: res.id, label: label.trim(), date: local(res.createdAt, sc.tz).date, hours: h, state: "waiting", term }, ...r]);
     setOpen(false);
     setLabel("");
     setAmount("");
-    toast("Request sent", () => setItems((r) => r.filter((x) => x.id !== req.id)));
+    toast("Request sent");
   }
 
-  function report() {
-    if (!wrong || !note.trim()) return;
-    const id = wrong.id;
-    setFlagged((f) => new Set(f).add(id));
+  async function report() {
+    if (!wrong || !note.trim() || busy) return;
+    if (!navigator.onLine) return setProblem(say("offline"));
+    setBusy(true);
+    setProblem(null);
+    const target = wrong;
+    const res = await reportWrong(target.id, note).catch(() => null);
+    setBusy(false);
+    if (!res) return setProblem(say("error"));
+    if (!res.ok) return setProblem(say(res.reason));
+    setReported((f) => new Set(f).add(target.id));
     setWrong(null);
     setNote("");
-    toast("Sent to your teacher", () =>
-      setFlagged((f) => {
-        const n = new Set(f);
-        n.delete(id);
-        return n;
-      }),
-    );
+    toast("Sent to your teacher");
   }
 
   return (
@@ -96,15 +115,11 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
       <Header title="Hours" />
       <div className="px-5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] min-[900px]:items-start min-[900px]:gap-x-24">
         <div>
-        <button
-          type="button"
-          onClick={() => setClock((c) => !c)}
-          aria-label={`${fmtHoursMinutes(total)} of ${goal} hours, tap to switch the format`}
-          className="display num mt-8 block text-left text-[56px] leading-[60px] tracking-[-0.02em]"
-        >
-          {clock ? fmtHoursMinutes(total) : fmtHours(counted)}
-          <span className="ml-2 text-[20px] font-medium text-ink-3">/ {goal} h</span>
-        </button>
+        <div className="display num mt-8 text-[56px] leading-[60px] tracking-[-0.02em]">
+          <span className="sr-only">{fmtHoursMinutes(total)} of {goal} hours</span>
+          <span aria-hidden>{fmtHours(counted)}</span>
+          <span aria-hidden className="ml-2 text-[20px] font-medium text-ink-3">/ {goal} h</span>
+        </div>
         <div className="relative mt-5 h-1.5 overflow-hidden rounded-[3px] bg-line">
           <div className="fill h-full bg-accent" style={{ transform: `scaleX(${Math.min(1, total / goal)})` }} />
           {waiting > 0 && total < goal && (
@@ -127,12 +142,15 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
         <div className="min-[900px]:pt-8">
         <h2 className="mt-4 mb-1 font-medium text-ink-3">{term}</h2>
         {current.length === 0 && (
-          <Link href="/shifts" className="flex min-h-12 items-center text-ink-2">
-            No hours yet. Sign up for a shift.
-          </Link>
+          <div className="flex min-h-12 items-center justify-between gap-4 py-2">
+            <span className="text-ink-2">No hours yet.</span>
+            <Link href="/shifts" className="flex h-11 items-center rounded-control border border-line px-4 font-medium active:opacity-60 min-[900px]:hover:bg-panel">
+              Find a shift
+            </Link>
+          </div>
         )}
         {current.map((it) => (
-          <Row key={it.id} it={it} flagged={flagged.has(it.id)} onTap={() => tap(it)} disabled={!requests} />
+          <Row key={it.id} it={it} onTap={tap(it)} />
         ))}
         {[...prior].map(([name, list]) => {
           const sum = list.filter((i) => i.state === "credited").reduce((n, i) => n + (i.hours ?? 0), 0);
@@ -147,7 +165,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
                 <span>{name} · {fmtHours(sum)} h</span>
                 <ChevronDown size={20} strokeWidth={1.5} className={cn("text-ink-3 transition-transform min-[900px]:ml-2 min-[900px]:size-[15px]", on && "rotate-180")} />
               </button>
-              {on && list.map((it) => <Row key={it.id} it={it} flagged={flagged.has(it.id)} onTap={() => tap(it)} disabled={!requests} />)}
+              {on && list.map((it) => <Row key={it.id} it={it} onTap={tap(it)} />)}
             </div>
           );
         })}
@@ -159,7 +177,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
         </div>
       </div>
 
-      <Panel open={open} onOpenChange={setOpen} title="Request hours" className={FLUSH_SHEET}>
+      <Panel open={open} onOpenChange={(o) => { setOpen(o); setProblem(null); }} title="Request hours" className={FLUSH_SHEET}>
         <h2 className="display text-[20px] leading-[26px]">Request hours</h2>
         <form
           className="flow-root"
@@ -174,6 +192,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
               onChange={(e) => setLabel(e.target.value)}
               placeholder="What you did"
               aria-label="What you did"
+              maxLength={120}
               enterKeyHint="next"
               autoCapitalize="sentences"
               className={input}
@@ -189,17 +208,19 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
               className={`num ${input}`}
             />
           </div>
-          <Button type="submit" size="sheet" variant="primary" className="mt-5 min-[900px]:float-right" disabled={!label.trim() || !parsed}>
+          {problem && <p role="alert" className="mt-4 text-ink-2">{problem}</p>}
+          <Button type="submit" size="sheet" variant="primary" pending={busy} className="mt-5 min-[900px]:float-right" disabled={!label.trim() || !parsed}>
             Send
           </Button>
         </form>
       </Panel>
 
-      <Panel open={!!wrong} onOpenChange={(o) => !o && setWrong(null)} title="This is wrong" className={FLUSH_SHEET}>
+      <Panel open={!!wrong} onOpenChange={(o) => { if (!o) { setWrong(null); setProblem(null); } }} title="This is wrong" className={FLUSH_SHEET}>
         <h2 className="display text-[20px] leading-[26px]">{wrong?.label}</h2>
         <div className="flow-root">
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What is wrong" aria-label="What is wrong" className={`mt-5 w-full ${input}`} />
-          <Button size="sheet" variant="primary" className="mt-5 min-[900px]:float-right" onClick={report} disabled={!note.trim()}>
+          {problem && <p role="alert" className="mt-4 text-ink-2">{problem}</p>}
+          <Button size="sheet" variant="primary" pending={busy} className="mt-5 min-[900px]:float-right" onClick={report} disabled={!note.trim()}>
             Send
           </Button>
         </div>

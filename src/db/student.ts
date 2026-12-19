@@ -60,3 +60,18 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; to
   };
   return { visit, live: live?.title, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
 }
+
+// TODO(F3): move onto call() and Result when core.ts lands.
+export type Sent = { ok: true; id: string; createdAt: string } | { ok: false; message: string };
+
+// "Request hours": hours earned outside a shift, waiting for a teacher. Postgres decides who may ask.
+export async function requestHours(description: string, hours: number): Promise<Sent> {
+  const { data, error } = await (await createClient()).rpc("request_hours", { p_description: description, p_hours: hours });
+  return error || !data ? { ok: false, message: error?.message ?? "error" } : { ok: true, id: data.id, createdAt: data.created_at };
+}
+
+// "This is wrong": asks for the hours a shift should have earned, for a teacher to decide.
+export async function disputeSignup(signupId: string, note: string): Promise<Sent> {
+  const { data, error } = await (await createClient()).rpc("dispute_signup", { p_signup_id: signupId, p_note: note });
+  return error || !data ? { ok: false, message: error?.message ?? "error" } : { ok: true, id: data.id, createdAt: data.created_at };
+}

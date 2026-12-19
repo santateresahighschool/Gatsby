@@ -278,6 +278,8 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
         hours: o.outcome === "absent" ? null : o.checked_out_at ? (new Date(o.checked_out_at).getTime() - new Date(o.checked_in_at!).getTime()) / 3_600_000 : null,
         state: o.outcome === "absent" ? "absent" : "waiting",
         term: termOn(local(o.starts_at!, tz).date),
+        canReport: !!o.can_dispute,
+        reported: !!o.dispute_id,
       })),
     ...must(entries)
       .filter((e) => !e.void_reason)
