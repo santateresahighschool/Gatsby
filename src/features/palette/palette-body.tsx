@@ -72,6 +72,9 @@ export default function Body() {
           <Item value="new shift create" onSelect={run(() => t.openCreate())} keys={["C"]}>
             New shift
           </Item>
+          <Item value="assign people ask shift students staff" onSelect={run(() => router.push("/teacher/signups?assign=1"))}>
+            Assign people to a shift
+          </Item>
           <Item value="import roster students csv paste" onSelect={run(() => router.push("/teacher/students/import"))}>
             Import roster
           </Item>

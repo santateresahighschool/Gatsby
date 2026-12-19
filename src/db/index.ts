@@ -314,3 +314,4 @@ export * from "./roles";
 export * from "./kiosk";
 export { dropCutoffHours, getMyDuties, getOpenStaffShifts, getStaffAlerts, getStaffOnNight, getStaffShift } from "./duties";
 export * from "./schedule";
+export { getMyAssignments } from "./assignments";

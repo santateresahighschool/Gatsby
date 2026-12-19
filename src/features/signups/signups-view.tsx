@@ -14,6 +14,7 @@ import { useTeacher } from "@/features/teacher/store";
 import { layerOpen, useHotkeys, useLayer } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
 import { useQueryState } from "@/features/teacher/use-query-state";
+import { AssignDialog } from "@/features/assignments/assign-dialog";
 import { BatchDialog, type BatchKind } from "./batch-dialog";
 import { SignupBoard } from "./board";
 import { Peek } from "./peek";
@@ -40,6 +41,7 @@ export function SignupsView() {
   const [view, setView] = useQueryState("view", "upcoming");
   const [layout, setLayout] = useQueryState("layout", "table");
   const [shiftParam, setShift] = useQueryState("shift", "");
+  const [assignParam, setAssign] = useQueryState("assign", "");
   const [cols, setCols] = useState<Cols>({ grade: true, io: true, hours: true });
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -136,6 +138,7 @@ export function SignupsView() {
     enter: () => row && router.push(`/teacher/students/${row.studentId}`),
     a: () => mark("present"),
     n: () => mark("absent"),
+    i: () => setAssign("1"),
   });
 
   const pick = (id: string) => {
@@ -223,7 +226,10 @@ export function SignupsView() {
             </button>
           ))}
         </div>
-        <span className="ml-auto min-[900px]:hidden">{shiftFilterMenu(true)}</span>
+        <Button onClick={() => setAssign("1")} className="ml-auto max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px] min-[900px]:ml-auto">
+          Assign
+        </Button>
+        <span className="min-[900px]:hidden">{shiftFilterMenu(true)}</span>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -231,7 +237,7 @@ export function SignupsView() {
           <div className="scroll-y h-full overflow-x-auto">
             <div className={cn("h-full", board ? "min-[900px]:min-w-[960px]" : "pb-20 min-[900px]:min-w-[680px]")}>
               {rows.length === 0 ? (
-                <Empty action="New shift" k="C" onAction={() => t.openCreate()}>No signups here.</Empty>
+                <Empty action={shiftFilter ? "Assign people" : "New shift"} k={shiftFilter ? "I" : "C"} onAction={() => (shiftFilter ? setAssign("1") : t.openCreate())}>No signups here.</Empty>
               ) : board ? (
                 <SignupBoard columns={columns} showShift={!shiftId} current={nav.current} selected={selected} onPick={pick} onCheck={check} />
               ) : (
@@ -285,6 +291,7 @@ export function SignupsView() {
 
         <Peek row={row} open={peek && !!row} onClose={() => setPeek(false)} onShift={(id) => (setShift(id), setPeek(false))} />
       </div>
+      <AssignDialog open={!!assignParam} shiftId={shiftId} onPick={setShift} onClose={() => setAssign(null)} />
       <BatchDialog
         kind={batch}
         rows={t.signups.filter((r) => selected.has(r.id) && order.includes(r.id))}

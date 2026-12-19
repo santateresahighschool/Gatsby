@@ -10,6 +10,8 @@ import { addDays, clock, range, weekdayShort } from "@/lib/time";
 import { buzz } from "@/lib/device";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
+import type { MyAssignment } from "@/db/types";
+import { AskedOfYou } from "@/features/assignments/asked-of-you";
 import { useFlag } from "@/features/settings/use-flags";
 import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
 import { ordinal, retryable, say, type Reason } from "./errors";
@@ -47,7 +49,7 @@ function useLate(key: string | null) {
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
-export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string }) {
+export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; asked?: MyAssignment[] }) {
   const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
@@ -161,6 +163,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         ]}
       />
       <div className="px-5">
+        {tab === "upcoming" && <AskedOfYou items={asked} />}
         {days.length === 0 && (
           <div className="pt-10">
             <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet. Your adviser hasn't posted any. Check back soon."}</p>
