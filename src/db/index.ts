@@ -236,7 +236,7 @@ export const getStudent = cache(async (id: string) => {
   const [all, entries, signups, school] = await Promise.all([getStudents(), ledger(id), loadSignups({ personId: id }), getSchool()]);
   const found = all.find((x) => x.id === id);
   if (!found) return undefined;
-  return { ...found, ledger: entries, goal: school.hoursGoal, term: school.term, signups };
+  return { ...found, ledger: entries, goal: school.hoursGoal, term: school.term, termStart: school.termStart, terms: school.terms, signups };
 });
 
 export async function getLeaderboard() {
