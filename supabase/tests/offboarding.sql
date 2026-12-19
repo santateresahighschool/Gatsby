@@ -121,6 +121,7 @@ begin
   insert into public.signups (shift_id, person_id, slot, state, removed_by, removed_at, removed_reason)
   values (sh, t2, 'waitlist', 'removed', s, now(), 'test');
   insert into public.shift_assignments (school_id, shift_id, person_id, assigned_by) values (sc, sh, s, t);
+  insert into public.check_word_misses (person_id, shift_id) values (s, sh);
   update public.people set officer_by = t, officer_since = now() where id = o;
   perform pg_temp.put(p_slug || ':gs', gs::text);
   perform pg_temp.put(p_slug || ':go', go::text);

@@ -13,16 +13,16 @@ const me = cache(async () => {
   return { person, supabase, school };
 });
 
-type Joined = { shifts: { starts_at: string; ends_at: string; events: { title: string; location: string } | null } | null };
+type Joined = { shifts: { id?: string; starts_at: string; ends_at: string; events: { title: string; location: string } | null } | null };
 
 // A confirmed shift of mine whose check-in window is open right now: from "Check-in opens" minutes before start to the end.
-export const getMyLiveShift = cache(async (): Promise<{ title: string } | undefined> => {
+export const getMyLiveShift = cache(async (): Promise<{ id?: string; title: string } | undefined> => {
   const { person, supabase, school } = await me();
   const now = Date.now();
   const opensBy = new Date(now + Number(school.checkin_opens_minutes ?? 0) * 60_000).toISOString();
   const { data } = await supabase
     .from("signups")
-    .select("shifts!inner(starts_at, ends_at, events(title, location))")
+    .select("shifts!inner(id, starts_at, ends_at, events(title, location))")
     .eq("person_id", person.id)
     .eq("state", "active")
     .eq("slot", "confirmed")
@@ -30,11 +30,11 @@ export const getMyLiveShift = cache(async (): Promise<{ title: string } | undefi
     .gt("shifts.ends_at", new Date(now).toISOString());
   const rows = (data ?? []) as unknown as Joined[];
   const first = rows.filter((r) => r.shifts).sort((a, b) => a.shifts!.starts_at.localeCompare(b.shifts!.starts_at))[0];
-  return first && { title: first.shifts?.events?.title ?? "Shift" };
+  return first && { id: first.shifts?.id, title: first.shifts?.events?.title ?? "Shift" };
 });
 
 // My open session from today, else my latest session today, plus this term's total.
-export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; total: number; goal: number }> {
+export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; liveId?: string; total: number; goal: number }> {
   const { person, supabase, school } = await me();
   const tz = school.timezone;
   const [sessions, hours, live] = await Promise.all([
@@ -58,7 +58,7 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; to
     inTime: local(s.checked_in_at, tz).time,
     minutes: s.checked_out_at ? (new Date(s.checked_out_at).getTime() - new Date(s.checked_in_at).getTime()) / 60_000 : null,
   };
-  return { visit, live: live?.title, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
+  return { visit, live: live?.title, liveId: live?.id, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
 }
 
 // TODO(F3): move onto call() and Result when core.ts lands.

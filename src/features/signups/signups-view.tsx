@@ -15,6 +15,7 @@ import { layerOpen, useHotkeys, useLayer } from "@/features/teacher/use-hotkeys"
 import { useListNav } from "@/features/teacher/use-list-nav";
 import { useQueryState } from "@/features/teacher/use-query-state";
 import { AssignDialog } from "@/features/assignments/assign-dialog";
+import { WordDialog } from "@/features/kiosk/word-dialog";
 import { BatchDialog, type BatchKind } from "./batch-dialog";
 import { SignupBoard } from "./board";
 import { Peek } from "./peek";
@@ -42,6 +43,7 @@ export function SignupsView() {
   const [layout, setLayout] = useQueryState("layout", "table");
   const [shiftParam, setShift] = useQueryState("shift", "");
   const [assignParam, setAssign] = useQueryState("assign", "");
+  const [wordParam, setWord] = useQueryState("word", "");
   const [cols, setCols] = useState<Cols>({ grade: true, io: true, hours: true });
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -76,6 +78,8 @@ export function SignupsView() {
   const nav = useListNav(order);
   const row = rows.find((r) => r.id === nav.current) ?? null;
   const shiftFilter = t.shifts.find((s) => s.id === shiftId);
+  // The word is for the shift being looked at, else the one running now, else the next one.
+  const wordShift = shiftFilter ?? t.shifts.find((s) => sc.isLive(s.date, s.start, s.end)) ?? t.shifts.find((s) => !sc.isPast(s.date, s.end));
 
   const visibleSelected = [...selected].filter((id) => order.includes(id));
   const targets = visibleSelected.length ? visibleSelected : nav.current ? [nav.current] : [];
@@ -131,6 +135,7 @@ export function SignupsView() {
       e.preventDefault();
       setSelected(new Set(order));
     },
+    w: () => wordShift && setWord("1"),
     space: (e) => {
       e.preventDefault();
       if (nav.current) setPeek((v) => !v);
@@ -188,7 +193,16 @@ export function SignupsView() {
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col max-[899px]:mx-auto max-[899px]:max-w-[640px]">
       <ViewHeader
         crumbs={shiftParam && shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
-        filters={shiftFilterMenu()}
+        filters={
+          <>
+            {shiftFilterMenu()}
+            {wordShift && (
+              <Button onClick={() => setWord("1")} className="max-[899px]:hidden">
+                Check-in word
+              </Button>
+            )}
+          </>
+        }
         desktopOnly
         switcherTop={!(shiftParam && shiftFilter)}
         display={<DisplayOptions chips={[{ id: "grade", label: "Grade", on: cols.grade }, { id: "io", label: "In / out", on: cols.io }, { id: "hours", label: "Hours", on: cols.hours }]} onToggle={(id) => setCols((c) => ({ ...c, [id]: !c[id as keyof Cols] }))} />}
@@ -289,6 +303,7 @@ export function SignupsView() {
           )}
         </div>
 
+        <WordDialog shift={wordShift} open={!!wordParam && !!wordShift} onClose={() => setWord(null)} />
         <Peek row={row} open={peek && !!row} onClose={() => setPeek(false)} onShift={(id) => (setShift(id), setPeek(false))} />
       </div>
       <AssignDialog open={!!assignParam} shiftId={shiftId} onPick={setShift} onClose={() => setAssign(null)} />

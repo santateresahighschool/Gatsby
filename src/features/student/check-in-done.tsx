@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -9,11 +9,13 @@ import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
 import { fmtDuration, type CheckInResult } from "./check-in-result";
 import { fmtHours } from "./fmt";
+import { WordPicker, type WordChoices } from "./word-picker";
 
 // The result of a scan, read from the student's real session. Success fills the screen in the accent so it reads across a room;
 // "Not checked in" and scan errors stay on white.
-export function CheckInDone({ result, total, goal }: { result: CheckInResult; total: number; goal: number }) {
+export function CheckInDone({ result, total, goal, word }: { result: CheckInResult; total: number; goal: number; word?: WordChoices }) {
   const ok = result.kind === "in" || result.kind === "out";
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (ok) buzz();
   }, [ok]);
@@ -50,8 +52,28 @@ export function CheckInDone({ result, total, goal }: { result: CheckInResult; to
             <h1 className="display mt-7 text-[28px] leading-9">Not checked in</h1>
             {result.kind === "error" && <p role="alert" className="mt-4 text-bad">{result.message}</p>}
             {result.live && <p className="mt-2 text-ink-2">{result.live}</p>}
-            {result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>}
+            {word ? (
+              <div className="mt-6">
+                <WordPicker {...word} />
+              </div>
+            ) : (
+              result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+            )}
           </>
+        )}
+        {result.kind === "in" && word && (
+          <div className="mt-6">
+            {leaving ? (
+              <>
+                <p className="mb-3 font-medium">Tap the picture to check out</p>
+                <WordPicker {...word} tone="accent" />
+              </>
+            ) : (
+              <button type="button" onClick={() => setLeaving(true)} className="hit h-11 rounded-full border border-white/50 px-5 font-medium">
+                Check out
+              </button>
+            )}
+          </div>
         )}
       </div>
       <DoneButton accent={ok} />
