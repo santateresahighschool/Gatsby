@@ -5,7 +5,7 @@ import { grantHours } from "@/db/roles";
 import { batchItems, bulkAddToShift, bulkRemove, bulkReview, setSession, undoBatch, type BatchItem } from "@/db/signups";
 import type { BatchResult } from "@/db/types";
 import { zonedToUtc } from "@/features/texts/rules";
-import { UUID, say, wordsFor } from "./words";
+import { UUID, refused, say, wordsFor } from "./words";
 
 export type Skip = { id: string; reason: string };
 export type Wrote = { ok: true; batchId: string; applied: number; skipped: Skip[]; items: BatchItem[] } | { ok: false; error: string };
@@ -18,10 +18,11 @@ const DAY = /^(\d{4})-(\d\d)-(\d\d)$/;
 async function wrote(run: () => Promise<BatchResult>, withItems = false): Promise<Wrote> {
   try {
     const r = await run();
-    if (r.applied === 0 && r.skipped.length) return { ok: false, error: wordsFor(r.skipped[0].reason) };
+    const skipped = refused(r.skipped);
+    if (r.applied === 0 && skipped.length) return { ok: false, error: wordsFor(skipped[0].reason) };
     // The write is already in the database: a failed read of its new ids must not turn it into a failure.
     const items = withItems ? await batchItems(r.batch_id).catch(() => []) : [];
-    return { ok: true, batchId: r.batch_id, applied: r.applied, skipped: r.skipped, items };
+    return { ok: true, batchId: r.batch_id, applied: r.applied, skipped, items };
   } catch (e) {
     return { ok: false, error: say(e) };
   }
