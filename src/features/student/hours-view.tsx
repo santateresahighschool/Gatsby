@@ -17,7 +17,7 @@ import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
 import { say } from "./errors";
 import { Header } from "./header";
-import { fmtHoursMinutes, parseHours } from "./hours-text";
+import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn" },
@@ -60,7 +60,7 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
   );
 }
 
-export function HoursView({ total, goal, term, items: initial, next }: { total: number; goal: number; term: string; items: HoursItem[]; next: NextOpen | null }) {
+export function HoursView({ total, goal, term, items: initial, next, booked = 0 }: { total: number; goal: number; term: string; items: HoursItem[]; next: NextOpen | null; booked?: number }) {
   const requests = useFlag("hour_requests");
   const sc = useSchoolClock();
   const [added, setAdded] = useState<HoursItem[]>([]);
@@ -138,7 +138,13 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
             />
           )}
         </div>
-        {waiting > 0 && <div className="num mt-2 text-ink-3">{fmtHours(waiting)} h waiting</div>}
+        {goalLines(total, goal, booked).map((l, i) => <div key={l} className={cn("num", i === 0 ? "mt-3 font-medium" : "mt-1 text-ink-2")}>{l}</div>)}
+        {waiting > 0 && <div className="num mt-1 text-ink-3">{fmtHours(waiting)} h waiting</div>}
+        {requests && (
+          <button onClick={() => setOpen(true)} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60 min-[900px]:hover:opacity-80">
+            Request hours
+          </button>
+        )}
         {next && (
           <Link href={`/shifts?open=${next.id}`} className="mt-2 flex min-h-11 items-center py-2 text-ink-2 min-[900px]:hover:text-ink">
             {next.mine ? "Next shift" : "Next open"}: {next.title}, {next.when}
@@ -178,11 +184,6 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
             </div>
           );
         })}
-        {requests && (
-          <Button size="sheet" variant="quiet" onClick={() => setOpen(true)} className="mt-6 mb-2 text-accent hover:text-accent min-[900px]:-ml-4">
-            Request hours
-          </Button>
-        )}
         </div>
       </div>
 

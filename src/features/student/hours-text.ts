@@ -21,3 +21,15 @@ export function parseHours(text: string): number | null {
   else return null;
   return n > 0 && n <= 24 ? Math.round(n * 100) / 100 : null;
 }
+
+const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
+
+// The line under the progress bar: what is left, and how much of it booked shifts already cover. Booked is the length of confirmed upcoming shifts.
+export function goalLines(total: number, goal: number, booked: number): string[] {
+  if (goal <= 0) return [];
+  if (total >= goal) return ["Goal reached"];
+  const left = goal - total;
+  if (booked <= 0) return [`${one(left)} h to go`];
+  const gap = left - booked;
+  return [`${one(left)} h to go`, gap > 0 ? `${one(booked)} h booked, ${one(gap)} h still to find` : `${one(booked)} h booked, enough to reach your goal`];
+}
