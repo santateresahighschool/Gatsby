@@ -7,6 +7,7 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { useSchoolClock } from "@/lib/school-clock";
 import { dayShort, range } from "@/lib/time";
+import { Segmented } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 
 export type BatchKind = "hours" | "shift";
@@ -18,32 +19,56 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
   const t = useTeacher();
   const sc = useSchoolClock();
   const [value, setValue] = useState("");
+  const [reason, setReason] = useState("");
+  const [sign, setSign] = useState<"add" | "sub">("add");
   const close = () => {
     setValue("");
+    setReason("");
     onClose();
   };
   const done = () => {
     setValue("");
+    setReason("");
     onDone();
   };
+  const people = [...new Set(rows.map((r) => r.studentId))];
   const upcoming = t.shifts.filter((s) => !sc.isPast(s.date, s.end));
 
   return (
-    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Add hours" : "Add to shift"} sheet top="30vh" className="w-[360px]">
+    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Change hours" : "Add to shift"} sheet top="30vh" className="w-[360px]">
       {kind === "hours" && (
         <form
-          className="flex gap-2 p-3"
+          className="flex flex-col gap-3 p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            const h = Number(value);
+            const h = Number(value) * (sign === "sub" ? -1 : 1);
             if (!h) return;
-            t.addHours([...new Set(rows.map((r) => r.studentId))], h, "Added from signups");
+            t.addHours(people, h, reason);
             done();
           }}
         >
-          <input autoFocus={!touchFirst()} type="number" step="any" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Hours" aria-label="Hours to add" className={`num ${field}`} />
-          <Button type="submit" variant="primary" size="md" disabled={!Number(value)}>
-            Add
+          <p className="px-0.5 text-[13px] text-ink-2 max-[899px]:text-[15px]">
+            <span className="font-medium text-ink">Change hours</span> for {people.length === 1 ? "1 student" : `${people.length} students`}
+          </p>
+          <Segmented
+            items={[
+              { id: "add", label: "Add" },
+              { id: "sub", label: "Subtract" },
+            ]}
+            value={sign}
+            onChange={setSign}
+          />
+          <div className="flex gap-1.5">
+            {["0.5", "1", "2", "3"].map((h) => (
+              <button key={h} type="button" onClick={() => setValue(h)} className={`num h-9 min-w-0 flex-1 rounded-control border text-[13px] max-[899px]:h-11 max-[899px]:text-[15px] ${value === h ? "border-accent bg-panel text-ink" : "border-line text-ink-2 hover:bg-panel"}`}>
+                {sign === "sub" ? "−" : "+"}{h}
+              </button>
+            ))}
+          </div>
+          <input autoFocus={!touchFirst()} type="number" inputMode="decimal" step="any" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Hours" aria-label={sign === "sub" ? "Hours to subtract" : "Hours to add"} className={`num ${field}`} />
+          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional, the student sees it)" aria-label="Reason" className={field} />
+          <Button type="submit" variant="primary" size="md" disabled={!Number(value)} className="w-full max-[899px]:h-11">
+            {sign === "sub" ? "Subtract" : "Add"}
           </Button>
         </form>
       )}

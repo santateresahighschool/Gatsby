@@ -251,7 +251,7 @@ export function SignupsView() {
             </div>
           </div>
 
-          {visibleSelected.length > 0 && (
+          {visibleSelected.length > 0 && !batch && (
             <div className="rise absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
               <button aria-label="Clear selection" onClick={clear} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
                 <X size={14} strokeWidth={1.5} />
