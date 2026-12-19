@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { RailBrand, RailRow } from "@/ui/rail";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, BookOpen, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -213,6 +213,10 @@ function Rail() {
       <div className="mt-auto flex flex-col gap-0.5">
         <SyncStatus />
         <RailRow href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</RailRow>
+        <a href="/docs" target="_blank" rel="noopener" className="flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
+          <BookOpen size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
+          Docs
+        </a>
         <form action={signOut}>
           <button type="submit" className="flex h-7 w-full items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
             <span aria-hidden className="w-[15px] shrink-0" />
@@ -257,6 +261,7 @@ function TabBar() {
           <Link href="/teacher/signups?view=missing" onClick={close} className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
           <Link href="/teacher/settings" onClick={close} className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
           {kiosk && <Link href="/kiosk" onClick={close} className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
+          <a href="/docs" target="_blank" rel="noopener" onClick={close} className={link}><BookOpen size={20} strokeWidth={1.5} className="text-ink-3" />Docs</a>
           <form action={signOut}>
             <button type="submit" className={cn(link, "w-full text-ink-2")}>Sign out</button>
           </form>

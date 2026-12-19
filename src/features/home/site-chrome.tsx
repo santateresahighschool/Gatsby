@@ -34,6 +34,9 @@ export function SiteHeader() {
           <Link href="/guides" className={navLink}>
             Articles
           </Link>
+          <Link href="/docs" className={cn(navLink, "hidden sm:flex")}>
+            Docs
+          </Link>
           <Link href="/sign-in" className={cn(navLink, "text-ink")}>
             Sign in
           </Link>
@@ -50,7 +53,10 @@ export function SiteFooter() {
         <a href="https://antiwhisper.com" className="py-3 hover:text-ink">
           Made by Antiwhisper
         </a>
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-x-6">
+          <Link href="/docs" className="py-3 hover:text-ink">
+            Docs
+          </Link>
           <Link href="/privacy" className="py-3 hover:text-ink">
             Privacy
           </Link>
