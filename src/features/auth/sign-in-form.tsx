@@ -19,9 +19,7 @@ export function SignInForm({
   next,
   domains,
   shapes,
-  embedded = false,
 }: {
-  embedded?: boolean;
   domains: string[];
   shapes: Record<string, string>;
   initialEmail: string;
@@ -50,7 +48,7 @@ export function SignInForm({
   if (step === "code") {
     return (
       <>
-        {embedded ? <h2 className="display pb-2 text-[28px] leading-9">Check your email</h2> : <h1 className="display pb-2 text-[28px] leading-9">Check your email</h1>}
+        <h1 className="display pb-2 text-[28px] leading-9">Check your email</h1>
         <CodeForm
           email={email}
           next={destination}
@@ -64,12 +62,10 @@ export function SignInForm({
   }
   return (
     <div className="flex flex-col gap-3">
-      {!embedded && (
-        <div className="flex flex-col gap-2 pb-4">
-          <h1 className="display text-[28px] leading-9">{title}</h1>
-          <p className="text-base text-ink-2">{sub}</p>
-        </div>
-      )}
+      <div className="flex flex-col gap-2 pb-4">
+        <h1 className="display text-[28px] leading-9">{title}</h1>
+        <p className="text-base text-ink-2">{sub}</p>
+      </div>
       {notice && (
         <p role="status" className="text-base text-ink-2">
           {NOTICE[notice]}

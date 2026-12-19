@@ -20,8 +20,8 @@ import { Header } from "./header";
 import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
-  waiting: { label: "Waiting", color: "text-warn" },
-  credited: { label: "Counted", color: "text-ok" },
+  waiting: { label: "Waiting", color: "text-warn-text" },
+  credited: { label: "Counted", color: "text-ok-text" },
   absent: { label: "Missed", color: "text-bad" },
   rejected: { label: "Not counted", color: "text-bad" },
 };
