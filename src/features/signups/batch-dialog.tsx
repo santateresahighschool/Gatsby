@@ -7,6 +7,7 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { useSchoolClock } from "@/lib/school-clock";
 import { dayShort, range } from "@/lib/time";
+import { seats } from "./capacity";
 import { Segmented } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 
@@ -81,11 +82,11 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
                 t.addToShift(rows.map((r) => r.studentId), s.id);
                 done();
               }}
-              className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel"
+              className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]"
             >
               <span className="truncate">{s.title}</span>
               <span className="num shrink-0 text-ink-3">
-                {dayShort(s.date)} {range(s.start, s.end)}
+                {dayShort(s.date)} {range(s.start, s.end)} · <span className={s.capacity > 0 && s.filled >= s.capacity ? "text-bad" : ""}>{seats(s)}</span>
               </span>
             </button>
           ))}
