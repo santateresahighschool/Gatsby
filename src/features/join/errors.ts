@@ -2,7 +2,7 @@
 // Shown on the join form and on /not-on-roster, so it lives once.
 export const CLAIMED = "This email is already set up. Go back and sign in the other way: Google or Email me a code.";
 const WORDS: Record<string, string> = {
-  link_invalid: "This link was replaced. Ask your ASB adviser for the new link or QR code.",
+  link_invalid: "This link doesn't work. It may be old or cut off. Ask your adviser to send it again.",
   domain_not_allowed: "That email can't join this school. Use your school email.",
   bad_grade: "Pick your grade, 9 to 12.",
   bad_period: "That period isn't right. Pick 1 to 7 or skip it.",
@@ -26,3 +26,6 @@ export function joinRefusal(code: string, error: string, o: { kind: "student" | 
   if (code !== "domain_not_allowed") return error;
   return o.kind === "staff" ? `${o.email} isn't a staff address. Students: ask your adviser for the student link.` : `${o.email} can't join ${o.school}. Use your school email.`;
 }
+
+// join_link_info raises link_invalid for a token that is not live. Any other error is the server having a bad moment, which must not read as a dead link.
+export const isDeadLink = (error: unknown) => (error as { message?: string } | null)?.message?.includes("link_invalid") === true;

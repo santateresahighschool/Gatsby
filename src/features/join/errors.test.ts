@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { CLAIMED, failedCall, joinRefusal, words } from "./errors.ts";
+import { CLAIMED, failedCall, isDeadLink, joinRefusal, words } from "./errors.ts";
 
 test("a claimed email is one short line that names the real buttons", () => {
   assert.equal(words("email_already_claimed"), CLAIMED);
@@ -19,4 +19,11 @@ test("a refused address is told the right fix for the link it used", () => {
   assert.equal(joinRefusal("domain_not_allowed", "x", o), "x@gmail.com can't join Sths. Use your school email.");
   assert.match(joinRefusal("domain_not_allowed", "x", { ...o, kind: "staff", email: "kid@students.sths.example" }), /Students: ask your adviser for the student link/);
   assert.equal(joinRefusal("bad_grade", "Pick your grade, 9 to 12.", o), "Pick your grade, 9 to 12.");
+});
+
+test("only a link_invalid error is a dead link, and its copy tells a typo from a replacement", () => {
+  assert.equal(isDeadLink({ message: "link_invalid" }), true);
+  assert.equal(isDeadLink({ message: "connection reset" }), false);
+  assert.equal(isDeadLink(null), false);
+  assert.match(words("link_invalid"), /old or cut off/);
 });
