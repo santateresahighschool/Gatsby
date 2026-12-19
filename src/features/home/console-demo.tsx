@@ -55,10 +55,10 @@ function SignupsScreen({ shifts, signups }: { shifts: ShiftWithCounts[]; signups
   const rows = shifts.filter((s) => (filter === "All" ? true : filter === "Upcoming" ? s.date >= today : signups.some((r) => r.shiftId === s.id && needsReview(r.attendance)))).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   return (
     <>
-      <div className="flex gap-1 px-4 py-2">
+      <div className="flex gap-1 px-3 py-2 min-[360px]:px-4">
         {FILTERS.map((f) => (
           // token-ok: filter pills are plain buttons in a preview
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("hit h-11 rounded-[8px] px-3 text-ink-2 md:h-7 transition-colors hover:bg-black/[0.04]", filter === f && "bg-black/[0.06] font-medium text-ink")}>
+          <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("hit h-11 whitespace-nowrap rounded-[8px] px-2 text-ink-2 min-[360px]:px-3 md:h-7 transition-colors hover:bg-black/[0.04]", filter === f && "bg-black/[0.06] font-medium text-ink")}>
             {f}
           </button>
         ))}

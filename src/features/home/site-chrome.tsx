@@ -18,16 +18,16 @@ export function TalkLink({ className }: { className?: string }) {
   );
 }
 
-const navLink = "flex h-11 items-center px-2 font-medium text-ink-2 transition-colors hover:text-ink";
+const navLink = "flex h-11 items-center px-1 font-medium text-ink-2 min-[390px]:px-2 transition-colors hover:text-ink";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <nav className="mx-auto flex h-[63px] max-w-[1120px] items-center justify-between px-6 lg:px-10">
+      <nav className="mx-auto flex h-auto min-h-[63px] max-w-[1120px] flex-wrap items-center justify-between py-2 px-6 lg:px-10">
         <Link href="/" aria-label="Gatsby home" className="flex h-11 items-center">
-          <Wordmark className="text-[28px]" />
+          <Wordmark className="text-[22px] min-[390px]:text-[28px]" />
         </Link>
-        <div className="-mr-2 flex items-center gap-1 text-[15px] lg:gap-6">
+        <div className="-mr-1 flex items-center gap-0 text-sm min-[390px]:-mr-2 min-[390px]:gap-1 min-[390px]:text-[15px] lg:gap-6">
           <Link href="/pricing" className={navLink}>
             Pricing
           </Link>

@@ -21,6 +21,9 @@ export function ConsoleStage() {
 
   return (
     <div className={s.scene}>
+      <a href="#partners" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-full focus:bg-ink focus:px-4 focus:py-3 focus:text-bg">
+        Skip demo
+      </a>
       <div ref={box} className={s.frame} role="group" aria-label="The Gatsby console, open for clicking through">
         <div className={`${s.screen} overflow-hidden rounded-[10px] border border-line bg-bg`}>{near && <ConsoleDemo />}</div>
       </div>

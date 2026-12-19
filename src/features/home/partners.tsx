@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { cn } from "@/lib/cn";
 
 // [file, name, width/height]. The owner's team has worked with these organizations, in the owner's order; no claim that they use Gatsby (ADR 0038). Canvas is an integration and sits in the wall with Instructure's permission.
 const LOGOS = [
@@ -28,16 +29,16 @@ const AREA = 3600;
 export function Partners() {
   return (
     <section aria-labelledby="partners" className="mt-16 lg:mt-20">
-      <h2 id="partners" className="sr-only">
+      <h2 id="partners" className="sr-only scroll-mt-24">
         Organizations we have worked with
       </h2>
-      <ul className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-center gap-x-12 gap-y-6 lg:gap-x-16 lg:gap-y-8">
+      <ul className="mx-auto grid max-w-[1040px] grid-flow-dense grid-cols-2 justify-items-center gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-x-12 sm:gap-y-6 lg:gap-x-16 lg:gap-y-8">
         {LOGOS.map(([file, name, ratio]) => {
           const h = Math.min(36, Math.round(Math.sqrt(AREA / ratio)));
           const w = Math.round(h * ratio);
           return (
-            <li key={file} className="flex h-12 items-center">
-              <Image src={`/home/logos/${file}`} alt={name} width={w} height={h} unoptimized style={{ width: w }} className="h-auto max-w-none saturate-[0.5]" />
+            <li key={file} className={cn("flex h-10 items-center sm:h-12", ratio > 8 && "col-span-2 sm:col-auto")}>
+              <Image src={`/home/logos/${file}`} alt={name} width={w} height={h} unoptimized style={{ "--w": `${w}px` } as React.CSSProperties} className="h-auto w-[calc(var(--w)*0.7)] max-w-none saturate-[0.5] sm:w-[var(--w)]" />
             </li>
           );
         })}
