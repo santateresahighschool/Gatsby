@@ -124,6 +124,8 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
       }
       requests.current.delete(s.id);
       buzz();
+      // The toast carries the result and Undo; the sheet steps aside so Drop never lands under the finger that just tapped Sign up.
+      if (openRef.current === s.id) setOpenId(null);
       const place = ordinal(res.place ?? s.waitlist + 1);
       const undo = () => leave(s, res.signupId, res.slot);
       if (res.slot === "confirmed") toast(`You're in · ${when(s)}`, undo);

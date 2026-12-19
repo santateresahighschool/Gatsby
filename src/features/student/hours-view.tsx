@@ -39,9 +39,11 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
         <div className="truncate">{it.label}</div>
         <div className="num text-ink-2">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          <span className="text-ink-3">{it.reported && (it.turnedDown ? " · Report rejected" : " · Reported")}  {dayShort(it.date)}</span>
+          <span className="text-ink-3">
+            {it.reported && (it.turnedDown ? " · Report rejected" : " · Reported")} · {dayShort(it.date)}
+          </span>
         </div>
-        {it.note && <p className="mt-1 text-ink-2">{it.note}</p>}
+        {it.note && <p className="mt-1 break-words text-ink-2">{it.note}</p>}
         {onAgain && (
           <button onClick={onAgain} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60">
             Send again
@@ -129,8 +131,8 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
           <span aria-hidden className="ml-2 text-[20px] font-medium text-ink-3">/ {goal} h</span>
         </div>
         <div className="relative mt-5 h-1.5 overflow-hidden rounded-[3px] bg-line">
-          <div className="fill h-full bg-accent" style={{ transform: `scaleX(${Math.min(1, total / goal)})` }} />
-          {waiting > 0 && total < goal && (
+          <div className="fill h-full bg-accent" style={{ transform: `scaleX(${goal > 0 ? Math.min(1, total / goal) : 0})` }} />
+          {waiting > 0 && total < goal && goal > 0 && (
             <div
               className="enter-fade absolute inset-y-0 bg-[repeating-linear-gradient(135deg,var(--accent)_0_2px,transparent_2px_5px)] opacity-60"
               style={{ left: `${Math.min(100, (total / goal) * 100)}%`, width: `${Math.min(100 - (total / goal) * 100, (waiting / goal) * 100)}%` }}
