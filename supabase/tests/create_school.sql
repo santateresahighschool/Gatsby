@@ -158,6 +158,10 @@ select pg_temp.errs('C28 anon cannot call it at all', $q$select public.create_sc
 
 -- ===================================================================== sign-in for a new school's first admin
 
+select pg_temp.errs('C28b anon cannot run the precheck itself (ADR 0061)', $q$select public.sign_in_check('new@brand-new.invalid', 'h1')$q$, 'permission denied for function sign_in_check');
+-- Only the server calls the precheck, with the hash of the address it saw.
+select pg_temp.back();
+set local role service_role;
 select pg_temp.eq('C29 an unknown school domain may get a code', $q$select public.sign_in_check('new@brand-new.invalid', 'h1') ->> 'status'$q$, 'ok');
 select pg_temp.eq('C30 a webmail address that is on no roster may not', $q$select public.sign_in_check('someone@gmail.com', 'h1') ->> 'status'$q$, 'domain_not_allowed');
 select pg_temp.eq('C31 a malformed address still may not', $q$select public.sign_in_check('nope', 'h1') ->> 'status'$q$, 'domain_not_allowed');

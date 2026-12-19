@@ -8,6 +8,7 @@ const COPY: Record<string, string> = {
   bad_name: "Enter your school's name, up to 80 letters.",
   too_many_schools: "You have started three schools already. Ask your admin to add you to one.",
   challenge: "Couldn't confirm you're a person. Reload the page and try again.",
+  domain_busy: "Ten schools were started from your email domain today. Try again tomorrow.",
   not_signed_in: "Sign in again to start a school.",
   not_an_admin: "Only an admin can change the school. Ask one of your admins.",
 };

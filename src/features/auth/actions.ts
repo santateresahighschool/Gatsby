@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { untypedRpc } from "./untyped-rpc";
 import { landing } from "./claim";
@@ -52,13 +53,16 @@ export async function sendCode(rawEmail: string, challenge?: string): Promise<Se
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";
   const ipHash = createHash("sha256").update(`gatsby:${ip}`).digest("hex");
 
-  const supabase = await createClient();
-  const check = await untypedRpc<Check>(supabase as never, "sign_in_check", { p_email: email, p_ip_hash: ipHash });
-  // Until the migration is live the precheck is skipped and Supabase's own limits apply.
+  // Service role only (ADR 0061): the hash must come from the address this server saw, not from the browser.
+  // A failed precheck (or a missing service key on a preview) is skipped and Supabase's own limits apply, so sign-in never hinges on it.
+  const check = await Promise.resolve()
+    .then(() => untypedRpc<Check>(createAdminClient() as never, "sign_in_check", { p_email: email, p_ip_hash: ipHash }))
+    .catch(() => ({ data: null, error: true }));
   if (!check.error && check.data && check.data.status !== "ok") {
     return { ok: false, reason: check.data.status, retryAt: check.data.retry_at };
   }
 
+  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) return { ok: false, reason: error.status === 429 ? "throttled" : "send_failed" };
   return { ok: true };
