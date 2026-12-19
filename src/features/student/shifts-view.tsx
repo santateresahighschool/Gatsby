@@ -151,7 +151,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
 
   return (
     <>
-      <Header title="Shifts" />
+      <Header title="Shifts" install />
       <Pills
         value={tab}
         onChange={setTab}

@@ -3,6 +3,7 @@ import { Rich, label } from "@/features/guides/guide-page";
 import { SiteFooter, SiteHeader } from "@/features/home/site-chrome";
 import { DocsNav, type NavGroup } from "./docs-nav";
 import { DOCS, GROUPS, ORDERED, textOf } from "./docs";
+import { PlatformTabs } from "./platform-tabs";
 import type { Doc } from "./types";
 
 const groups: NavGroup[] = GROUPS.map((heading) => ({
@@ -62,13 +63,15 @@ export function DocPage({ doc }: { doc: Doc }) {
   const prev = ORDERED[i - 1];
   const next = ORDERED[i + 1];
   const prose = "text-[17px] leading-[1.8] text-ink-2";
+  const devices = doc.sections.filter((s) => s.platform);
   return (
     <Frame current={doc.slug}>
       <p className={label}>{doc.group}</p>
       <h1 className={`${title} pt-3`}>{doc.title}</h1>
       <p className="pt-5 text-[20px] leading-8 text-ink-2">{doc.description}</p>
       <div className="flex flex-col gap-12 pt-12">
-        {doc.sections.map((s) => (
+        {devices.length > 0 && <PlatformTabs sections={devices} />}
+        {doc.sections.filter((s) => !s.platform).map((s) => (
           <section key={s.heading} className="flex flex-col gap-5">
             <h2 id={idOf(s.heading)} className="scroll-mt-24 text-[28px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink">
               {s.heading}

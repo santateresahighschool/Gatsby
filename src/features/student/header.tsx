@@ -8,7 +8,8 @@ import { FLUSH_SHEET } from "./fmt";
 import { InstallHint } from "./install-hint";
 import { useViewer } from "./viewer";
 
-export function Header({ title }: { title: string }) {
+// `install` shows the Home Screen line, which is for students only; staff duty pages share this header without it.
+export function Header({ title, install }: { title: string; install?: boolean }) {
   const [open, setOpen] = useState(false);
   const me = useViewer();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
@@ -37,7 +38,7 @@ export function Header({ title }: { title: string }) {
           </div>
         </Sheet>
       </header>
-      <InstallHint />
+      {install && <InstallHint />}
     </>
   );
 }

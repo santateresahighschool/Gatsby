@@ -65,7 +65,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
 
   return (
     <div>
-      <Header title="Leaderboard" />
+      <Header title="Leaderboard" install />
       {hasGrade && (
         <Pills
           value={scope}
