@@ -15,9 +15,9 @@ const choice = "h-16 flex-col !items-start justify-center gap-0 px-5 text-left";
 const sub = "text-[15px] font-normal text-ink-2";
 
 // The one question after a sign-in with no school: joining one, or starting one. Nobody is left to guess which button is theirs.
-export function WhoAreYou({ webmail }: { webmail: boolean }) {
+export function WhoAreYou({ webmail, scan = false }: { webmail: boolean; scan?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState<"join" | "start" | null>(null);
+  const [open, setOpen] = useState<"join" | "start" | null>(scan ? "join" : null);
   const [pasted, setPasted] = useState("");
   const [error, setError] = useState("");
 
@@ -30,13 +30,15 @@ export function WhoAreYou({ webmail }: { webmail: boolean }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <Button variant="outline" aria-expanded={open === "join"} className={choice} onClick={() => setOpen(open === "join" ? null : "join")}>
-        <span className="text-[17px]">I&apos;m a student or teacher</span>
-        <span className={sub}>Join my school</span>
-      </Button>
+      {!scan && (
+        <Button variant="outline" aria-expanded={open === "join"} className={choice} onClick={() => setOpen(open === "join" ? null : "join")}>
+          <span className="text-[17px]">I&apos;m a student or teacher</span>
+          <span className={sub}>Join my school</span>
+        </Button>
+      )}
       {open === "join" && (
         <form onSubmit={join} className="flex flex-col gap-3 px-1" noValidate>
-          <p className="text-[15px] text-ink-2">Open the invite link or QR code from your ASB adviser.</p>
+          {!scan && <p className="text-[15px] text-ink-2">Open the invite link or QR code from your ASB adviser.</p>}
           <label htmlFor="invite-link" className="px-3 text-[13px] text-ink-2">
             Paste your invite link
           </label>
@@ -51,7 +53,7 @@ export function WhoAreYou({ webmail }: { webmail: boolean }) {
           </Button>
         </form>
       )}
-      {webmail ? (
+      {scan ? null : webmail ? (
         <Button variant="outline" aria-expanded={open === "start"} className={choice} onClick={() => setOpen(open === "start" ? null : "start")}>
           <span className="text-[17px]">I&apos;m setting up Gatsby for my school</span>
           <span className={sub}>For ASB advisers</span>

@@ -1,6 +1,6 @@
 // TODO(F3): fold into src/lib/errors.ts when the door core lands. Each line names the problem and the fix.
 // Shown on the join form and on /not-on-roster, so it lives once.
-export const CLAIMED = "This email is already set up. Go back and sign in the other way: Google or Email me a code.";
+export const CLAIMED = "This email is already set up. Sign in the other way, with Google or Email me a code.";
 const WORDS: Record<string, string> = {
   link_invalid: "This link doesn't work. It may be old or cut off. Ask your adviser to send it again.",
   domain_not_allowed: "That email can't join this school. Use your school email.",

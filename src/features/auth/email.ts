@@ -96,11 +96,13 @@ export const signInHref = (path: string | null | undefined) => {
 
 // What /not-on-roster says for a ?why=. Only the two codes that mean "this email has no school" get the join-or-start fork;
 // anything else, a timeout included, is a failed sign-in, so nobody is invited to start a duplicate school over it.
-export type RosterWhy = "fork" | "pending" | "disabled" | "email_already_claimed" | "error";
+export type RosterWhy = "fork" | "scan" | "pending" | "disabled" | "email_already_claimed" | "not_a_member" | "error";
 export function rosterWhy(why: string | null | undefined): RosterWhy {
-  if (!why || why === "domain_not_allowed" || why === "not_on_roster" || why === "scan") return "fork";
+  if (!why || why === "domain_not_allowed" || why === "not_on_roster") return "fork";
+  // A student with no roster row who scanned the door QR is not choosing between joining and starting a school; they need their adviser's link.
+  if (why === "scan") return "scan";
   if (why === "account_disabled") return "disabled";
-  if (why === "pending" || why === "disabled" || why === "email_already_claimed") return why;
+  if (why === "pending" || why === "disabled" || why === "email_already_claimed" || why === "not_a_member") return why;
   return "error";
 }
 
