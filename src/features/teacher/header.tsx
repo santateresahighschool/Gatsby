@@ -54,7 +54,7 @@ export function ViewHeader({
         aria-label="Breadcrumb"
         className={cn(
           "flex min-w-0 items-center gap-1 text-[13px] max-[899px]:flex-1",
-          big ? "max-[899px]:display max-[899px]:text-[28px] max-[899px]:leading-9" : "max-[899px]:text-[17px] max-[899px]:font-semibold",
+          big ? "max-[899px]:display max-[899px]:text-[28px] max-[899px]:leading-9 max-[359px]:text-[22px]" : "max-[899px]:text-[17px] max-[899px]:font-semibold",
         )}
       >
         {trail.map((c, i) => {
@@ -79,11 +79,11 @@ export function ViewHeader({
       </nav>
       <div className={cn("flex items-center gap-1.5 max-[899px]:order-6 max-[899px]:flex-wrap max-[899px]:gap-2 empty:hidden", desktopOnly && "max-[899px]:hidden")}>{filters}</div>
       <div className="ml-auto flex items-center gap-2 max-[899px]:contents">
-        <span className="max-[899px]:order-2">
+        <span className="empty:hidden max-[899px]:order-2">
           <SyncStatus phone />
         </span>
         <span className="contents max-[899px]:hidden">{display}</span>
-        {switcher && <span className={cn("flex", switcherTop ? "max-[899px]:order-2" : "max-[899px]:order-5")}>{switcher}</span>}
+        {switcher && <span className={cn("flex", switcherTop ? SWITCHER_TOP : "max-[899px]:order-5")}>{switcher}</span>}
         <span className={cn("max-[899px]:order-3", !showCreate && "max-[899px]:hidden")}>
           {showCreate && (
             <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
@@ -105,6 +105,10 @@ export function ViewHeader({
     </header>
   );
 }
+
+// Compact pill on the title row, left of the plus, so the title keeps its room down to 320px.
+const SWITCHER_TOP =
+  "max-[899px]:order-2 max-[899px]:[&_[role=tab]]:h-8 max-[899px]:[&_[role=tab]]:px-3 max-[899px]:[&_[role=tab]]:text-[15px] max-[359px]:[&_[role=tab]]:px-2 max-[899px]:[&_[role=tablist]]:h-10";
 
 const CREATE_SHIFT_ON = ["/teacher", "/teacher/calendar", "/teacher/signups"];
 
