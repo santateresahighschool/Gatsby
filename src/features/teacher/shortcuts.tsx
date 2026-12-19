@@ -30,6 +30,13 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
     ],
   },
   {
+    title: "Calendar",
+    rows: [
+      ["Last week, next week", ["Q", "E"]],
+      ["Last week, next week", ["←", "→"]],
+    ],
+  },
+  {
     title: "Review",
     rows: [
       ["Present", ["D", "→"]],
