@@ -89,7 +89,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
   // When the first day with shifts is not today, say so and what is open then.
   const [firstDate, firstItems] = days[0] ?? [];
   const openFirst = firstItems?.filter((s) => !state(s).m && state(s).left > 0).length ?? 0;
-  const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `Nothing today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : weekdayShort(firstDate)}` : ""}` : null;
+  const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `No shifts today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : `on ${weekdayShort(firstDate)}`}.` : ""}` : null;
 
   const open = shifts.find((s) => s.id === openId);
   const glyph = (s: ShiftWithCounts): GlyphState => {
@@ -100,7 +100,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
     return filled > 0 ? "filling" : "open";
   };
 
-  const when = (s: ShiftWithCounts) => `${sc.dayLabel(s.date).replace("Today, ", "")} ${clock(s.start, true)}`;
+  const when = (s: ShiftWithCounts) => `${dayHeading(s.date, sc.tz)} ${clock(s.start, true)}`;
   const clashOf = (s: ShiftWithCounts) => (mine[s.id] ? undefined : shifts.find((o) => mine[o.id] && overlaps(o, s)));
 
   // A failure shows in the sheet when it is open on that shift, otherwise as a toast.
@@ -155,7 +155,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         onChange={setTab}
         items={[
           { id: "upcoming", label: "Upcoming" },
-          { id: "mine", label: "Mine" },
+          { id: "mine", label: "Mine", count: shifts.filter((s) => mine[s.id]).length },
         ]}
       />
       <div className="px-5">
@@ -204,7 +204,12 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
                         m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3 min-[900px]:text-ink-2" : left <= 3 ? "text-warn" : "text-ink-2",
                       )}
                     >
-                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? "Waitlist" : "Full") : `${left} left`}
+                      {m?.slot === "confirmed" && (
+                        <span className="mr-1.5 max-[899px]:hidden">
+                          <Glyph state="mine" size={13} />
+                        </span>
+                      )}
+                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden"> · Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>
                 );

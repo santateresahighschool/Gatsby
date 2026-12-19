@@ -24,11 +24,11 @@ const STATE: Record<HoursState, { label: string; color: string }> = {
 
 const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
 
-export type NextOpen = { id: string; title: string; when: string };
+export type NextOpen = { id: string; title: string; when: string; mine: boolean };
 
 function Row({ it, flagged, onTap, disabled }: { it: HoursItem; flagged: boolean; onTap: () => void; disabled: boolean }) {
   return (
-    <button onClick={onTap} disabled={disabled} className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left active:opacity-60">
+    <button onClick={onTap} disabled={disabled} className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left active:opacity-60 min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3 min-[900px]:transition-colors min-[900px]:enabled:hover:bg-panel">
       <div className="min-w-0">
         <div className="truncate">{it.label}</div>
         <div className="num text-ink-2">
@@ -115,9 +115,9 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
           )}
         </div>
         {waiting > 0 && <div className="num mt-2 text-ink-3">{fmtHours(waiting)} h waiting</div>}
-        {total === 0 && next && (
-          <Link href={`/shifts?open=${next.id}`} className="mt-2 flex min-h-11 items-center py-2 text-ink-2">
-            Next open: {next.title}, {next.when}
+        {next && (
+          <Link href={`/shifts?open=${next.id}`} className="mt-2 flex min-h-11 items-center py-2 text-ink-2 min-[900px]:hover:text-ink">
+            {next.mine ? "Next shift" : "Next open"}: {next.title}, {next.when}
           </Link>
         )}
 
@@ -142,7 +142,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
               <button
                 aria-expanded={on}
                 onClick={() => setShown((p) => { const n = new Set(p); if (on) n.delete(name); else n.add(name); return n; })}
-                className="num flex min-h-12 w-full items-center text-left text-ink-2 active:opacity-60 max-[899px]:justify-between"
+                className="num flex min-h-12 w-full items-center text-left text-ink-2 active:opacity-60 min-[900px]:hover:text-ink max-[899px]:justify-between"
               >
                 <span>{name} · {fmtHours(sum)} h</span>
                 <ChevronDown size={20} strokeWidth={1.5} className={cn("text-ink-3 transition-transform min-[900px]:ml-2 min-[900px]:size-[15px]", on && "rotate-180")} />
