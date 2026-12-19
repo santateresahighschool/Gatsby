@@ -9,7 +9,7 @@ import { buzz } from "@/lib/device";
 import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
 import { fmtDuration, hoursLine, type CheckInResult, type ErrorAction } from "./check-in-result";
-import { fmtHours } from "./fmt";
+import { fmtHoursMinutes } from "./hours-text";
 import { WordPicker, type WordChoices } from "./word-picker";
 
 // While a shift of mine is live the adviser can put a picture up or rotate it at any moment, and this page sits outside the shell's
@@ -62,7 +62,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <h1 className="display mt-7 text-[28px] leading-9">Checked in</h1>
             <p className="mt-2">{result.title}</p>
             <p className="num mt-1 opacity-90">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
-            <p className="num mt-4 text-[20px] font-semibold">{hoursLine(fmtHours(total), goal)}</p>
+            <p className="num mt-4 text-[20px] font-semibold">{hoursLine(fmtHoursMinutes(total), goal)}</p>
             <p className="mt-1 opacity-90">This shift&apos;s hours add when you check out.</p>
           </>
         )}
@@ -73,7 +73,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <p className="num mt-4 text-[20px] font-semibold">{fmtDuration(result.minutes)}</p>
             <p className="mt-1 opacity-90">Counts once your adviser checks it.</p>
             <Link href="/hours" className="num mt-3 flex min-h-11 w-fit items-center underline underline-offset-4 active:opacity-60">
-              {hoursLine(fmtHours(total), goal)}
+              {hoursLine(fmtHoursMinutes(total), goal)}
             </Link>
           </>
         )}

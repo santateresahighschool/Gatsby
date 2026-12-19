@@ -85,9 +85,9 @@ export function resolveCheckIn({ r, visit, live, liveId, next }: { r?: string; v
   return { kind: "error", message: early ? earlyLine(next!) : scanError(code), action: errorAction(code, early), live };
 }
 
-// "3.5 of 25 h" against a goal, "3.5 h this term" when the school set none (a goal of 0 would read "0 h of 0 h").
+// "3 h 30 m of 25 h" against a goal, "3 h 30 m this term" when the school set none (a goal of 0 would read "0 h of 0 h"). `total` is already printed.
 export function hoursLine(total: string, goal: number) {
-  return goal > 0 ? `${total} of ${goal} h` : `${total} h this term`;
+  return goal > 0 ? `${total} of ${goal} h` : `${total} this term`;
 }
 
 // 90 -> "1 h 30 min", 120 -> "2 h", 45 -> "45 min".
