@@ -24,52 +24,60 @@ function List({ items, dark }: { items: string[]; dark?: boolean }) {
   );
 }
 
+// The three tiers, shared by /pricing and the front page's pricing block; `level` keeps the outline right under each page's own heading.
+export function PricingTiers({ level = "h2", className }: { level?: "h2" | "h3"; className?: string }) {
+  const H = level;
+  return (
+    <div className={cn("grid gap-4 lg:grid-cols-3 lg:items-stretch", className)}>
+      <section aria-labelledby="students" className={cn(card, "border border-line bg-bg")}>
+        <H id="students" className="text-[17px] font-medium">
+          Students
+        </H>
+        <p className={cn(price, "mt-6")}>$0</p>
+        <p className="mt-2 text-ink-2">Free forever</p>
+        <List items={["Sign up for a shift in one tap", "A text before every shift", "Your own hours page"]} />
+        <Foot>
+          <Link href="/sign-in" className={cn(pill, softPill, cta)}>
+            Sign in
+          </Link>
+        </Foot>
+      </section>
+
+      <section aria-labelledby="schools" className={cn(card, "border border-ink bg-ink text-bg")}>
+        <H id="schools" className="text-[17px] font-medium">
+          Limited beta
+        </H>
+        <p className={cn(price, "mt-6")}>Free</p>
+        <p className="mt-2 text-bg/70">Sign up and verify your school.</p>
+        <List dark items={["Sign-ups and waitlists", "QR check-in", "Review and volunteer hours", "Grades to Canvas", "Staff duties and stipends"]} />
+        <Foot>
+          <Link href="/start" className={cn(pill, cta, "mt-auto self-start bg-bg text-ink hover:bg-bg/90")}>
+            Start your school
+          </Link>
+        </Foot>
+      </section>
+
+      <section aria-labelledby="district" className={cn(card, "border border-line bg-bg")}>
+        <H id="district" className="text-[17px] font-medium">
+          District
+        </H>
+        <p className={cn(price, "mt-6")}>Contact us</p>
+        <p className="mt-2 text-pretty text-ink-2">Every school in your district on Gatsby.</p>
+        <Foot>
+          <TalkLink className={cn(pill, inkPill, cta)} />
+        </Foot>
+      </section>
+    </div>
+  );
+}
+
 export function Pricing() {
   return (
     <div className="overflow-x-clip text-base">
       <SiteHeader />
       <main className={column}>
         <h1 className={display}>Pricing</h1>
-        <div className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-3 lg:items-stretch">
-          <section aria-labelledby="students" className={cn(card, "border border-line bg-bg")}>
-            <h2 id="students" className="text-[17px] font-medium">
-              Students
-            </h2>
-            <p className={cn(price, "mt-6")}>$0</p>
-            <p className="mt-2 text-ink-2">Free forever</p>
-            <List items={["Sign up for a shift in one tap", "A text before every shift", "Your own hours page"]} />
-            <Foot>
-              <Link href="/sign-in" className={cn(pill, softPill, cta)}>
-                Sign in
-              </Link>
-            </Foot>
-          </section>
-
-          <section aria-labelledby="schools" className={cn(card, "border border-ink bg-ink text-bg")}>
-            <h2 id="schools" className="text-[17px] font-medium">
-              Limited beta
-            </h2>
-            <p className={cn(price, "mt-6")}>Free</p>
-            <p className="mt-2 text-bg/70">Sign up and verify your school.</p>
-            <List dark items={["Sign-ups and waitlists", "QR check-in", "Review and volunteer hours", "Grades to Canvas", "Staff duties and stipends"]} />
-            <Foot>
-              <Link href="/start" className={cn(pill, cta, "mt-auto self-start bg-bg text-ink hover:bg-bg/90")}>
-                Start your school
-              </Link>
-            </Foot>
-          </section>
-
-          <section aria-labelledby="district" className={cn(card, "border border-line bg-bg")}>
-            <h2 id="district" className="text-[17px] font-medium">
-              District
-            </h2>
-            <p className={cn(price, "mt-6")}>Contact us</p>
-            <p className="mt-2 text-pretty text-ink-2">Every school in your district on Gatsby.</p>
-            <Foot>
-              <TalkLink className={cn(pill, inkPill, cta)} />
-            </Foot>
-          </section>
-        </div>
+        <PricingTiers className="mt-12 lg:mt-16" />
       </main>
       <SiteFooter />
     </div>

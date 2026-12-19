@@ -3,14 +3,16 @@ import { FEATURES, type Feature } from "@/features/home/features";
 import { ConsoleStage } from "@/features/home/console-stage";
 import { DoorVignette, ReviewVignette, SignupsVignette } from "@/features/home/vignettes";
 import { ImessagePhone } from "@/features/home/imessage-phone";
-import { CanvasLogo, FreeVignette, GradesVignette, PortalVignette, StaffVignette } from "@/features/home/vignettes-more";
+import { CanvasLogo, GradesVignette, PortalVignette, StaffVignette } from "@/features/home/vignettes-more";
 import { Partners } from "@/features/home/partners";
 import words from "@/features/home/hero-words.module.css";
-import { inkPill, pill, SiteFooter, SiteHeader, softPill, TalkLink } from "@/features/home/site-chrome";
+import { inkPill, pill, SiteHeader, softPill, TalkLink } from "@/features/home/site-chrome";
+import { PricingTiers } from "@/features/home/pricing";
+import { Safety } from "@/features/home/safety";
+import { MegaFooter } from "@/features/home/mega-footer";
 import { cn } from "@/lib/cn";
 
 const display = "font-medium text-[min(64px,calc((100vw-48px)/5.4))] leading-none tracking-[-0.045em] lg:text-[112px]"; // token-ok: hero display type, larger than the scale; shrinks on narrow phones so "student body" never clips
-const closing = "text-[48px] leading-[1.02] font-medium tracking-[-0.04em] lg:text-[80px]"; // token-ok: closing display type
 const ART: Record<string, () => React.ReactNode> = {
   signups: SignupsVignette,
   texts: ImessagePhone,
@@ -19,10 +21,9 @@ const ART: Record<string, () => React.ReactNode> = {
   portal: PortalVignette,
   grades: GradesVignette,
   staff: StaffVignette,
-  free: FreeVignette,
 };
 
-// The public front page (ADR 0051): a hairline header, one left edge for the headline and buttons, a console that grows past the column as it comes up, a static logo wall, then one section per feature with its own picture and walk-through.
+// The public front page (ADR 0051): a hairline header, one left edge for the headline and buttons, a console that grows past the column as it comes up, a static logo wall, the pricing tiers, one section per feature with its own picture and walk-through, the safety promises, then the closing footer.
 export function Home() {
   return (
     <div className="overflow-x-clip text-base">
@@ -55,20 +56,24 @@ export function Home() {
           <Partners />
         </div>
 
+        <section id="pricing" aria-labelledby="pricing-h" className="mt-24 scroll-mt-24 lg:mt-32">
+          <h2 id="pricing-h" className="text-[40px] leading-[1.05] font-medium tracking-[-0.035em] lg:text-[56px]">
+            Pricing
+          </h2>
+          <PricingTiers level="h3" className="mt-8 lg:mt-12" />
+        </section>
+
         <div className="mt-32 flex flex-col gap-24 lg:gap-32">
           {FEATURES.map((f, i) => (
             <FeatureSection key={f.id} f={f} flip={i % 2 === 1} />
           ))}
         </div>
 
-        <section className="py-32">
-          <p className={`max-w-[12ch] lg:max-w-none ${closing}`}>Run your student body on Gatsby.</p>
-          <Link href="/start" className={cn(pill, inkPill, "mt-8 h-11 px-6 text-[15px]")}>
-            Get started
-          </Link>
-        </section>
+        <div className="mt-32">
+          <Safety />
+        </div>
       </main>
-      <SiteFooter />
+      <MegaFooter />
     </div>
   );
 }
@@ -88,11 +93,6 @@ function FeatureSection({ f, flip }: { f: Feature; flip: boolean }) {
           )}
         </h2>
         <p className="mt-6 max-w-[34rem] text-[17px] leading-7 text-ink-2">{f.body}</p>
-        {f.id === "free" && (
-          <Link href="/pricing" className={cn(pill, softPill, "mt-8 h-11 px-6 text-[15px]")}>
-            See pricing
-          </Link>
-        )}
       </div>
       <div className={cn("grid grid-cols-1 place-items-center overflow-hidden rounded-[16px] border border-line bg-panel", f.id === "texts" ? "h-[600px]" : "h-[320px] lg:h-[440px]")}>
         <div className="flex w-full origin-center justify-center [&>*]:shrink-0 max-[359px]:scale-[0.76] max-[399px]:scale-[0.85]">
