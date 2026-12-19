@@ -56,6 +56,19 @@ export async function enableReminders(): Promise<"on" | "denied" | "later" | "fa
   return "failed";
 }
 
+// A shared phone keeps its push subscription when students swap. Saving it again moves it to whoever is signed in, so the last student's shifts stop arriving.
+export async function claimSubscription(sub: { toJSON(): unknown }) {
+  try {
+    await fetch("/api/reminders/subscribe", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(sub.toJSON()),
+    });
+  } catch {
+    // Offline; the next visit tries again.
+  }
+}
+
 export async function disableReminders() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();

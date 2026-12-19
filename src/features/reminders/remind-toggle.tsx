@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight } from "lucide-react";
 import { Switch } from "@/ui/switch";
 import { toast } from "@/ui/toast";
-import { disableReminders, enableReminders, readMode, unblockSteps } from "./push";
+import { claimSubscription, disableReminders, enableReminders, readMode, unblockSteps } from "./push";
 
 const quiet = () => () => {};
 
@@ -19,7 +19,11 @@ export function RemindToggle({ className = "mt-8", fallback = null }: { classNam
     navigator.serviceWorker
       .register("/sw.js")
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setState(sub && Notification.permission === "granted" ? "on" : "off"))
+      .then((sub) => {
+        const on = !!sub && Notification.permission === "granted";
+        if (on) void claimSubscription(sub);
+        setState(on ? "on" : "off");
+      })
       .catch(() => setState("unsupported"));
   }, [mode]);
 
@@ -28,6 +32,7 @@ export function RemindToggle({ className = "mt-8", fallback = null }: { classNam
     if (!on) {
       try {
         await disableReminders();
+        toast("Reminders off");
       } catch {
         setState("on");
         toast("Couldn't turn off reminders");
@@ -35,7 +40,10 @@ export function RemindToggle({ className = "mt-8", fallback = null }: { classNam
       return;
     }
     const result = await enableReminders();
-    if (result === "on") return;
+    if (result === "on") {
+      toast("Reminders on. You'll get a nudge a day and 2 hours before each shift.");
+      return;
+    }
     if (result === "denied") {
       setState("blocked");
       toast("Notifications are blocked");
