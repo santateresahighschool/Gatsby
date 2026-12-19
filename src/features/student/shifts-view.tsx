@@ -17,7 +17,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { drop, signUp } from "./actions";
 import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
-import { FLUSH_SHEET, dayHeading } from "./fmt";
+import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
 
@@ -60,6 +60,8 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const [openId, setOpenId] = useState<string | null>(first ?? null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
+  // The shift just signed up for, while its sheet stays open on what happens next.
+  const [just, setJust] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const online = useOnline();
   const router = useRouter();
@@ -107,7 +109,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   // A failure shows in the sheet when it is open on that shift, otherwise as a toast.
   function fail(s: ShiftWithCounts, reason: Reason, retry?: () => void) {
     if (openRef.current === s.id) setFailed({ shiftId: s.id, reason, retry: retryable(reason) ? retry : undefined });
-    else toast(reason === "error" || reason === "offline" ? say(reason) : say(reason, clashOf(s)?.title));
+    else toast(reason === "error" || reason === "offline" ? say(reason) : say(reason, clashOf(s) && clashLabel(clashOf(s)!)));
   }
 
   function join(s: ShiftWithCounts, want: "confirmed" | "waitlist", undoOf?: "confirmed") {
@@ -125,11 +127,15 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
       }
       requests.current.delete(s.id);
       buzz();
-      // The toast carries the result and Undo; the sheet steps aside so Drop never lands under the finger that just tapped Sign up.
-      if (openRef.current === s.id) setOpenId(null);
+      // A confirmed spot keeps its sheet open on reminders and the calendar; there Done sits where Sign up was, so Drop never lands under the finger that just tapped. Anything else steps aside to the toast.
+      const stay = res.slot === "confirmed" && openRef.current === s.id;
+      if (stay) setJust(s.id);
+      else if (openRef.current === s.id) setOpenId(null);
       const place = ordinal(res.place ?? s.waitlist + 1);
       const undo = () => leave(s, res.signupId, res.slot);
-      if (res.slot === "confirmed") toast(`You're in · ${when(s)}`, undo);
+      if (res.slot === "confirmed") {
+        if (!stay) toast(`You're in · ${when(s)}`, undo);
+      }
       else if (undoOf || res.tookLast) toast(`${undoOf ? "Spot was taken" : "Someone took the last spot"}. You're on the waitlist, ${place}.`, undo);
       else toast(`You're on the waitlist, ${place}`, undo);
     });
@@ -138,6 +144,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   function leave(s: ShiftWithCounts, signupId: string | undefined, slot: "confirmed" | "waitlist") {
     if (busy || !signupId) return;
     setFailed(null);
+    setJust(null);
     setBusy(s.id);
     if (openRef.current === s.id) setOpenId(null);
     startTransition(async () => {
@@ -229,6 +236,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
           if (v) return;
           setOpenId(null);
           setFailed(null);
+          setJust(null);
         }} title={open?.title ?? "Shift"} className={FLUSH_SHEET}>
         {open && (
           <ShiftDetail
@@ -241,6 +249,12 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
             late={late && busy === open.id}
             clash={clashOf(open)}
             failure={failed?.shiftId === open.id ? failed : null}
+            just={just === open.id}
+            onDone={() => {
+              setOpenId(null);
+              setJust(null);
+            }}
+            onSeeClash={setOpenId}
             onJoin={(want) => join(open, want)}
             onLeave={(id, slot) => leave(open, id, slot)}
           />

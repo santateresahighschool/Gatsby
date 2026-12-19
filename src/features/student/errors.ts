@@ -49,7 +49,7 @@ export function reasonOf(message: string | undefined | null): Reason {
 }
 
 export function say(reason: Reason, clash?: string): string {
-  if (reason === "overlap" && clash) return `You're at ${clash} then.`;
+  if (reason === "overlap" && clash) return `You're already at ${clash}.`;
   return COPY[reason];
 }
 

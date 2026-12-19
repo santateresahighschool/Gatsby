@@ -2,13 +2,14 @@
 
 import type { ShiftWithCounts } from "@/db";
 import { CalendarButton } from "@/features/reminders/calendar-button";
+import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { Button } from "@/ui/button";
 import { toast } from "@/ui/toast";
 import { ThreadArc } from "@/ui/wordmark";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
 import { ordinal, say, type Reason } from "./errors";
-import { lengthLabel, whenDay } from "./fmt";
+import { clashLabel, lengthLabel, whenDay } from "./fmt";
 import { earnsLine } from "./shift-facts";
 
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
@@ -34,6 +35,10 @@ type Props = {
   late: boolean;
   clash?: ShiftWithCounts;
   failure: Failure | null;
+  /** The student just signed up here: the sheet stays on what happens next. */
+  just?: boolean;
+  onDone?: () => void;
+  onSeeClash?: (shiftId: string) => void;
   onJoin: (want: "confirmed" | "waitlist") => void;
   onLeave: (signupId: string | undefined, slot: "confirmed" | "waitlist") => void;
 };
@@ -41,6 +46,26 @@ type Props = {
 export function ShiftDetail(p: Props) {
   const sc = useSchoolClock();
   const { shift, entry, left } = p;
+  if (p.just && entry?.slot === "confirmed") {
+    return (
+      <div>
+        <h2 className="display text-[20px] leading-[26px]">{"You're in"}</h2>
+        <p className="num mt-2 mb-3 break-words text-ink-2">
+          {shift.title}, {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
+        </p>
+        <RemindToggle className="mt-2" fallback={<p className="mt-2 mb-3 text-ink-3">Reminders need Gatsby on your Home Screen.</p>} />
+        <div className="mt-3">
+          <CalendarButton shift={shift} />
+        </div>
+        <Button size="sheet" variant="primary" onClick={p.onDone}>
+          Done
+        </Button>
+        <Button size="sheet" variant="quiet" className="mt-2 text-bad hover:bg-bad/10 hover:text-bad" disabled={p.pending || !p.online || !entry.id} onClick={() => p.onLeave(entry.id, entry.slot)}>
+          Undo
+        </Button>
+      </div>
+    );
+  }
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
@@ -85,8 +110,9 @@ function Actions({
   failure,
   onJoin,
   onLeave,
+  onSeeClash,
 }: Props) {
-  const line = failure ? say(failure.reason, clash?.title) : clash ? say("overlap", clash.title) : null;
+  const line = failure ? say(failure.reason, clash && clashLabel(clash)) : clash ? say("overlap", clashLabel(clash)) : null;
   const spin = late ? <ThreadArc className="size-5" /> : null;
   let button: React.ReactNode;
   if (entry) {
@@ -101,6 +127,12 @@ function Actions({
       <Button size="sheet" variant="primary" disabled={pending || !online} onClick={failure.retry}>
         {spin}
         {online ? "Retry" : "Offline"}
+      </Button>
+    );
+  } else if (clash && onSeeClash) {
+    button = (
+      <Button size="sheet" variant="primary" onClick={() => onSeeClash(clash.id)}>
+        See my shift
       </Button>
     );
   } else {
