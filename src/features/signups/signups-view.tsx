@@ -261,6 +261,7 @@ export function SignupsView() {
               <Button onClick={() => mark("absent")}>Absent</Button>
               <Button onClick={() => setBatch("hours")}>Add hours</Button>
               <Popover
+                above
                 align="end"
                 className="min-w-40"
                 trigger={(open, toggle) => (
