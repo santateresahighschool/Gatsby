@@ -81,8 +81,9 @@ begin
       continue when d = any (array[today + 13, today + 14]);
       continue when spec ? 'dow' and not (extract(isodow from d)::int in (select jsonb_array_elements_text(spec->'dow')::int));
       if coalesce((spec->>'live')::boolean, false) then
-        v_start := date_trunc('minute', now()) - interval '10 minutes';
-        v_end := date_trunc('minute', now()) + interval '50 minutes';
+        -- Snap to the quarter hour so a copy frozen at seed time reads like a real shift (7:00 to 8:00), never 7:03 to 8:03.
+        v_start := date_trunc('hour', now()) + floor(extract(minute from now()) / 15) * interval '15 minutes';
+        v_end := v_start + interval '1 hour';
       else
         v_start := (d + (spec->>'start')::time) at time zone tz;
         v_end := (d + (spec->>'end')::time) at time zone tz;
