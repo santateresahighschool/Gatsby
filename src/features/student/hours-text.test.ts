@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { fmtHoursMinutes, parseHours } from "./hours-text.ts";
+import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text.ts";
 
 test("fmtHoursMinutes reads hours as clock time", () => {
   assert.equal(fmtHoursMinutes(12.5), "12 h 30 m");
@@ -23,4 +23,13 @@ test("parseHours accepts the ways a student types an amount", () => {
   assert.equal(parseHours("abc"), null);
   assert.equal(parseHours(""), null);
   assert.equal(parseHours("99"), null);
+});
+
+test("goalLines says what is left and what booked shifts cover", () => {
+  assert.deepEqual(goalLines(4.5, 20, 0), ["15.5 h to go"]);
+  assert.deepEqual(goalLines(4.5, 20, 6), ["15.5 h to go", "6.0 h booked, 9.5 h still to find"]);
+  assert.deepEqual(goalLines(4.5, 20, 16), ["15.5 h to go", "16.0 h booked, enough to reach your goal"]);
+  assert.deepEqual(goalLines(26, 25, 3), ["Goal reached"]);
+  assert.deepEqual(goalLines(25, 25, 0), ["Goal reached"]);
+  assert.deepEqual(goalLines(0, 0, 0), []);
 });

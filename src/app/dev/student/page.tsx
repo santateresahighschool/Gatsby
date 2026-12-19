@@ -61,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           ) : v === "empty" ? (
             <HoursView total={0} goal={20} term="Fall 2026" items={[]} next={null} />
           ) : v === "hours" ? (
-            <HoursView total={4.5} goal={20} term="Fall 2026" items={items} next={null} />
+            <HoursView total={4.5} goal={20} term="Fall 2026" items={items} next={null} booked={6} />
           ) : v === "leaderboard" ? (
             <LeaderboardView rows={students} viewerId={me.id} />
           ) : (
