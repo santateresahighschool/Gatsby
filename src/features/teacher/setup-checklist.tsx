@@ -9,6 +9,7 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Glyph } from "@/ui/glyph";
 import { Kbd } from "@/ui/kbd";
+import { useClipClaim } from "@/features/onboarding/clip-corner";
 import { CanvasPanel } from "@/features/onboarding/canvas-panel";
 import { useTeacher } from "./store";
 
@@ -97,11 +98,14 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   const connected = course === undefined ? setup.canvas : course !== null;
   const done = setupDone({ ...setup, canvas: connected }, students.length, shifts.length);
   const left = Object.values(done).filter((d) => !d).length;
+  const required = ["students", "shift", "share"] as const;
+  const now = required.find((k) => !done[k]);
+  const clipOf = { students: "add-students", shift: "first-shift", share: "share-join-link" } as const;
+  // The corner clip teaches the step to do now, or Canvas while its panel is open.
+  useClipClaim("checklist", 1, panel ? "canvas" : now ? clipOf[now] : null);
   // Connecting the last open step keeps the panel up so its success screen shows before the list goes away.
   if (!left && !panel) return null;
 
-  const required = ["students", "shift", "share"] as const;
-  const now = required.find((k) => !done[k]);
   const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : "later");
 
   return (

@@ -6,6 +6,7 @@ import { toast } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { layerOpen } from "@/features/teacher/use-hotkeys";
 import { useTeacher } from "@/features/teacher/store";
+import { useClipClaim } from "./clip-corner";
 import { TOUR_STEPS, deviceOf, isStray, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -130,6 +131,7 @@ export function Tour({ personId }: { personId: string }) {
   }, [personId]);
 
   const step = i === null ? null : TOUR_STEPS[i];
+  useClipClaim("tour", 2, step && !paused && !settling ? step.clip : null);
 
   const measure = useCallback(() => {
     if (!step) return;
@@ -210,7 +212,8 @@ export function Tour({ personId }: { personId: string }) {
       const target = findTarget(targetsFor(step));
       const route = "route" in step.done ? step.done.route : null;
       const hit = {
-        inTour: !!(card.current?.contains(el) || pill.current?.contains(el)),
+        // The corner clip belongs to the tour: pressing its buttons is not a stray click.
+        inTour: !!(card.current?.contains(el) || pill.current?.contains(el) || el.closest("[data-clip]")),
         onTarget: !!(target?.contains(el) || (route && el.closest(`a[href="${route}"]`))),
         onTask: !!(step.allow && el.closest(step.allow) && (step.allow !== "button" || /new shift/i.test(`${el.closest("button")?.textContent} ${el.closest("button")?.getAttribute("aria-label")}`))),
       };

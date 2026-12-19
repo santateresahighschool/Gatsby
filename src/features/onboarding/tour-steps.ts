@@ -15,6 +15,7 @@ export type TourStep = {
   href?: string; // the section link this step points at
   behindMore?: boolean; // on a phone the link is inside the More sheet
   page?: string; // the page this step lives on; Resume goes back to it
+  clip?: string; // the corner video that teaches this step (clips.ts)
   allow?: string; // a pointer press inside this selector is part of the task, not a stray click
   done: TourDone;
 };
@@ -22,6 +23,7 @@ export type TourStep = {
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "review",
+    clip: "review-deck",
     href: "/teacher/review",
     line: "Check-ins that need a decision wait in Review. Press G then R, or click it.",
     phoneLine: "Check-ins that need a decision wait in Review. Tap it.",
@@ -29,6 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "decide",
+    clip: "review-deck",
     page: "/teacher/review",
     allow: "main",
     line: "Approve a card with D, or fix it with A. Nothing counts until you confirm.",
@@ -37,6 +40,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "calendar",
+    clip: "calendar",
     href: "/teacher/calendar",
     line: "Shifts live on the calendar. Press G then C, or click it.",
     phoneLine: "Shifts live on the calendar. Tap it.",
@@ -44,6 +48,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "shift",
+    clip: "first-shift",
     allow: "button",
     line: "Make a shift: press C, or click New shift.",
     phoneLine: "Make a shift: tap New shift.",
@@ -51,6 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "students",
+    clip: "add-students",
     href: "/teacher/students",
     behindMore: true,
     line: "Students are your roster and every person's hours. Press G then U, or click it.",
