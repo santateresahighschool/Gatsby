@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { KioskLive } from "@/db/types";
 import { needsSync, phase, prepare, serverTime, type Prepared } from "./clock";
+import { verdictOf } from "./poll-verdict";
 
-const POLL_MS = 10_000;
+const POLL_MS = 10_000; // paused, early or ended
+const POLL_OPEN_MS = 3_500; // while the code is on screen, so a student who scans sees themselves within a few seconds
 const TIMEOUT_MS = 8_000;
 const STALE_MS = 25_000; // no good answer for this long reads as "Reconnecting"
-const RELOAD_MS = 3 * 60_000; // and for this long, online, the page reloads itself
+const LOST_MS = 60_000; // and for this long it says it cannot reach Gatsby
+const RELOAD_MS = 3 * 60_000; // and for this long, online and with the server answering, the page reloads itself
 
 type Counts = Pick<KioskLive, "here" | "out" | "expected" | "recent">;
 
@@ -20,6 +23,9 @@ export function useKioskLive(shiftId: string, first: KioskLive, live: boolean) {
   const [counts, setCounts] = useState<Counts>(first);
   const [now, setNow] = useState(() => Date.parse(first.serverNow));
   const [stale, setStale] = useState(false);
+  const [lost, setLost] = useState(false);
+  const [gone, setGone] = useState(false);
+  const probed = useRef(0);
   const lastOk = useRef(0);
   const inflight = useRef<AbortController | null>(null);
   const lastTry = useRef(0);
@@ -39,13 +45,16 @@ export function useKioskLive(shiftId: string, first: KioskLive, live: boolean) {
     try {
       const res = await fetch(`/kiosk/${shiftId}/live`, { cache: "no-store", signal: ctl.signal });
       // Signed out (401, or the proxy's redirect to sign-in): reload so the page itself asks for sign-in.
-      if (res.status === 401 || res.redirected || !res.headers.get("content-type")?.includes("json")) return location.reload();
-      if (!res.ok) return;
+      const verdict = verdictOf(res);
+      if (verdict === "reload") return location.reload();
+      if (verdict === "gone") return setGone(true);
+      if (verdict === "fail") return;
       const body = (await res.json()) as KioskLive;
       setPrep(prepare(body, sent, Date.now()));
       setCounts(body);
       lastOk.current = Date.now();
       setStale(false);
+      setGone(false);
     } catch {
       // A timeout or a dropped network: the prepared codes carry the screen, and the next tick tries again.
     } finally {
@@ -54,11 +63,17 @@ export function useKioskLive(shiftId: string, first: KioskLive, live: boolean) {
     }
   }, [live, shiftId]);
 
+  const open = phase(prep, now) === "open";
+  useEffect(() => {
+    if (!live) return;
+    const poll = setInterval(sync, open ? POLL_OPEN_MS : POLL_MS);
+    return () => clearInterval(poll);
+  }, [live, sync, open]);
+
   useEffect(() => {
     if (!live) return;
     // The server-rendered codes carry no device offset and may be old (a restored tab), so ask at once.
     const kick = setTimeout(sync, 0);
-    const poll = setInterval(sync, POLL_MS);
     const wake = () => document.visibilityState === "visible" && sync();
     document.addEventListener("visibilitychange", wake);
     addEventListener("focus", sync);
@@ -66,7 +81,6 @@ export function useKioskLive(shiftId: string, first: KioskLive, live: boolean) {
     addEventListener("pageshow", sync);
     return () => {
       clearTimeout(kick);
-      clearInterval(poll);
       document.removeEventListener("visibilitychange", wake);
       removeEventListener("focus", sync);
       removeEventListener("online", sync);
@@ -82,13 +96,21 @@ export function useKioskLive(shiftId: string, first: KioskLive, live: boolean) {
       setNow(serverTime(prep, t));
       if (needsSync(prep, serverTime(prep, t))) sync();
       setStale(t - lastOk.current > STALE_MS);
-      if (navigator.onLine && t - lastOk.current > RELOAD_MS) location.reload();
+      setLost(t - lastOk.current > LOST_MS);
+      // Last resort, but only when the server answers: reloading into an outage leaves a page that never recovers.
+      if (navigator.onLine && t - lastOk.current > RELOAD_MS && t - probed.current > 30_000) {
+        probed.current = t;
+        fetch(`/kiosk/${shiftId}/live`, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) }).then(
+          (res) => ["ok", "reload"].includes(verdictOf(res)) && location.reload(),
+          () => {},
+        );
+      }
     }, 250);
     return () => clearInterval(id);
-  }, [prep, live, sync]);
+  }, [prep, live, sync, shiftId]);
 
   useWakeLock(live && phase(prep, now) !== "ended");
-  return { prep, counts, now, stale, sync };
+  return { prep, counts, now, stale, lost, gone, sync };
 }
 
 // The screen stays on while the kiosk is open. Browsers drop the lock when the tab hides, so it is asked for again.

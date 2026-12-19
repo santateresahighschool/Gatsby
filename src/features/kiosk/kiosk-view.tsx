@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 import { renderSVG } from "uqr";
@@ -31,7 +32,7 @@ const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code
 export function KioskView({ shiftId, origin, initial, title, when, popup = false, demo = false }: Props) {
   const router = useRouter();
   const live = !demo;
-  const { prep, counts, now, stale, sync } = useKioskLive(shiftId, initial, live);
+  const { prep, counts, now, stale, lost, gone, sync } = useKioskLive(shiftId, initial, live);
   const [arrived, setArrived] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
@@ -124,7 +125,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
 
   const svg = useMemo(() => (code ? renderSVG(`${origin}/c/${code.code}`, { border: 0, ecc: "M" }) : ""), [origin, code?.code]); // eslint-disable-line react-hooks/exhaustive-deps
   const left = code ? Math.max(0, (code.until - now) / prep.windowMs) : 0;
-  const dim = at === "open" && (stale || !code);
+  const dim = at === "open" && (stale || !code || gone);
 
   return (
     <div className="relative flex h-dvh flex-col items-center justify-between overflow-hidden px-5 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] text-center sm:px-10 sm:py-10">
@@ -155,7 +156,11 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
             <div className="h-[3px] w-[min(54dvh,100%)] overflow-hidden rounded-full bg-line">
               <div className="h-full origin-left bg-ink-3 transition-transform duration-[250ms] ease-linear" style={{ transform: `scaleX(${left})` }} />
             </div>
-            <p role="status" className="text-[16px] text-ink-2 sm:text-[20px]">{dim ? "Reconnecting" : "Scan to check in or out"}</p>
+            {gone ? (
+              <p role="status" className="text-[16px] text-ink-2 sm:text-[20px]">This shift is gone. <Link href="/kiosk" className="underline">Pick another</Link></p>
+            ) : (
+              <p role="status" className="text-[16px] text-ink-2 sm:text-[20px]">{lost ? "Can't reach Gatsby. Check the wifi." : dim ? "Reconnecting" : "Scan to check in or out"}</p>
+            )}
           </>
         ) : at === "paused" ? (
           <p role="status" className="display text-[28px] text-ink-2 text-balance sm:text-[40px]">Check-in is paused</p>
