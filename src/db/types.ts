@@ -30,6 +30,8 @@ export type Shift = {
   description?: string;
   /** Hours a fixed-rule shift earns. */
   fixedHours?: number;
+  // Set only when an adviser cancelled it; students never get a button on one.
+  cancelled?: true;
 };
 
 export type Signup = {

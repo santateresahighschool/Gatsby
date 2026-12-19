@@ -74,7 +74,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
     openRef.current = openId;
   }, [openId]);
 
-  const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : true)), [shifts, tab, mine]);
+  const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);
   const state = (s: ShiftWithCounts) => {
     const m = mine[s.id];
     const base = initial[s.id];
@@ -97,6 +97,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const open = shifts.find((s) => s.id === openId);
   const glyph = (s: ShiftWithCounts): GlyphState => {
     const { m, left, filled } = state(s);
+    if (s.cancelled) return "full";
     if (m?.slot === "confirmed") return "mine";
     if (m?.slot === "waitlist") return "waitlist";
     if (left <= 0) return "full";
@@ -191,7 +192,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
             <div className="min-[900px]:max-w-[720px]">
               {items.map((s) => {
                 const { m, left } = state(s);
-                const full = !m && left <= 0;
+                const full = s.cancelled || (!m && left <= 0);
                 return (
                   <button
                     key={s.id}
@@ -222,7 +223,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
                         m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
                       )}
                     >
-                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full&nbsp;· <span className="min-[900px]:hidden">Waitlist</span><span className="max-[899px]:hidden">Join waitlist</span></> : "Full") : `${left} left`}
+                      {s.cancelled ? "Cancelled" : m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full&nbsp;· <span className="min-[900px]:hidden">Waitlist</span><span className="max-[899px]:hidden">Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>
                 );

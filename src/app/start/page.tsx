@@ -23,9 +23,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   // Signed out, the adviser who came to start a school signs in first and lands back here.
   if (!email) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   const webmail = await isWebmailEmail(email);
-  // Someone a school already added belongs on that school's home, not on a screen about starting one. An admin may still start another school.
-  const me = await getMe();
-  if (me?.person.status === "active" && (webmail || !me.person.is_admin)) redirect(await landing());
+  // A personal address a school already added belongs on that school's home, not on a screen about starting one.
+  if (webmail && (await getMe())) redirect(await landing());
   const domain = email.split("@").pop() ?? "";
   const ask = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Add my school to Gatsby")}&body=${encodeURIComponent(`My school is: \nMy email is: ${email}\n`)}`;
   return (

@@ -80,7 +80,9 @@ export function ShiftDetail(p: Props) {
         </p>
         {shift.location && <p>{shift.location}</p>}
         <p>
-          {entry?.slot === "waitlist" ? (
+          {shift.cancelled ? (
+            "Cancelled by your adviser"
+          ) : entry?.slot === "waitlist" ? (
             `Waitlist, you're ${ordinal(entry.position ?? 1)}`
           ) : entry ? (
             <span className="font-medium text-accent">{"You're in"}</span>
@@ -115,6 +117,7 @@ function Actions({
   const line = failure ? say(failure.reason, clash && clashLabel(clash)) : clash ? say("overlap", clashLabel(clash)) : null;
   const spin = late ? <ThreadArc className="size-5" /> : null;
   let button: React.ReactNode;
+  if (shift.cancelled) return null;
   if (entry) {
     button = (
       <Button size="sheet" variant="quiet" className="text-bad hover:bg-bad/10 hover:text-bad" disabled={pending || !online || !entry.id} onClick={() => onLeave(entry.id, entry.slot)}>
