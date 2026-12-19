@@ -152,7 +152,7 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
         <Checkbox on={on} visible={selected.size > 0} onClick={(e) => (e.stopPropagation(), onCheck(r.id, e.shiftKey))} />
       </span>
       <span className="truncate font-medium max-[899px]:col-start-2 max-[899px]:row-start-1">{r.student.name}<GradeChip grade={r.student.grade} className="ml-2 min-[900px]:hidden" /></span>
-      {cols.grade && <span className="num text-ink-2 max-[899px]:hidden">{r.student.grade}</span>}
+      {cols.grade && <span className="num text-ink-2 max-[899px]:hidden">{r.student.grade ?? "—"}</span>}
       {cols.io && (
         <span className="num text-ink-2 max-[899px]:col-start-3 max-[899px]:row-start-2 max-[899px]:text-right max-[899px]:text-[14px]">
           {!r.checkedIn && !r.checkedOut ? (

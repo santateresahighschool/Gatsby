@@ -96,7 +96,7 @@ export default function Body() {
         {query.trim() !== "" && (
           <Command.Group heading="Students">
             {t.students.map((s) => (
-              <Item key={s.id} value={`student ${s.name}`} onSelect={run(() => router.push(`/teacher/students/${s.id}`))} meta={`Grade ${s.grade}  ·  ${hours(s.hours)} h`}>
+              <Item key={s.id} value={`student ${s.name}`} onSelect={run(() => router.push(`/teacher/students/${s.id}`))} meta={`${s.grade ? `Grade ${s.grade}  ·  ` : ""}${hours(s.hours)} h`}>
                 {s.name}
               </Item>
             ))}

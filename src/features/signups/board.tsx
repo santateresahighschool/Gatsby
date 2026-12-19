@@ -46,7 +46,7 @@ export function SignupBoard({
                     <Checkbox on={on} visible={selected.size > 0} onClick={(e) => (e.stopPropagation(), onCheck(r.id, e.shiftKey))} />
                   </div>
                   <div className="num mt-0.5 flex items-center gap-2 text-[12px] text-ink-3 max-[899px]:text-[14px]">
-                    <span>Grade {r.student.grade}</span>
+                    {r.student.grade && <span>Grade {r.student.grade}</span>}
                     {showShift && <span className="truncate">{dayShort(r.shift.date)}</span>}
                     {r.checkedIn && <span>{clock(r.checkedIn)}</span>}
                     {(r.attendance === "review" || r.attendance === "missing_checkout") && <span className="text-warn">{st.label}</span>}
