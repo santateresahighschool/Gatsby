@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { renderSVG } from "uqr";
+import { cn } from "@/lib/cn";
 import { toast } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
@@ -33,17 +34,25 @@ export async function copy(token: string | undefined) {
 
 const btn = "max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]";
 
-function Step({ done, label, children }: { done: boolean; label: string; children: React.ReactNode }) {
+type Mode = "now" | "later" | "optional";
+
+// One step at a time: the step to do now carries its buttons, the required steps behind it show only their name, and the
+// optional ones below always keep their buttons because nothing waits on them.
+function Step({ done, label, mode, children }: { done: boolean; label: string; mode: Mode; children: React.ReactNode }) {
   return (
     <div className="flex min-h-8 items-center gap-3 py-1 pr-3 pl-8 max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:pl-5 max-[899px]:text-[16px]">
       <Glyph state={done ? "done" : "open"} />
-      <span className="min-w-0 flex-1 truncate font-medium max-[899px]:whitespace-normal">
+      <span className={cn("min-w-0 flex-1 truncate font-medium max-[899px]:whitespace-normal", mode === "later" && !done && "text-ink-3")}>
         {label}
         <span className="sr-only">{done ? ", done" : ", to do"}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-1">{children}</span>
+      {mode !== "later" && <span className="flex shrink-0 items-center gap-1">{children}</span>}
     </div>
   );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <div className="mt-1 px-3 py-1 text-[12px] text-ink-3 max-[899px]:text-[15px]">{children}</div>;
 }
 
 export function QrDialog({ token, kind = "Student", onClose }: { token: string; kind?: "Student" | "Staff"; onClose: () => void }) {
@@ -91,47 +100,44 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   // Connecting the last open step keeps the panel up so its success screen shows before the list goes away.
   if (!left && !panel) return null;
 
+  const required = ["students", "shift", "share"] as const;
+  const now = required.find((k) => !done[k]);
+  const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : "later");
+
   return (
     <section aria-label="Set up">
       <div className="flex h-8 items-center justify-between bg-panel pr-3 pl-3 text-[13px] max-[899px]:h-12 max-[899px]:text-[16px]">
         <span className="font-medium">Set up</span>
         <span className="num text-ink-3">{5 - left}/5</span>
       </div>
-      <Step done={done.students} label="Add students (optional)">
-        {!done.students && (
-          <Button variant="outline" onClick={() => router.push("/teacher/students/import")} className={btn}>
-            Import roster
-          </Button>
-        )}
+      <Step done={done.students} label="Add students" mode={mode("students")}>
+        <Button variant="primary" onClick={() => router.push("/teacher/students/import")} className={btn}>
+          Import roster
+        </Button>
       </Step>
-      <Step done={done.shift} label="First shift">
-        {!done.shift && (
-          <Button variant="outline" onClick={() => openCreate()} className={btn}>
-            New shift
-            <Kbd className="max-[899px]:hidden">C</Kbd>
-          </Button>
-        )}
+      <Step done={done.shift} label="Make your first shift" mode={mode("shift")}>
+        <Button variant="primary" onClick={() => openCreate()} className={btn}>
+          New shift
+          <Kbd className="max-[899px]:hidden">C</Kbd>
+        </Button>
       </Step>
-      <Step done={done.share} label="Share with students">
-        {!done.share && (
-          <>
-            <Button variant="outline" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
-              Copy link
-            </Button>
-            <Button variant="outline" disabled={!setup.studentToken} onClick={() => setQr(true)} className={btn}>
-              QR code
-            </Button>
-          </>
-        )}
+      <Step done={done.share} label="Share with students" mode={mode("share")}>
+        <Button variant="primary" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
+          Copy link
+        </Button>
+        <Button variant="outline" disabled={!setup.studentToken} onClick={() => setQr(true)} className={btn}>
+          QR code
+        </Button>
       </Step>
-      <Step done={done.canvas} label="Connect Canvas (optional)">
+      <Heading>Optional</Heading>
+      <Step done={done.canvas} label="Connect Canvas" mode="optional">
         {!done.canvas && (
           <Button variant="outline" onClick={() => setPanel(true)} className={btn}>
             Connect
           </Button>
         )}
       </Step>
-      <Step done={done.staff} label="Invite staff (optional)">
+      <Step done={done.staff} label="Invite staff" mode="optional">
         {!done.staff && (
           <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken)} className={btn}>
             Copy link
