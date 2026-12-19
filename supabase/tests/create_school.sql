@@ -135,13 +135,13 @@ select pg_temp.errs('C25f twenty-one letters are too long', $q$select public.cre
 select pg_temp.errs('C25g a hyphen cannot lead', $q$select public.create_school('Amy Dash', 'UTC', true, '-ab')$q$, 'bad_slug');
 select pg_temp.errs('C25h or double up', $q$select public.create_school('Amy Dash', 'UTC', true, 'a--b')$q$, 'bad_slug');
 select pg_temp.errs('C25i or carry a dot or space', $q$select public.create_school('Amy Dot', 'UTC', true, 'a.b')$q$, 'bad_slug');
-select pg_temp.eq('C25j the status check says free, taken or bad', $q$select public.school_slug_status('evhs') || public.school_slug_status('Sunrise-HS') || public.school_slug_status('www') || public.school_slug_status('x')$q$, 'freetakenbadbad');
+select pg_temp.eq('C25j the status check says free, taken or bad', $q$select public.school_slug_status('lhs') || public.school_slug_status('Sunrise-HS') || public.school_slug_status('www') || public.school_slug_status('x')$q$, 'freetakenbadbad');
 
 select pg_temp.as_('rostered');
 select pg_temp.errs('C25b the slug must be free', $q$select public.create_school('Amy Dup', 'UTC', true, 'sunrise-hs')$q$, 'slug_taken');
 select pg_temp.errs('C25c and the same slug in capitals is the same slug', $q$select public.create_school('Amy Dup', 'UTC', true, 'SUNRISE-HS')$q$, 'slug_taken');
-select public.create_school('Evergreen Valley High School', 'UTC', true);
-select pg_temp.eq('C25k with no slug the initials of every word are used', $q$select slug from public.schools where id = public.current_school_id()$q$, 'evhs');
+select public.create_school('Lincoln High School', 'UTC', true);
+select pg_temp.eq('C25k with no slug the initials of every word are used', $q$select slug from public.schools where id = public.current_school_id()$q$, 'lhs');
 select public.create_school('W W W', 'UTC', true);
 select pg_temp.eq('C25l and a reserved word gets the next number', $q$select slug from public.schools where id = public.current_school_id()$q$, 'www2');
 
