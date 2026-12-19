@@ -11,5 +11,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const s = await getStudent(id);
   if (!s) notFound();
-  return <StudentDetail id={s.id} name={s.name} term={s.term} ledger={s.ledger} />;
+  return <StudentDetail id={s.id} name={s.name} term={s.term} termStart={s.termStart} terms={s.terms} ledger={s.ledger} />;
 }
