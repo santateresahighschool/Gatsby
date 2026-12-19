@@ -21,7 +21,7 @@ export function SignupBoard({
     <div className="grid h-full grid-cols-5 gap-6 px-4 py-3 max-[899px]:h-auto max-[899px]:grid-cols-1 max-[899px]:gap-4 max-[899px]:pb-6">
       {COLUMNS.map((c) => (
         <section key={c.id} className={cn("flex min-h-0 flex-col", columns[c.id].length === 0 && "max-[899px]:hidden")}>
-          <div className="mb-2 flex h-7 items-center gap-2 text-[13px]">
+          <div className="mb-2 flex h-7 items-center gap-2 text-[13px] max-[899px]:text-[15px]">
             <Glyph state={HEAD[c.id]} />
             <span className="font-medium">{c.label}</span>
             <span className="num text-ink-3">{columns[c.id].length}</span>

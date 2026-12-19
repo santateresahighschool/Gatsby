@@ -39,14 +39,14 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
               ) : (
                 <span className="-ml-2 flex items-center gap-0.5">
                   {(["present", "absent"] as const).map((to) => (
-                    <Button key={to} onClick={() => t.mark([row.id], to)} disabled={row.attendance === to} className="max-[899px]:h-9">
+                    <Button key={to} onClick={() => t.mark([row.id], to)} disabled={row.attendance === to} size="row">
                       {to === "present" ? "Present" : "Absent"}
                       <Kbd className="max-[899px]:hidden">{to === "present" ? "A" : "N"}</Kbd>
                     </Button>
                   ))}
                 </span>
               )}
-              <button aria-label="Close peek" onClick={onClose} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink">
+              <button aria-label="Close peek" onClick={onClose} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink relative after:absolute after:-inset-2 after:content-['']">
                 <X size={15} strokeWidth={1.5} />
               </button>
             </div>
@@ -85,7 +85,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
               </PropertyRow>
             </div>
             <div className="mt-auto px-4 pb-4">
-              <Link href={`/teacher/students/${row.studentId}`} className="-ml-2 flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash">
+              <Link href={`/teacher/students/${row.studentId}`} className="-ml-2 flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash max-[899px]:h-11 max-[899px]:text-[16px]">
                 Open {row.student.name.split(" ")[0]}
               </Link>
             </div>

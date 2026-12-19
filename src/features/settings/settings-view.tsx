@@ -61,14 +61,14 @@ const readHash = () => {
 };
 
 function Stepper({ entry, value, onStep }: { entry: SettingEntry; value: Json; onStep: (dir: Dir) => void }) {
-  const btn = "grid size-8 place-items-center rounded-control text-ink-2 hover:bg-panel hover:text-ink disabled:pointer-events-none disabled:opacity-40 md:size-6";
+  const btn = "grid size-11 place-items-center rounded-control text-ink-2 hover:bg-panel hover:text-ink disabled:pointer-events-none disabled:opacity-40 min-[900px]:size-6";
   const shown = entry.control.type === "number" ? clean(Number(value)) : value;
   return (
     <div className="flex items-center gap-1">
       <button aria-label={`Decrease ${entry.label}`} disabled={nextValue(entry, value, -1) === undefined} onClick={() => onStep(-1)} className={btn}>
         <Minus size={14} strokeWidth={1.5} />
       </button>
-      <span className="min-w-16 text-center text-[13px] text-ink tabular-nums">{formatValue(entry.id, shown)}</span>
+      <span className="min-w-16 text-center text-[15px] text-ink tabular-nums min-[900px]:text-[13px]">{formatValue(entry.id, shown)}</span>
       <button aria-label={`Increase ${entry.label}`} disabled={nextValue(entry, value, 1) === undefined} onClick={() => onStep(1)} className={btn}>
         <Plus size={14} strokeWidth={1.5} />
       </button>
@@ -119,16 +119,16 @@ function Row({
       data-section={entry.section}
       tabIndex={0}
       className={cn(
-        "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-0.5 text-[15px] md:min-h-9 md:text-[13px] transition-colors hover:bg-panel focus:bg-panel",
+        "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-control px-2 py-0.5 text-[15px] min-[900px]:min-h-9 min-[900px]:text-[13px] transition-colors hover:bg-panel focus:bg-panel",
         dimmed ? "text-ink-3" : "text-ink",
         lit && "bg-wash hover:bg-wash focus:bg-wash",
       )}
     >
-      <span className="min-w-0 truncate">
+      <span className={c.type === "select" ? "shrink-0" : "min-w-0"}>
         {entry.label}
         {dimmed && entry.dependsOn && <span className="ml-2 text-[12px] text-ink-3">{OFF_NOTE[entry.dependsOn]}</span>}
       </span>
-      <div className="shrink-0">
+      <div className="ml-auto shrink-0">
         {c.type === "toggle" && <Switch checked={value === true} onChange={(v) => void set(entry.id, v)} label={entry.label} />}
         {(c.type === "number" || c.type === "time") && <Stepper entry={entry} value={value} onStep={step} />}
         {c.type === "select" && (
@@ -157,16 +157,16 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   };
   return (
     <section className="mb-8">
-      <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">Unused this term</h2>
+      <h2 className="mb-1 px-2 text-[13px] text-ink-3 min-[900px]:text-[12px]">Unused this term</h2>
       <div className="divide-y divide-line">
         {unused.map((u) => (
-          <div key={u.feature} className="flex min-h-11 items-center px-2 text-[15px] md:min-h-9 md:text-[13px]">
+          <div key={u.feature} className="flex min-h-11 items-center px-2 text-[15px] min-[900px]:min-h-9 min-[900px]:text-[13px]">
             {label(u.feature)}
           </div>
         ))}
       </div>
       <div className="mt-2 px-2">
-        <Button variant="ink" onClick={hide}>
+        <Button variant="outline" size="row" onClick={hide}>
           Hide these
         </Button>
       </div>
@@ -179,6 +179,7 @@ type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]
 export function SettingsView({ usage, links, pending, school, canvas }: Props) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const apis = useRef(new Map<string, RowApi>());
   const register = useCallback((id: string, api: RowApi | null) => {
     if (api) apis.current.set(id, api);
@@ -266,14 +267,20 @@ export function SettingsView({ usage, links, pending, school, canvas }: Props) {
   return (
     <>
       <ViewHeader crumbs={["Settings"]} />
-      <div onKeyDown={onKeyDown} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:pt-4">
+      {/* On a phone the title has no rule under it, so one appears once the rows scroll beneath it. */}
+      <div
+        onKeyDown={onKeyDown}
+        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+        className={cn("min-h-0 flex-1 overflow-y-auto border-t border-transparent transition-colors min-[900px]:border-t-0", scrolled && "border-line")}
+      >
+        {/* Below 900px the column starts on the title's left edge instead of centering away from it. */}
+        <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:mx-0 max-[899px]:px-3 max-[899px]:pt-4">
           {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
           <InviteSection links={links} pending={pending} />
           <Unused usage={usage} />
           {groups.map((g) => (
             <section key={g.section} className="mb-8">
-              <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">{g.section}</h2>
+              <h2 className="mb-1 px-2 text-[13px] text-ink-3 min-[900px]:text-[12px]">{g.section}</h2>
               <div className="divide-y divide-line">
                 {g.section === "Canvas" && canvas}
                 {g.rows.map((e) => (

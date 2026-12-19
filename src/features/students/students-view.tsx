@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { hours } from "@/lib/time";
 import { Chip, Empty, ViewHeader } from "@/features/teacher/header";
 import { Empty as Start } from "@/ui/feedback";
 import { useTeacher } from "@/features/teacher/store";
@@ -15,8 +14,14 @@ import { useListNav } from "@/features/teacher/use-list-nav";
 import { useFlag } from "@/features/settings/use-flags";
 import { useQueryState } from "@/features/teacher/use-query-state";
 
-const GRID = "grid items-center gap-3 px-4";
-const cols = (behind: boolean) => (behind ? "grid-cols-[minmax(160px,1fr)_72px_88px_72px_64px]" : "grid-cols-[minmax(160px,1fr)_72px_88px_64px]");
+// Phones get narrow number columns on the 20px gutter, and the behind-pace view trades Rank for Gap so the name keeps its room.
+const GRID = "grid items-center gap-3 px-4 max-[899px]:px-5";
+const cols = (behind: boolean) =>
+  behind
+    ? "grid-cols-[minmax(160px,1fr)_72px_88px_72px_64px] max-[899px]:grid-cols-[minmax(0,1fr)_48px_48px_48px]"
+    : "grid-cols-[minmax(160px,1fr)_72px_88px_64px] max-[899px]:grid-cols-[minmax(0,1fr)_48px_48px_40px]";
+// One decimal everywhere in the list, so the column lines up.
+const tenth = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 export function StudentsView() {
   const { students } = useTeacher();
@@ -58,8 +63,8 @@ export function StudentsView() {
         }
         filters={
           <>
-            <label className="flex h-7 items-center gap-1.5 rounded-control px-1.5 max-[899px]:basis-full text-ink-3 focus-within:text-ink focus-within:ring-2 focus-within:ring-accent">
-              <Search size={15} strokeWidth={1.5} />
+            <label className="flex h-7 items-center gap-1.5 rounded-control px-1.5 text-ink-3 max-[899px]:h-11 max-[899px]:basis-full max-[899px]:gap-2 max-[899px]:px-0 focus-within:text-ink focus-within:ring-2 focus-within:ring-accent">
+              <Search size={15} strokeWidth={1.5} className="shrink-0 max-[899px]:size-5" />
               <input
                 ref={input}
                 value={q}
@@ -67,7 +72,7 @@ export function StudentsView() {
                 onKeyDown={(e) => e.key === "Escape" && q && (e.stopPropagation(), setQ(""))}
                 placeholder="Search"
                 aria-label="Search students"
-                className="w-32 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
+                className="w-32 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 max-[899px]:h-full max-[899px]:min-w-0 max-[899px]:flex-1 max-[899px]:text-[16px]"
               />
             </label>
             {grades.length > 1 &&
@@ -81,20 +86,20 @@ export function StudentsView() {
         }
       />
       <div className="scroll-y flex-1">
-        <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3")}>
+        <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3 max-[899px]:h-11 max-[899px]:text-[15px]")}>
           <span>Name</span>
           <span>Grade</span>
           <button
             onClick={() => setSort(sort === "" ? "low" : sort === "low" ? "high" : null)}
             aria-label="Sort by hours"
-            className="flex items-center justify-end gap-1 rounded-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex items-center justify-end gap-1 self-stretch rounded-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {sort === "low" && <ArrowUp size={12} strokeWidth={1.5} />}
-            {sort === "high" && <ArrowDown size={12} strokeWidth={1.5} />}
+            {sort === "low" && <ArrowUp size={12} strokeWidth={1.5} className="shrink-0" />}
+            {sort === "high" && <ArrowDown size={12} strokeWidth={1.5} className="shrink-0" />}
             Hours
           </button>
           {behind && <span className="text-right">Gap</span>}
-          <span className="text-right">Rank</span>
+          <span className={cn("text-right", behind && "max-[899px]:hidden")}>Rank</span>
         </div>
         {students.length === 0 && (
           <Start action="Import roster" onAction={() => router.push("/teacher/students/import")}>
@@ -109,14 +114,14 @@ export function StudentsView() {
             prefetch
             data-row={s.id}
             onMouseDown={() => nav.setCurrent(s.id)}
-            className={cn(GRID, cols(behind), "relative h-8 border-t border-line/60 hover:bg-panel")}
+            className={cn(GRID, cols(behind), "relative h-8 border-t border-line/60 hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]")}
           >
             {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
             <span className="truncate font-medium">{s.name}</span>
             <span className="num text-ink-2">{s.grade ?? "—"}</span>
-            <span className="num text-right">{hours(s.hours)}</span>
-            {behind && <span className="num text-right text-ink-2">{s.hours < s.goal ? hours(s.goal - s.hours) : "—"}</span>}
-            <span className="num text-right text-ink-3">#{s.rank}</span>
+            <span className="num text-right">{tenth(s.hours)}</span>
+            {behind && <span className="num text-right text-ink-2">{s.hours < s.goal ? tenth(s.goal - s.hours) : "—"}</span>}
+            <span className={cn("num text-right text-ink-3", behind && "max-[899px]:hidden")}>#{s.rank}</span>
           </Link>
         ))}
       </div>

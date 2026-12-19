@@ -5,7 +5,7 @@ import { Spinner, useDelayed } from "./feedback";
 
 type Props = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "ink" | "quiet" | "outline";
-  size?: "sm" | "md" | "lg" | "sheet" | "pill";
+  size?: "sm" | "row" | "md" | "lg" | "sheet" | "pill";
   pending?: boolean; // busy: disabled at once, the spinner replaces the label only after 200ms
 };
 
@@ -16,8 +16,12 @@ const variants = {
   outline: "border border-line bg-bg text-ink hover:bg-panel",
 };
 
+// Below 900px a row action is drawn 36px tall and reaches 44px with an invisible hit area.
+const reach = "max-[899px]:after:absolute max-[899px]:after:inset-x-0 max-[899px]:after:-inset-y-1 max-[899px]:after:content-['']";
 const sizes = {
   sm: "h-7 rounded-control px-2.5 text-[13px] gap-1.5",
+  // A row action: 28px on the desktop, 36px at 15px on a phone.
+  row: `h-7 rounded-control px-3 text-[13px] gap-1.5 max-[899px]:h-9 max-[899px]:text-[15px] ${reach}`,
   md: "h-9 rounded-control px-3 text-[13px] gap-2",
   lg: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full",
   // Full-width and tall inside a phone sheet, a normal 36px button inside the desktop dialog.
