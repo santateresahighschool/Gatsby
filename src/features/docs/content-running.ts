@@ -93,7 +93,7 @@ export const RUNNING: Doc[] = [
       {
         heading: "Adjust a total",
         body: [
-          "Open a student and choose Edit hours. You can set a New total or Add or subtract, and a reason is required.",
+          "Open a student and choose Edit hours. You can set a New total or Add or subtract, and a reason is optional but the student sees it in their history.",
         ],
       },
       {

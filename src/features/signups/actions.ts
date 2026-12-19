@@ -43,7 +43,7 @@ export async function addSignups(requestId: string, shiftId: string, studentIds:
 }
 
 export async function addHours(requestId: string, studentIds: string[], delta: number, reason: string): Promise<Wrote> {
-  if (bad(requestId, studentIds) || !Number.isFinite(delta) || !reason.trim()) return { ok: false, error: "Nothing to add." };
+  if (bad(requestId, studentIds) || !Number.isFinite(delta) || delta === 0) return { ok: false, error: "Nothing to add." };
   return wrote(() => grantHours(requestId, studentIds, delta, reason.trim()), true);
 }
 
