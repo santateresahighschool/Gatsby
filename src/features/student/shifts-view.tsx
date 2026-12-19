@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
@@ -13,7 +14,8 @@ import type { ShiftWithCounts } from "@/db";
 import type { MyAssignment } from "@/db/types";
 import { AskedOfYou } from "@/features/assignments/asked-of-you";
 import { useFlag } from "@/features/settings/use-flags";
-import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
+import { drop, signUp } from "./actions";
+import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
 import { FLUSH_SHEET, dayHeading } from "./fmt";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
@@ -21,10 +23,6 @@ import { Header, Pills } from "./header";
 
 type Mine = Record<string, Entry>;
 type Patch = { shiftId: string; entry: Entry | null };
-
-// A write that has not answered in 8 seconds is treated as offline; the request id keeps a late answer harmless.
-const LIMIT = 8000;
-const within = <T,>(p: Promise<T>, fallback: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), LIMIT))]);
 
 const onlineSub = (l: () => void) => {
   window.addEventListener("online", l);
@@ -64,6 +62,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const [failed, setFailed] = useState<Failure | null>(null);
   const [, startTransition] = useTransition();
   const online = useOnline();
+  const router = useRouter();
   const late = useLate(busy);
   // One request id per shift until a write settles, so a double tap or a Retry lands once.
   const requests = useRef(new Map<string, string>());
@@ -118,7 +117,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
     setBusy(s.id);
     startTransition(async () => {
       patch({ shiftId: s.id, entry: want === "confirmed" ? { slot: "confirmed" } : { slot: "waitlist", position: s.waitlist + 1 } });
-      const res: SignUpResult = navigator.onLine ? await within(signUp(s.id, requestId, want), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      const res = await attempt(() => signUp(s.id, requestId, want));
       setBusy(null);
       if (!res.ok) {
         if (!retryable(res.reason)) requests.current.delete(s.id);
@@ -143,9 +142,13 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
     if (openRef.current === s.id) setOpenId(null);
     startTransition(async () => {
       patch({ shiftId: s.id, entry: null });
-      const res: DropResult = navigator.onLine ? await within(drop(signupId), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      const res = await attempt(() => drop(signupId));
       setBusy(null);
-      if (!res.ok) return void toast(res.reason === "error" ? "Couldn't drop. Try again." : say(res.reason));
+      // A drop that got no answer may still have landed, so Retry treats "already dropped" as done and the list is fetched again once the network is back.
+      if (!res.ok && res.reason !== "signup_not_found") {
+        if (retryable(res.reason)) onNextOnline(() => router.refresh());
+        return void toast.error(res.reason === "error" ? "Couldn't drop. Try again." : say(res.reason), { retry: retryable(res.reason) ? () => leave(s, signupId, slot) : undefined });
+      }
       requests.current.delete(s.id);
       toast("Dropped", () => join(s, slot, slot === "confirmed" ? "confirmed" : undefined));
     });
@@ -209,7 +212,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
                     <span
                       className={cn(
                         "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8",
-                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn" : "text-ink-2",
+                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
                       )}
                     >
                       {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden">&nbsp;· Join waitlist</span></> : "Full") : `${left} left`}

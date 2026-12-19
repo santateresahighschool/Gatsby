@@ -14,6 +14,9 @@
   --accent-wash: oklch(0.965 0.02 290);
   --ok: oklch(0.58 0.12 155);
   --warn: oklch(0.7 0.13 75);
+  /* Text-safe steps (4.5:1 on --bg): --warn and --ok stay for dots and glyphs. */
+  --warn-text: oklch(0.55 0.12 75);
+  --ok-text: oklch(0.52 0.11 155);
   --bad: oklch(0.56 0.17 25);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* Motion tokens (ADR 0028): every duration comes from here. */
@@ -34,6 +37,8 @@
   --color-wash: var(--accent-wash);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-warn-text: var(--warn-text);
+  --color-ok-text: var(--ok-text);
   --color-bad: var(--bad);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --radius-control: 6px;
@@ -114,6 +119,8 @@
 /* Student app is phone first and never shows a scrollbar. */
 .student {
   font-size: 16px;
+  /* Secondary text on a phone in sunlight: 4.8:1 on --bg, AA (the desktop --ink-3 is 3.1:1). */
+  --ink-3: oklch(0.55 0.008 285);
 }
 .scroll-y {
   overflow-y: auto;

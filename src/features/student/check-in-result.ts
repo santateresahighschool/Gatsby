@@ -8,23 +8,33 @@ export type CheckInResult =
   | { kind: "in"; title: string; room: string; inTime: string }
   | { kind: "out"; title: string; room: string; minutes: number }
   | { kind: "none"; live?: string }
-  | { kind: "error"; message: string; live?: string };
+  | { kind: "error"; message: string; retry: boolean; live?: string };
+
+// The soonest confirmed shift of mine today that has not opened yet, with the clock time check-in opens, ready to print ("3:15 PM").
+export type NextShift = { title: string; opens: string };
 
 // Kiosk error codes (scan, redeem) in plain words. Anything unknown gets the generic line.
 const ERRORS: Record<string, string> = {
-  bad_code: "That code didn't work. Scan the screen again.",
-  ticket_expired: "This code expired. Scan the screen again.",
-  ticket_used: "That code was already used. Scan the screen again.",
+  bad_code: "That code didn't work. Point your camera at the screen and scan again.",
+  ticket_expired: "This code expired. Point your camera at the screen and scan again.",
+  ticket_used: "That code was already used. Point your camera at the screen and scan again.",
   rate_limited: "Too many scans. Wait a minute, then scan again.",
   not_allowed: "This code isn't for your account.",
-  not_signed_up: "Not on this shift. Ask at the door.",
-  waitlisted: "You're on the waitlist for this shift. Ask at the door.",
+  not_signed_up: "Not on this shift. Ask your adviser.",
+  waitlisted: "You're on the waitlist for this shift. Ask your adviser.",
   no_shift: "No shift is open here right now.",
   offline: "You're offline. Your scan wasn't sent.",
   wrong_word: "That isn't the picture on the screen.",
   no_word: "No picture is up yet. Ask your adviser.",
   paused: "Check-in is paused. Ask your adviser.",
+  wrong_room: "This is the wrong room for your shift.",
+  shift_full: "This shift is full.",
+  overlap: "You already have a shift at this time.",
+  grade_not_allowed: "This shift isn't open to your grade.",
+  device_in_use: "This phone already checked someone in.",
 };
+// A fresh scan fixes these, so the button on the error screen says "Try again". The rest need a different shift or an adviser.
+const RETRY = new Set(["bad_code", "ticket_expired", "ticket_used"]);
 const FALLBACK = "That scan didn't go through. Scan the screen again.";
 
 export function scanError(code: string) {
@@ -38,11 +48,21 @@ export function errorCode(r: string | undefined): string | null {
   return m ? m[1] : r?.startsWith("error") ? "unknown" : null;
 }
 
-export function resolveCheckIn({ r, visit, live }: { r?: string; visit?: Visit; live?: string }): CheckInResult {
+// No shift open yet reads better with the time the student's own shift opens: "Check-in for Library shelving opens at 3:15 PM."
+function earlyLine(next: NextShift) {
+  return `Check-in for ${next.title} opens at ${next.opens}.`;
+}
+
+// An open session always wins (a double scan fails the second time). A closed one from earlier today only wins when the scan
+// did not fail: a failed scan of a different shift must not look like a checkout. ticket_used stays a checkout, since the
+// first scan of that same code is the one that checked the student out.
+export function resolveCheckIn({ r, visit, live, next }: { r?: string; visit?: Visit; live?: string; next?: NextShift }): CheckInResult {
   const code = errorCode(r);
-  if (!visit) return code ? { kind: "error", message: scanError(code), live } : { kind: "none", live };
-  if (visit.minutes === null) return { kind: "in", title: visit.title, room: visit.room, inTime: visit.inTime };
-  return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes };
+  if (visit && visit.minutes === null) return { kind: "in", title: visit.title, room: visit.room, inTime: visit.inTime };
+  if (visit && !(code && code !== "ticket_used")) return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes! };
+  if (!code) return { kind: "none", live };
+  const message = code === "no_shift" && next && !live ? earlyLine(next) : scanError(code);
+  return { kind: "error", message, retry: RETRY.has(code), live };
 }
 
 // 90 -> "1 h 30 min", 120 -> "2 h", 45 -> "45 min".
