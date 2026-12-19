@@ -45,11 +45,11 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
         {it.note && <p className="mt-1 break-words text-ink-2">{it.note}</p>}
         {onAgain && (
           <button onClick={onAgain} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60">
-            Send again
+            Send again<span className="sr-only"> for {it.label}</span>
           </button>
         )}
       </div>
-      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
+      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHours(it.hours)}</span>
     </>
   );
   if (!onTap) return <div className={cn(ROW, (onAgain || it.note) && "items-start")}>{body}</div>;
