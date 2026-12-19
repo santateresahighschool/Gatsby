@@ -21,9 +21,9 @@ import { fmtHoursMinutes, parseHours } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn" },
-  credited: { label: "Credited", color: "text-ok" },
-  absent: { label: "Absent", color: "text-bad" },
-  rejected: { label: "Rejected", color: "text-bad" },
+  credited: { label: "Counted", color: "text-ok" },
+  absent: { label: "Missed", color: "text-bad" },
+  rejected: { label: "Not counted", color: "text-bad" },
 };
 
 const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
@@ -39,7 +39,7 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
         <div className="line-clamp-2 break-words">{it.label}</div>
         <div className="num text-ink-3">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Report rejected" : "· Reported"}</span></>}{" "}
+          {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Not changed" : "· Reported"}</span></>}{" "}
           <span className="whitespace-nowrap">· {dayShort(it.date)}</span>
         </div>
         {it.note && <p className="mt-1 break-words text-ink-2">{it.note}</p>}
