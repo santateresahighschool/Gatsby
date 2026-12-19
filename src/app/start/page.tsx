@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { landing } from "@/features/auth/claim";
+import { getMe } from "@/features/auth/session";
 import { signOut } from "@/features/auth/actions";
 import { isWebmailEmail } from "@/features/auth/schools";
 import { StartForm } from "@/features/schools/start-form";
@@ -15,6 +18,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
   const webmail = !email || (await isWebmailEmail(email));
+  // A personal address a school already added belongs on that school's home, not on a screen about starting one.
+  if (email && webmail && (await getMe())) redirect(await landing());
   return (
     <main className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+20dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <div className="flex flex-col gap-8">
@@ -23,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         </Link>
         {webmail ? (
           <p className="text-center text-[17px] text-ink-2">
-            {email ? <span className="font-medium text-ink">{email}</span> : "This account"} isn&apos;t a school email. Sign in with the one your school gave you.
+            {email ? <span className="font-medium text-ink">{email}</span> : "This account"} isn&apos;t on a school here. Ask your school&apos;s Gatsby admin to add it, or sign in with your school email.
           </p>
         ) : (
           <>
