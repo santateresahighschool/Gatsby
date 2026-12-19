@@ -63,8 +63,9 @@ export type HoursEntry = {
 
 export type HoursState = "waiting" | "credited" | "absent" | "rejected";
 // canReport: a finished shift with no credit and no report yet, the only kind "This is wrong" can be sent for.
+// asked: the student requested these hours themselves, rather than a shift awaiting credit.
 // note: the teacher's reason on a rejected request, or on a shift report they turned down (turnedDown, with or without a reason).
-export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string; canReport?: boolean; reported?: boolean; note?: string; turnedDown?: boolean };
+export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string; canReport?: boolean; asked?: boolean; reported?: boolean; note?: string; turnedDown?: boolean };
 
 // What the kiosk runs on (ADR 0057): this window's code and the next two, the server's clock and the shift's
 // open, start and end, all as ISO timestamps so the screen times everything from the server.

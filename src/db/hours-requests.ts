@@ -15,7 +15,7 @@ export function requestItems(rows: AskedRow[], credited: { reason: string; effec
     .filter((r) => r.status === "pending" || (r.status === "rejected" && termOn(local(r.created_at, tz).date) === term && !superseded(r)))
     .map((r): HoursItem => {
       const date = local(r.created_at, tz).date;
-      return { id: r.id, label: r.description, date, hours: Number(r.hours), state: r.status === "rejected" ? "rejected" : "waiting", term: termOn(date), note: r.review_note?.trim() || undefined };
+      return { id: r.id, label: r.description, date, hours: Number(r.hours), state: r.status === "rejected" ? "rejected" : "waiting", term: termOn(date), asked: true, note: r.review_note?.trim() || undefined };
     });
 }
 
