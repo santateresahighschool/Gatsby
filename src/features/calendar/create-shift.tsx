@@ -11,14 +11,10 @@ import { touchFirst } from "@/lib/keyboard-inset";
 import { useSchoolClock } from "@/lib/school-clock";
 import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
-import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
+import { useTeacher, type Draft } from "@/features/teacher/store";
+import { SERIES, expand, preview } from "./series";
 import { useMod } from "@/lib/device";
-
-const SERIES: { id: Series; label: string }[] = [
-  { id: "none", label: "Does not repeat" },
-  { id: "weekly", label: "Weekly" },
-  { id: "tuth", label: "Every Tue and Thu" },
-];
+import { defaultTimes, endFor, problem } from "./shift-draft";
 
 export function CreateShift() {
   const { creating, closeCreate } = useTeacher();
@@ -34,24 +30,29 @@ function Form() {
   const { creating, createShifts, closeCreate } = useTeacher();
   const recurring = useFlag("recurring");
   const clock = useSchoolClock();
-  const [d, setD] = useState<Draft>({
-    title: "",
-    date: clock.now().date,
-    start: "15:00",
-    end: "16:30",
-    capacity: 12,
-    location: "",
-    creditRule: "actual",
-    series: "none",
-    ...creating.prefill,
+  const [d, setD] = useState<Draft>(() => {
+    const date = creating.prefill.date ?? clock.now().date;
+    return {
+      title: "",
+      date,
+      ...defaultTimes(date, clock.now().date, clock.now().time),
+      capacity: 12,
+      location: "",
+      creditRule: "actual",
+      series: "none",
+      ...creating.prefill,
+    };
   });
   const [another, setAnother] = useState(false);
   const title = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
-  const valid = d.title.trim() !== "" && d.date !== "" && Number.isInteger(d.capacity) && d.end > d.start && d.capacity >= 1;
+  const [capText, setCapText] = useState(String(d.capacity));
+  const today = clock.now().date;
+  const why = problem(d, today, clock.now().time);
 
   function submit() {
-    if (!valid) return;
+    // Read the clock again: the form may have sat open while the shift's time went by.
+    if (problem(d, clock.now().date, clock.now().time)) return;
     createShifts(d);
     if (another) {
       set("title", "");
@@ -78,10 +79,10 @@ function Form() {
       />
       <div className="flex flex-wrap gap-1.5 px-5 pb-5 max-[899px]:grid max-[899px]:grid-cols-2 max-[899px]:gap-2">
         <Field label="Date">
-          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
+          <input type="date" min={today} value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Start">
-          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
+          <input type="time" value={d.start} onChange={(e) => setD((p) => ({ ...p, start: e.target.value, end: endFor(p.start, p.end, e.target.value) }))} className="num w-[112px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="End">
           <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
@@ -90,8 +91,16 @@ function Form() {
           <input
             type="number"
             min={1}
-            value={d.capacity}
-            onChange={(e) => set("capacity", Number(e.target.value))}
+            value={capText}
+            onChange={(e) => {
+              setCapText(e.target.value);
+              set("capacity", e.target.value === "" ? NaN : Number(e.target.value));
+            }}
+            onBlur={() => {
+              if (capText !== "") return;
+              setCapText("12");
+              set("capacity", 12);
+            }}
             className="num w-14 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none"
           />
         </Field>
@@ -123,13 +132,19 @@ function Form() {
           onPick={(v) => set("creditRule", v)}
           className={!recurring ? "max-[899px]:col-span-2" : undefined}
         />
+        {recurring && d.series !== "none" && <p className="basis-full text-[13px] text-ink-3 max-[899px]:col-span-2">{preview(expand(d.date, d.series))}</p>}
       </div>
+      {why && (
+        <p role="status" className="border-t border-line px-5 py-2 text-[13px] text-ink-2">
+          {why}
+        </p>
+      )}
       <div className="flex h-14 items-center gap-5 border-t border-line px-5 max-[899px]:sticky max-[899px]:bottom-0 max-[899px]:bg-bg">
         <label className="ml-auto flex items-center gap-2 text-[13px] text-ink-2">
           <Switch checked={another} onChange={setAnother} label="Create another" />
           Create another
         </label>
-        <Button type="submit" variant="primary" size="md" disabled={!valid}>
+        <Button type="submit" variant="primary" size="md" disabled={!!why}>
           Create shift
           <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>

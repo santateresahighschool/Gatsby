@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { renderSVG } from "uqr";
 import { cn } from "@/lib/cn";
@@ -12,6 +12,9 @@ import { Kbd } from "@/ui/kbd";
 import { ClipVideo, useClipClaim } from "@/features/onboarding/clip-corner";
 import { clipFor } from "@/features/onboarding/clips";
 import { CanvasPanel } from "@/features/onboarding/canvas-panel";
+import { inviteMessage, shareLabel } from "@/features/join/invite-link";
+import { useSchoolName } from "./school-identity";
+import { PosterActions } from "@/features/join/qr-poster";
 import { useTeacher } from "./store";
 
 // What the checklist reads from the database that the console store does not hold.
@@ -24,10 +27,24 @@ export function setupDone(setup: Setup, students: number, shifts: number) {
 
 const link = (token: string) => `${window.location.origin}/join/${token}`;
 
-export async function copy(token: string | undefined) {
+const none = () => () => {};
+// Phones (and some desktops) can hand the link to Messages, GroupMe or Classroom; the server render never claims it.
+export const useCanShare = () => useSyncExternalStore(none, () => typeof navigator !== "undefined" && typeof navigator.share === "function", () => false);
+
+// Hands the link and its sentence to the share sheet when there is one, otherwise copies both. Closing the sheet is not an error.
+export async function copy(token: string | undefined, school = "", kind: "student" | "staff" = "student", share = false) {
   if (!token) return;
+  const text = inviteMessage(school, kind);
+  if (share && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: school || "Gatsby", text, url: link(token) });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error("Could not open sharing. Try again.");
+    }
+    return;
+  }
   try {
-    await navigator.clipboard.writeText(link(token));
+    await navigator.clipboard.writeText(`${text} ${link(token)}`);
     toast.success("Link copied. Paste it in your class chat or show the QR on a screen.");
   } catch {
     toast.error("Could not copy. Try again.");
@@ -58,14 +75,17 @@ function Heading({ children }: { children: React.ReactNode }) {
 }
 
 export function QrDialog({ token, kind = "Student", onClose }: { token: string; kind?: "Student" | "Staff"; onClose: () => void }) {
+  const school = useSchoolName();
+  const canShare = useCanShare();
   const svg = useMemo(() => renderSVG(link(token), { border: 0, ecc: "M" }), [token]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={`${kind} link`} sheet>
       <div className="flex flex-col items-center gap-5 p-8">
         <div role="img" aria-label={`${kind} link QR`} className="size-56 text-ink [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        {kind === "Student" && <PosterActions token={token} />}
         <p className="text-center text-[13px] text-ink-2">{kind === "Student" ? "Students" : "Staff"} scan this with their phone camera.</p>
-        <Button variant="ink" onClick={() => void copy(token)} className={btn}>
-          Copy link
+        <Button variant="ink" onClick={() => void copy(token, school, kind === "Staff" ? "staff" : "student", canShare)} className={btn}>
+          {canShare ? "Share link" : "Copy link"}
         </Button>
       </div>
     </Dialog>
@@ -92,6 +112,9 @@ export function WaitingRow({ count }: { count: number }) {
 export function SetupChecklist({ setup }: { setup: Setup }) {
   const { students, shifts, openCreate } = useTeacher();
   const router = useRouter();
+  const school = useSchoolName();
+  const canShare = useCanShare();
+  const verb = canShare ? "Share link" : "Copy link";
   const [qr, setQr] = useState(false);
   const [panel, setPanel] = useState(false);
   // The panel reports a connect or disconnect at once; the page's own count takes over on the next visit.
@@ -108,7 +131,9 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   if (!left && !panel) return null;
 
   const nowClip = now ? clipFor(clipOf[now]) : null;
-  const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : "later");
+  // Once the first student is in, the share step keeps its buttons until the whole roster has joined, for the second wave.
+  const arriving = done.share && setup.studentsIn < students.length;
+  const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : k === "share" && arriving ? "optional" : "later");
 
   return (
     <section aria-label="Set up">
@@ -120,6 +145,9 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
         <Button variant="primary" onClick={() => router.push("/teacher/students/import")} className={btn}>
           Import roster
         </Button>
+        <Button variant="outline" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
+          Copy join link
+        </Button>
       </Step>
       <Step done={done.shift} label="Make your first shift" mode={mode("shift")}>
         <Button variant="primary" onClick={() => openCreate()} className={btn}>
@@ -127,9 +155,9 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
           <Kbd className="max-[899px]:hidden">C</Kbd>
         </Button>
       </Step>
-      <Step done={done.share} label="Share with students" mode={mode("share")}>
-        <Button variant="primary" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
-          Copy link
+      <Step done={done.share} label={shareLabel(setup.studentsIn, students.length)} mode={mode("share")}>
+        <Button variant="primary" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken, school, "student", canShare)} className={btn}>
+          {verb}
         </Button>
         <Button variant="outline" disabled={!setup.studentToken} onClick={() => setQr(true)} className={btn}>
           QR code
@@ -147,8 +175,8 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
       </Step>
       <Step done={done.staff} label="Invite staff" mode="optional">
         {!done.staff && (
-          <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken)} className={btn}>
-            Copy link
+          <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken, school, "staff", canShare)} className={btn}>
+            {verb}
           </Button>
         )}
       </Step>

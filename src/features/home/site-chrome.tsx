@@ -1,6 +1,7 @@
 // The public pages' header and footer, shared by the front page and /pricing.
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { signInHref } from "@/features/auth/email";
 import { SUPPORT_EMAIL } from "@/features/schools/copy";
 import { Wordmark } from "@/ui/wordmark";
 
@@ -8,10 +9,10 @@ export const pill = "hit inline-flex items-center justify-center rounded-full fo
 export const inkPill = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 export const softPill = "bg-black/[0.05] text-ink hover:bg-black/[0.08]";
 
-// One door (ADR 0072): every public button goes to /sign-in, labeled "Sign in" in the header and "Get started" on the page; the only other way in is an email to us.
-export function SignInLink({ className, children = "Sign in" }: { className?: string; children?: React.ReactNode }) {
+// One door (ADR 0072): every public button goes to /sign-in, labeled "Sign in" in the header and "Get started" on the page (which carries next=/start so the screen reads as the adviser's); the only other way in is an email to us.
+export function SignInLink({ className, children = "Sign in", next }: { className?: string; children?: React.ReactNode; next?: string }) {
   return (
-    <Link href="/sign-in" className={className}>
+    <Link href={signInHref(next)} className={className}>
       {children}
     </Link>
   );

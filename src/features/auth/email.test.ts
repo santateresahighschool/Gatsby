@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanCode, cleanNext, inAppBrowser, normalizeEmail, offShape, safeNext, schoolDomains, signInHeading, signInHref, suggestEmail } from "./email.ts";
+import { cleanCode, cleanNext, inAppBrowser, normalizeEmail, offShape, safeNext, schoolDomains, rosterWhy, signInHeading, signInHref, suggestEmail } from "./email.ts";
 
 test("pasted codes keep only the digits", () => {
   assert.equal(cleanCode("Your code is 482 913"), "482913");
@@ -94,7 +94,8 @@ test("a signed-out visit keeps the page it wanted", () => {
   assert.equal(signInHref("/"), "/sign-in");
   assert.equal(signInHref(""), "/sign-in"); // signing out with no next lands on sign-in, not the front page
   assert.equal(signInHref("//evil.com"), "/sign-in");
-  assert.equal(signInHref(undefined), "/sign-in");
+  assert.equal(signInHref(undefined), "/sign-in"); // the header link stays plain
+  assert.equal(signInHref("/start"), "/sign-in?next=%2Fstart"); // Get started
 });
 
 test("the sign-in heading follows where the person was headed", () => {
@@ -110,4 +111,20 @@ test("app browsers are named and ordinary browsers are not", () => {
   assert.equal(inAppBrowser("Mozilla/5.0 (Linux; Android 14; Pixel; wv) Chrome/120"), "This app");
   assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit Version/17 Mobile/15E148 Safari/604.1"), null);
   assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) FxiOS/120 Mobile/15E148 Safari/605.1"), null);
+});
+
+test("Get started's next reads as the adviser sign-in, the header's plain link as the general one", () => {
+  assert.equal(signInHeading("/start").title, "Start your school");
+  assert.match(signInHeading("/start").sub, /personal address/);
+  assert.equal(signInHeading(undefined).title, "Sign in to Gatsby");
+});
+
+test("rosterWhy: only a missing school gets the join-or-start fork", () => {
+  for (const w of ["", undefined, "domain_not_allowed", "not_on_roster"]) assert.equal(rosterWhy(w), "fork");
+  assert.equal(rosterWhy("pending"), "pending");
+  assert.equal(rosterWhy("disabled"), "disabled");
+  assert.equal(rosterWhy("account_disabled"), "disabled");
+  assert.equal(rosterWhy("email_already_claimed"), "email_already_claimed");
+  assert.equal(rosterWhy("error"), "error");
+  assert.equal(rosterWhy("canceling statement due to statement timeout"), "error");
 });

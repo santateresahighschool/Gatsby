@@ -26,7 +26,7 @@ export const SETUP: Doc[] = [
         heading: "Invite students and staff",
         body: [
           "The home page of the console opens with a Set up checklist of five steps: add students, share the student link, connect Canvas, invite staff and make your first shift. Each has its button right there.",
-          "Links live in Settings under Invite. There is one link for students and one for staff, each with Copy and Rotate. Rotate kills the old link and makes a new one, which is what you do if a link ends up somewhere it should not be.",
+          "Links live in Settings under Invite. There is one link for students and one for staff, each with Copy, QR and New link. New link kills the old one and makes a fresh one, which is what you do if a link ends up somewhere it should not be. See [Share the join link](/docs/share-join-link) for the whole story.",
         ],
         steps: [
           "Open Settings and find Invite, or press Command K and choose Invite.",
@@ -78,7 +78,7 @@ export const SETUP: Doc[] = [
         heading: "What Gatsby reads and writes",
         body: [
           "Connecting makes one read-only check of the course to confirm the token works and to learn the course's name and student count, which then show as the connected course. The token is stored encrypted on the server and never returns to a browser, so no teacher or student can see it.",
-          "Nothing is written to Canvas yet, so connecting only saves the connection. Coming: hours kept in assignments Gatsby creates itself and writes only to, never to another assignment or course, a preview of each score that you confirm before anything is sent, matching Canvas students to your roster by school email, and an undo for a sent batch. Canvas sync in Settings starts off and will pause or resume sending once it ships.",
+          "Nothing is written to Canvas yet. Connecting saves the connection and lets you pull your students from the course on the [importer](/docs/import-students). Coming: hours kept in assignments Gatsby creates itself and writes only to, never to another assignment or course, a preview of each score that you confirm before anything is sent, matching Canvas students to your roster by school email, and an undo for a sent batch. Canvas sync in Settings starts off and will pause or resume sending once it ships.",
         ],
       },
       {
@@ -115,6 +115,50 @@ export const SETUP: Doc[] = [
           "Nothing is saved yet. The preview counts what is new, what is already on your roster, what was rejected and what uses an email from another domain. Rejected rows list their row number and a word for the reason, either name, email, grade (only 9 to 12 is accepted) or twice for an address repeated further down the file.",
           "An address already on your roster is left alone, including a staff member, and repeats inside the file count once. Addresses are lowercased. Off-domain addresses are allowed and only counted, so you can spot a typo. A file can hold up to 3000 rows.",
           "Press Import with the number of new students on the button. You get a toast with Undo. Undo removes only the students this import added, and only those nobody has touched yet. Anyone who has already signed in, joined a shift or earned hours stays.",
+        ],
+      },
+      {
+        heading: "Or pull them from Canvas",
+        body: [
+          "Once Canvas is [connected](/docs/connect-canvas), the importer opens with a Pull students from Canvas button above the drop zone, and without a connection it says Use Canvas? with a link to Settings. Press it and Gatsby lists the course's sections as chips, all on to start. Switch off any class you do not want on Gatsby, then press Review.",
+          "From there it is the same preview, with names, school emails and periods filled in for you, and the same Import button and Undo as a file.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "share-join-link",
+    group: "Get set up",
+    title: "Share the join link",
+    description: "Copy the student link or its QR code, keep it safe, and see what a student does when they open it.",
+    sections: [
+      {
+        heading: "Find your links",
+        body: [
+          "Each school has one link for students and one for staff. They live in Settings under Invite, and the Share with students step of the Set up checklist on Today has the same Copy link and QR code buttons. Command K and Invite jumps straight to them.",
+        ],
+        steps: [
+          "Open Settings and find Invite.",
+          "On the Students row, press Copy to put the link on your clipboard, or QR for a code students scan with their phone camera.",
+          "Paste the link on your class page or in the group chat, or print the QR code on a poster.",
+        ],
+      },
+      {
+        heading: "If a link ends up somewhere it should not",
+        body: [
+          "Press New link on the row, then Replace. The old link and any QR code you printed stop working at once, so print the new one. Press Keep it to change your mind. Students who already joined stay joined.",
+        ],
+      },
+      {
+        heading: "What a student sees",
+        body: [
+          "The link opens a page that names your school, so a student knows they are in the right place. They sign in with Continue with Google or Email me a code, then give their name, grade, ASB period and, if you have groups, which ones they are in, and press Join. An email from outside your school's domain is turned away with a line saying to use their school email. [For students](/docs/for-students) shows their side.",
+        ],
+      },
+      {
+        heading: "The staff link",
+        body: [
+          "Staff who open the staff link do not get in on their own. They wait under Waiting for approval in Settings, where an admin presses Approve or Decline, and Today shows how many are waiting. Decline can be undone from the toast.",
         ],
       },
     ],

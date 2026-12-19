@@ -11,6 +11,7 @@ import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { confirmReview, type Confirmed } from "./actions";
 import { Confirm } from "./confirm";
 import { Caught, Deck } from "./deck";
+import { neverHadCheckins } from "./fresh";
 import { Grid } from "./grid";
 import { HoursSheet, type Tweak } from "./hours-sheet";
 import { List } from "./list";
@@ -191,7 +192,7 @@ export function ReviewView() {
       <ViewHeader crumbs={["Review"]} switcherTop switcher={phase === "stage" ? <Segmented items={MODES} value={mode} onChange={switchTo} /> : undefined} />
       <div className="dissolve relative flex min-h-0 flex-1 flex-col" data-s={phase === "dissolve" ? "gone" : undefined}>
         {!queue.length ? (
-          <div className="flex flex-1"><Caught done={done} /></div>
+          <div className="flex flex-1"><Caught done={done} fresh={!done && neverHadCheckins(store.shifts.length, store.signups.length)} onNew={() => store.openCreate()} /></div>
         ) : list ? (
           <List
             queue={queue}

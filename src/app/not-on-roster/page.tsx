@@ -3,6 +3,7 @@ import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
 import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
 import { CLAIMED } from "@/features/join/errors";
+import { rosterWhy } from "@/features/auth/email";
 import { WhoAreYou } from "@/features/join/who-are-you";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
@@ -22,11 +23,12 @@ export default async function Page({
 }: {
   searchParams: Promise<{ why?: string }>;
 }) {
-  const { why = "" } = await searchParams;
+  const { why: raw = "" } = await searchParams;
+  const why = rosterWhy(raw);
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
-  const fork = !COPY[why];
+  const fork = why === "fork";
   const webmail = fork && !!email && (await isWebmailEmail(email));
   // "Pick another school" only does something for a login with more than one school; with one it bounces straight back here.
   const several = why === "pending" && (await listSchoolChoices()).length > 1;
@@ -51,10 +53,10 @@ export default async function Page({
           <WhoAreYou webmail={webmail} />
         ) : (
           <>
-            {why === "pending" && (
+            {(why === "pending" || why === "error") && (
               <Link href="/sign-in" className="contents">
                 <Button variant="ink" size="lg" tabIndex={-1}>
-                  Check again
+                  {why === "error" ? "Try again" : "Check again"}
                 </Button>
               </Link>
             )}

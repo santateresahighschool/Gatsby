@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 import { isOver } from "./hours-outcomes";
+import { SHIFT_COLS, shiftFacts, type ShiftJoin } from "./to-shift";
 import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
@@ -27,21 +28,6 @@ const student = (p: { id: string; full_name: string; grade: number | null }): St
 const byStart = (a: Shift, b: Shift) => (a.date + a.start).localeCompare(b.date + b.start);
 const num = (n: number | string | null | undefined) => Number(n ?? 0);
 
-type ShiftJoin = {
-  id: string;
-  event_id: string;
-  starts_at: string;
-  ends_at: string;
-  capacity: number;
-  qr_enabled: boolean;
-  confirmed_count: number;
-  waitlist_count: number;
-  events: { title: string; location: string; credit_rule: string; fixed_hours: number };
-  // PostgREST's embedded count: one number per shift instead of one row per check-in.
-  sessions: { count: number }[];
-};
-const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, events(title, location, credit_rule, fixed_hours)";
-
 function toShift(s: ShiftJoin, tz: string): Shift {
   const a = local(s.starts_at, tz);
   const b = local(s.ends_at, tz);
@@ -53,9 +39,12 @@ function toShift(s: ShiftJoin, tz: string): Shift {
     start: a.time,
     end: b.time,
     capacity: s.capacity,
-    location: s.events.location,
+    ...shiftFacts(s),
     creditRule: s.events.credit_rule as CreditRule,
     qr: s.qr_enabled,
+    ...(s.grades?.length ? { grades: s.grades } : {}),
+    ...(s.events.description?.trim() ? { description: s.events.description.trim() } : {}),
+    fixedHours: Number(s.events.fixed_hours) || undefined,
   };
 }
 
@@ -147,7 +136,7 @@ async function termHours(): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [r.person_id!, num(r.hours)]));
 }
 
-function rank(list: Student[], hours: Map<string, number>): StudentWithHours[] {
+function rank(list: (Student & { joined?: boolean })[], hours: Map<string, number>): StudentWithHours[] {
   const all = list.map((s) => ({ ...s, hours: hours.get(s.id) ?? 0, rank: 0 }));
   all.sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
   return all.map((s, i) => ({ ...s, rank: i + 1 }));
@@ -178,8 +167,10 @@ export async function getShifts(): Promise<ShiftWithCounts[]> {
 }
 
 // What a student or the kiosk picker can still act on: shifts that have not ended, with an hour of slack for the exact check callers make.
-export async function getUpcomingShifts(): Promise<ShiftWithCounts[]> {
-  return (await shiftRows({ endsAfter: new Date(Date.now() - 3_600_000).toISOString() })).map(withCounts).sort(byStart);
+// Cancelled ones are dropped unless the caller keeps them (the student's Shifts page, for a shift they were already credited on).
+export async function getUpcomingShifts({ keepCancelled = false }: { keepCancelled?: boolean } = {}): Promise<ShiftWithCounts[]> {
+  const rows = await shiftRows({ endsAfter: new Date(Date.now() - 3_600_000).toISOString() });
+  return rows.filter((r) => keepCancelled || !r.shift.cancelled).map(withCounts).sort(byStart);
 }
 
 export async function getShift(id: string): Promise<ShiftWithCounts | undefined> {
@@ -220,10 +211,10 @@ export async function getReviewQueue(): Promise<SignupRow[]> {
 export async function getStudents(): Promise<StudentWithHours[]> {
   const { supabase } = await ctx();
   const [people, hours] = await Promise.all([
-    supabase.from("people").select("id, full_name, grade").eq("role", "student").eq("status", "active"),
+    supabase.from("people").select("id, full_name, grade, auth_user_id").eq("role", "student").eq("status", "active"),
     termHours(),
   ]);
-  return rank(must(people).map(student), hours);
+  return rank(must(people).map((p) => ({ ...student(p), joined: p.auth_user_id != null })), hours);
 }
 
 async function ledger(personId: string): Promise<HoursEntry[]> {
@@ -252,7 +243,7 @@ export async function getLeaderboard() {
   const { supabase, person } = await ctx();
   const [rows, school] = await Promise.all([supabase.rpc("leaderboard"), getSchool()]);
   const list: StudentWithHours[] = must(rows).map((r) => ({ id: r.person_id, name: r.full_name, grade: r.grade as Student["grade"], hours: num(r.hours), rank: Number(r.rank) }));
-  return { rows: list, viewerId: person.id, goal: school.hoursGoal };
+  return { rows: list, viewerId: person.id, goal: school.hoursGoal, term: school.term };
 }
 
 export async function getMyHours(studentId?: string): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {

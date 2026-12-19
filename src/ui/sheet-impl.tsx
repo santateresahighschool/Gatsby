@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Drawer as V } from "vaul";
 import { cn } from "@/lib/cn";
 import { useKeyboardInset } from "@/lib/keyboard-inset";
@@ -8,12 +9,17 @@ import type { SheetProps } from "./drawer";
 // A floating sheet over a dimmed page, not a full-height modal (Linear mobile).
 export default function SheetImpl({ open, onOpenChange, title, children, className, flush }: SheetProps) {
   useKeyboardInset(open);
+  const content = useRef<HTMLDivElement>(null);
   return (
     <V.Root open={open} onOpenChange={onOpenChange}>
       <V.Portal>
         <V.Overlay className="overlay fixed inset-0 z-40" />
         <V.Content
+          ref={content}
+          tabIndex={-1}
           aria-describedby={undefined}
+          // Focus lands on the sheet itself (preventDefault stops Radix moving it on to the first input), so Tab and screen readers start inside it and no keyboard pops up on the Request hours inputs.
+          onOpenAutoFocus={(e) => { e.preventDefault(); content.current?.focus({ preventScroll: true }); }}
           className={cn(
             "student fixed z-50 mx-auto max-h-[calc(var(--vvh,100dvh)-12px)] overflow-y-auto bg-bg px-6 pt-3 outline-none",
             flush

@@ -30,11 +30,34 @@ const LOOSE: [Field, RegExp][] = [
   ["id", /(student|sis|local|state)(id|number|no)\b|^id/],
   ["name", /name/],
 ];
+// A column about someone else is never a student's: "Parent Email" must not become the address an account is made on.
+const OTHER_PERSON = /(^|[^a-z])(parent|guardian|mom|mother|dad|father|contact|emergency)/i;
 const EXACT = 0.95;
 const LOOSE_HIT = 0.75;
 
 const key = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");
 const EMAILISH = /^[^@\s]+@[^@\s]+\.[^@\s.]+$/;
+
+// "Ana Ruiz <ana@x.org>" (copied from Gmail or a Classroom invite), "mailto:ana@x.org" and "ana@x.org." each hold one address;
+// the display name, when there is one, comes back too.
+export function addressOf(cell: string): { email: string; display: string } {
+  const m = cell.match(/^(.*?)<\s*(?:mailto:)?([^<>\s]+@[^<>\s]+)\s*>/i);
+  const raw = m ? m[2] : cell.replace(/^\s*mailto:/i, "");
+  return { email: raw.replace(/^["'(<[\s]+|["')>\].,;:\s]+$/g, ""), display: m ? m[1].replace(/["']/g, "").trim() : "" };
+}
+const isEmail = (c: string) => EMAILISH.test(addressOf(c).email);
+
+// "ana.ruiz27@sths.example" is Ana Ruiz: the part before the @, split at dots, dashes and underscores, trailing digits dropped.
+export function nameFromEmail(email: string): string {
+  if (!EMAILISH.test(email)) return "";
+  return email
+    .split("@")[0]
+    .split(/[._+-]+/)
+    .map((p) => p.replace(/\d+$/, ""))
+    .filter(Boolean)
+    .map((p) => p[0].toUpperCase() + p.slice(1).toLowerCase())
+    .join(" ");
+}
 const GRADE_WORD: Record<string, string> = { freshman: "9", freshmen: "9", sophomore: "10", junior: "11", senior: "12" };
 const GRADEISH = /^(grade\s*|gr\.?\s*|g)?:?\s*(0?9|10|11|12)(st|nd|rd|th)?(\s*grade)?$|^(freshman|freshmen|sophomore|junior|senior)$/i;
 
@@ -85,8 +108,19 @@ export function cells(text: string): string[][] {
   return out;
 }
 
-// A first row that holds an address is data. Otherwise it is read as headings.
-export const looksLikeHeader = (first: string[]) => !first.some((c) => EMAILISH.test(c));
+// A first row that holds an address is data. A row whose labels are ones we know (Name, Email, Grade...) is headings. A row
+// that is neither is headings only when addresses show up below it; a plain list of names has no heading row.
+const labelled = (c: string) => {
+  const k = key(c);
+  return !!k && (Object.values(ALIASES).some((re) => re.test(k)) || LOOSE.some(([f, re]) => (f === "email" || f === "grade" || f === "hours" || f === "name") && re.test(k)));
+};
+export const looksLikeHeader = (first: string[], rest: string[][] = []) => !first.some(isEmail) && (first.some(labelled) || rest.some((r) => r.some(isEmail)));
+
+// What stops an import before it starts: no email column. Names are not needed, they can come from the addresses.
+export function hintFor(map: Mapped[], body: string[][]): string | null {
+  if (map.includes("email")) return null;
+  return body.slice(0, 50).some((r) => r.some(isEmail)) ? "Pick the email column." : "No email addresses found. Gatsby adds students by school email.";
+}
 
 // "Grade 11", "09", "11th" and "junior" all read as 11 style numbers; anything else is left for the server to refuse.
 export function gradeOf(g: string): string {
@@ -106,13 +140,14 @@ export function detectColumns(header: string[] | null, sample: string[][]): Dete
   const cols = Array.from({ length: width }, (_, c) => sample.map((r) => r[c] ?? "").filter(Boolean));
   const found: Detected[] = cols.map((vals, c): Detected => {
     const k = key(header?.[c] ?? "");
+    if (OTHER_PERSON.test(header?.[c] ?? "")) return { field: null, confidence: 1 };
     if (k) {
       for (const f of Object.keys(ALIASES) as Field[]) if (ALIASES[f].test(k)) return { field: f, confidence: EXACT };
       for (const [f, re] of LOOSE) if (re.test(k)) return { field: f, confidence: LOOSE_HIT };
     }
     if (!vals.length) return { field: null, confidence: 1 };
     // No usable heading: judge by the cells.
-    if (share(vals, (v) => EMAILISH.test(v)) >= 0.6) return { field: "email", confidence: 0.7 };
+    if (share(vals, isEmail) >= 0.6) return { field: "email", confidence: 0.7 };
     if (share(vals, (v) => GRADEISH.test(v)) >= 0.8) return { field: "grade", confidence: 0.65 };
     if (!k && share(vals, (v) => /[a-z]/i.test(v) && !/\d/.test(v)) >= 0.8) return { field: "name", confidence: 0.5 };
     return { field: null, confidence: 0.3 };
@@ -129,7 +164,32 @@ export function detectColumns(header: string[] | null, sample: string[][]): Dete
     if (d.field && (!best.has(d.field) || d.confidence > found[best.get(d.field)!].confidence)) best.set(d.field, c);
   });
   const split = best.has("first") && best.has("last");
-  return found.map((d, c) => (d.field && (best.get(d.field) !== c || (split && d.field === "name")) ? { field: null, confidence: 0.2 } : d));
+  return realign(found.map((d, c) => (d.field && (best.get(d.field) !== c || (split && d.field === "name")) ? { field: null, confidence: 0.2 } : d)), cols);
+}
+
+// An unquoted "Ruiz, Ana" is two cells, so every heading sits one column left of its data. When the column called Email
+// holds no addresses and another column is mostly addresses, the addresses win: Email moves there, the two name cells
+// before it become last and first, and a grade column that was shifted away is found again.
+function realign(out: Detected[], cols: string[][]): Detected[] {
+  const e = out.findIndex((d) => d.field === "email");
+  if (e < 0 || !cols[e].length || share(cols[e], isEmail) > 0.2) return out;
+  let at = -1;
+  cols.forEach((vals, c) => {
+    const s = share(vals, isEmail);
+    if (c !== e && s >= 0.6 && (at < 0 || s > share(cols[at], isEmail))) at = c;
+  });
+  if (at < 0) return out;
+  const next = out.slice();
+  next[at] = { field: "email", confidence: 0.7 };
+  next[e] = { field: null, confidence: 0.2 };
+  const n = e - 1;
+  if (n >= 0 && next[n].field === "name" && share(cols[e], (v) => /^[a-z][a-z '’.-]*$/i.test(v)) >= 0.8) {
+    next[n] = { field: "last", confidence: 0.6 };
+    next[e] = { field: "first", confidence: 0.6 };
+  }
+  const g = cols.findIndex((vals, c) => next[c].field === null && vals.length > 0 && share(vals, (v) => GRADEISH.test(v)) >= 0.8);
+  if (g >= 0 && !next.some((d) => d.field === "grade")) next[g] = { field: "grade", confidence: 0.6 };
+  return next;
 }
 
 // Detection as the mapper wants it: id, period and group are not stored here, so they start as skipped.
@@ -148,7 +208,8 @@ export function buildRows(body: string[][], map: Mapped[]): RosterRow[] {
   const [first, last, name, email, grade, hours] = (["first", "last", "name", "email", "grade", "hours"] as const).map(at);
   const rows = body.map((r): RosterRow => {
     const given = first >= 0 || last >= 0 ? [r[first], r[last]].filter(Boolean).join(" ") : "";
-    return { name: flip(given || r[name] || ""), email: r[email] ?? "", grade: gradeOf(r[grade] ?? ""), ...(hours >= 0 ? { hours: hoursOf(r[hours] ?? "") } : {}) };
+    const a = addressOf(r[email] ?? "");
+    return { name: flip(given || r[name] || a.display || (first < 0 && last < 0 && name < 0 ? nameFromEmail(a.email) : "")), email: a.email, grade: gradeOf(r[grade] ?? ""), ...(hours >= 0 ? { hours: hoursOf(r[hours] ?? "") } : {}) };
   });
   if (hours < 0) return rows;
   const seen = new Map<string, RosterRow>();
@@ -168,7 +229,7 @@ export function buildRows(body: string[][], map: Mapped[]): RosterRow[] {
 export function parseRoster(text: string): RosterRow[] {
   const all = cells(text);
   if (!all.length) return [];
-  const head = looksLikeHeader(all[0]);
+  const head = looksLikeHeader(all[0], all.slice(1));
   const body = head ? all.slice(1) : all;
   return buildRows(body, mappingOf(detectColumns(head ? all[0] : null, body.slice(0, 20))));
 }

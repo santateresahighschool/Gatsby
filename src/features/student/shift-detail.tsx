@@ -2,13 +2,15 @@
 
 import type { ShiftWithCounts } from "@/db";
 import { CalendarButton } from "@/features/reminders/calendar-button";
+import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { Button } from "@/ui/button";
 import { toast } from "@/ui/toast";
 import { ThreadArc } from "@/ui/wordmark";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
 import { ordinal, say, type Reason } from "./errors";
-import { lengthLabel, whenDay } from "./fmt";
+import { clashLabel, lengthLabel, whenDay } from "./fmt";
+import { earnsLine } from "./shift-facts";
 
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
 export type Failure = { shiftId: string; reason: Reason; retry?: () => void };
@@ -33,6 +35,10 @@ type Props = {
   late: boolean;
   clash?: ShiftWithCounts;
   failure: Failure | null;
+  /** The student just signed up here: the sheet stays on what happens next. */
+  just?: boolean;
+  onDone?: () => void;
+  onSeeClash?: (shiftId: string) => void;
   onJoin: (want: "confirmed" | "waitlist") => void;
   onLeave: (signupId: string | undefined, slot: "confirmed" | "waitlist") => void;
 };
@@ -40,21 +46,38 @@ type Props = {
 export function ShiftDetail(p: Props) {
   const sc = useSchoolClock();
   const { shift, entry, left } = p;
-  return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="display min-w-0 break-words text-[20px] leading-[26px]">{shift.title}</h2>
-        <button type="button" onClick={() => share(shift)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:mt-0 min-[900px]:mr-8 min-[900px]:h-[26px]">
-          Share
-        </button>
+  if (p.just && entry?.slot === "confirmed") {
+    return (
+      <div>
+        <h2 className="display text-[20px] leading-[26px]">{"You're in"}</h2>
+        <p className="num mt-2 mb-3 break-words text-ink-2">
+          {shift.title}, {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
+        </p>
+        <RemindToggle className="mt-2" fallback={<p className="mt-2 mb-3 text-ink-3">Reminders need Gatsby on your Home Screen.</p>} />
+        <div className="mt-3">
+          <CalendarButton shift={shift} />
+        </div>
+        <Button size="sheet" variant="primary" onClick={p.onDone}>
+          Done
+        </Button>
+        <Button size="sheet" variant="quiet" className="mt-2 text-bad hover:bg-bad/10 hover:text-bad" disabled={p.pending || !p.online || !entry.id} onClick={() => p.onLeave(entry.id, entry.slot)}>
+          Undo
+        </Button>
       </div>
+    );
+  }
+  return (
+    <div className="relative">
+      <h2 tabIndex={-1} data-autofocus={entry ? "" : undefined} className="display min-w-0 break-words pr-16 outline-none text-[20px] leading-[26px] min-[900px]:pr-24">{shift.title}</h2>
       <div className="num mt-5 mb-6 flex flex-col gap-1 break-words">
         <p>
           {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)} · {lengthLabel(shift.start, shift.end)}
         </p>
         {shift.location && <p>{shift.location}</p>}
         <p>
-          {entry?.slot === "waitlist" ? (
+          {shift.cancelled ? (
+            "Cancelled by your adviser"
+          ) : entry?.slot === "waitlist" ? (
             `Waitlist, you're ${ordinal(entry.position ?? 1)}`
           ) : entry ? (
             <span className="font-medium text-accent">{"You're in"}</span>
@@ -64,9 +87,15 @@ export function ShiftDetail(p: Props) {
             `${left} of ${shift.capacity} left`
           )}
         </p>
-        <p className="text-ink-3">{shift.creditRule === "actual" ? "Hours count from your scan" : "Everyone gets the same hours"}</p>
+        <p className="text-ink-3">{earnsLine(shift.creditRule, shift.fixedHours)}</p>
       </div>
+      {shift.description && <p className="mb-6 line-clamp-3 break-words text-ink-2">{shift.description}</p>}
       <Actions {...p} />
+      {/* Signed up: open on the title, so a stray Enter cannot drop the signup. Otherwise open on the main button.
+          Share is after the actions in the DOM, so Tab and the opening focus reach the main action first; drawn beside the title. */}
+      <button type="button" onClick={() => share(shift)} className="absolute -top-3 -right-2 flex h-11 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:top-0 min-[900px]:right-8 min-[900px]:h-[26px]">
+        Share
+      </button>
     </div>
   );
 }
@@ -83,10 +112,12 @@ function Actions({
   failure,
   onJoin,
   onLeave,
+  onSeeClash,
 }: Props) {
-  const line = failure ? say(failure.reason, clash?.title) : clash ? say("overlap", clash.title) : null;
+  const line = failure ? say(failure.reason, clash && clashLabel(clash)) : clash ? say("overlap", clashLabel(clash)) : null;
   const spin = late ? <ThreadArc className="size-5" /> : null;
   let button: React.ReactNode;
+  if (shift.cancelled) return null;
   if (entry) {
     button = (
       <Button size="sheet" variant="quiet" className="text-bad hover:bg-bad/10 hover:text-bad" disabled={pending || !online || !entry.id} onClick={() => onLeave(entry.id, entry.slot)}>
@@ -96,16 +127,22 @@ function Actions({
     );
   } else if (failure?.retry) {
     button = (
-      <Button size="sheet" variant="primary" disabled={pending || !online} onClick={failure.retry}>
+      <Button size="sheet" variant="primary" data-autofocus disabled={pending || !online} onClick={failure.retry}>
         {spin}
         {online ? "Retry" : "Offline"}
+      </Button>
+    );
+  } else if (clash && onSeeClash) {
+    button = (
+      <Button size="sheet" variant="primary" onClick={() => onSeeClash(clash.id)}>
+        See my shift
       </Button>
     );
   } else {
     const full = left <= 0;
     const label = !online ? "Offline" : !full ? "Sign up" : waitlist ? `Join waitlist · you'd be ${ordinal(shift.waitlist + 1)}` : "Full";
     button = (
-      <Button size="sheet" variant="primary" disabled={pending || !online || !!clash || (full && !waitlist)} onClick={() => onJoin(full ? "waitlist" : "confirmed")}>
+      <Button size="sheet" variant="primary" data-autofocus disabled={pending || !online || !!clash || (full && !waitlist)} onClick={() => onJoin(full ? "waitlist" : "confirmed")}>
         {spin}
         {label}
       </Button>

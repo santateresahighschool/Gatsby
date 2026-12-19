@@ -14,7 +14,7 @@ function keyBytes(b64: string) {
 const supported = () => !!KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 // Hidden where the browser cannot do web push (for example iPhone Safari before the app is added to the Home Screen).
-export function RemindToggle() {
+export function RemindToggle({ className = "mt-9", fallback = null }: { className?: string; fallback?: React.ReactNode } = {}) {
   const can = useSyncExternalStore(() => () => {}, supported, () => false);
   const [state, setState] = useState<"checking" | "off" | "on" | "unsupported">("checking");
 
@@ -60,9 +60,10 @@ export function RemindToggle() {
     }
   }
 
-  if (!can || state === "unsupported" || state === "checking") return null;
+  if (!can || state === "unsupported") return fallback;
+  if (state === "checking") return null;
   return (
-    <div className="mt-9 flex min-h-12 items-center justify-between">
+    <div className={`${className} flex min-h-12 items-center justify-between`}>
       <span>Remind me</span>
       <Switch checked={state === "on"} onChange={change} label="Remind me" />
     </div>

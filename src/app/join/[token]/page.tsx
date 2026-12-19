@@ -1,18 +1,25 @@
+import { cache } from "react";
 import Link from "next/link";
 import { getJoinInfo } from "@/db/join";
 import { JoinForm } from "@/features/join/join-form";
+import { joinMetadata } from "@/features/join/meta";
 import { words } from "@/features/join/errors";
 import { signOut } from "@/features/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
 import { Wordmark } from "@/ui/wordmark";
 
-export const metadata = { title: "Join" };
+// The page and its preview tags share one lookup.
+const infoFor = cache(getJoinInfo);
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
+  return joinMetadata(await infoFor((await params).token));
+}
 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const supabase = await createClient();
-  const [info, claims] = await Promise.all([getJoinInfo(token), supabase.auth.getClaims()]);
+  const [info, claims] = await Promise.all([infoFor(token), supabase.auth.getClaims()]);
   const email = (claims.data?.claims?.email as string | undefined) ?? "";
   const signedIn = !!claims.data?.claims;
   // Google sign-ins carry the person's name; code sign-ins leave the field empty.

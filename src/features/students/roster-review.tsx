@@ -15,7 +15,12 @@ export function RosterReview({ r, staff, onSheet, onImport, onClear }: { r: Read
   const { sheet, rows, p } = r;
   const pick = (col: number, f: Mapped) => onSheet({ ...sheet, map: sheet.map.map((x, c) => (c === col ? f : x === f && f !== null ? null : x)) });
   const flip = (head: boolean) => onSheet({ ...sheet, head, map: sheet.map });
-  const hint = needs(sheet.map);
+  const hint = needs(sheet);
+  // Where the addresses came from, when the column's own heading does not say email (a shifted file, or a pick by hand).
+  const at = sheet.map.indexOf("email");
+  const from = sheet.head && at >= 0 && sheet.all[0][at] && !/mail/i.test(sheet.all[0][at]) ? `Email taken from column ${at + 1}, headed "${sheet.all[0][at]}".` : null;
+  // No name column: the names are made from the addresses, so say so once, with one real example.
+  const made = !hint && sheet.map.length > 0 && !sheet.map.some((f) => f === "name" || f === "first" || f === "last") ? rows.find((x) => x.name && x.email) : undefined;
   const skipped = p ? p.rejected.reduce<Record<string, number>>((n, x) => ({ ...n, [x.reason]: (n[x.reason] ?? 0) + 1 }), {}) : {};
   const hours = rows.filter((x) => Number(x.hours) > 0);
   const total = Math.round(hours.reduce((n, x) => n + Number(x.hours), 0) * 100) / 100;
@@ -38,6 +43,8 @@ export function RosterReview({ r, staff, onSheet, onImport, onClear }: { r: Read
         </label>
       </div>
       {hint && <p role="status" className="text-[13px] text-warn max-[899px]:text-[15px]">{hint}</p>}
+      {!hint && from && <p role="status" className="text-[13px] text-ink-3 max-[899px]:text-[15px]">{from}</p>}
+      {made && <p role="status" className="text-[13px] text-ink-3 max-[899px]:text-[15px]">No name column, so names come from the addresses: {made.email.split("@")[0]}@ becomes {made.name}.</p>}
       {(blank > 0 || sheet.fill) && (
         <label className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2 max-[899px]:text-[15px]">
           {blank > 0 ? `${blank} ${blank === 1 ? "has" : "have"} no grade. Put them in` : "Those without a grade are in"}
@@ -58,7 +65,7 @@ export function RosterReview({ r, staff, onSheet, onImport, onClear }: { r: Read
             {stat(p.exists, "already there")}
             {hours.length > 0 && stat(hours.length, `${hours.length === 1 ? "gets" : "get"} hours`, `${total} in all`)}
             {stat(p.rejected.length, "skipped", Object.entries(skipped).map(([k, n]) => `${n} ${WORD[k] ?? k}`).join(", "))}
-            {!staff && p.offDomain > 0 && stat(p.offDomain, "other domain")}
+            {!staff && p.offDomain > 0 && stat(p.offDomain, "other domain", "not school addresses")}
           </div>
           {p.rejected.length > 0 && (
             <div role="table" aria-label="Skipped rows" className="flex flex-col">

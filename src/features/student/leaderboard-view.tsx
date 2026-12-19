@@ -1,17 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { StudentWithHours } from "@/db";
 import { cn } from "@/lib/cn";
 import { useDeviceChoice } from "@/lib/device";
 import { useFlag, useSetting } from "@/features/settings/use-flags";
-import { fmtHours } from "./fmt";
+import { EMPTY_BOARD, type Boards, type Line } from "./board";
 import { catchUpLine } from "./board-text";
+import { fmtHours } from "./fmt";
 import { Header, Pills } from "./header";
+import { goalShare } from "./goal-share";
 
-export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
-  const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
-  const hasGrade = viewer.grade !== null && viewer.grade !== undefined;
+export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Boards; goal?: number; term?: string }) {
+  const hasGrade = boards.viewerGrade !== null;
   const [pick, setScope] = useDeviceChoice<"grade" | "school">("gatsby.board", "grade", ["grade", "school"]);
   const gradeOnly = useSetting("feature.leaderboard") === "grade";
   const ranks = useFlag("ranks_to_students");
@@ -23,31 +24,11 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   const mineRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState<"top" | "bottom" | null>(null);
 
-  const scoped = scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : !hasGrade && gradeOnly ? [] : rows;
-  // Competition ranking: ties share the best place, and everyone at 0.0 folds into one row.
-  const key = (h: number) => Math.round(h * 10);
-  const place = (h: number) => 1 + scoped.filter((r) => key(r.hours) > key(h)).length;
-  const tied = (h: number) => scoped.filter((r) => key(r.hours) === key(h)).length > 1;
-  const earned = scoped.filter((r) => key(r.hours) > 0);
-  const zeros = scoped.filter((r) => key(r.hours) === 0);
-  // The one extra line under my row: how far the next person up is, by the same tenth-of-an-hour ties the ranks use.
-  const mine = scoped.find((r) => r.id === viewerId);
-  const above = mine && earned.length ? scoped.filter((r) => key(r.hours) > key(mine.hours)).sort((a, b) => a.hours - b.hours)[0] : undefined;
-  const catchUp = above && mine ? catchUpLine(above.hours - mine.hours, place(above.hours)) : null;
-  const list: Line[] = earned.map((r) => ({
-    id: r.id,
-    label: r.id === viewerId ? "You" : r.name,
-    rank: `${tied(r.hours) ? "=" : ""}${place(r.hours)}`,
-    hours: r.hours,
-    me: r.id === viewerId,
-  }));
-  if (zeros.length === 1) {
-    const r = zeros[0];
-    list.push({ id: r.id, label: r.id === viewerId ? "You" : r.name, rank: String(earned.length + 1), hours: 0, me: r.id === viewerId });
-  } else if (zeros.length > 1) {
-    const me = zeros.some((r) => r.id === viewerId);
-    list.push({ id: "zeros", label: me ? `You and ${zeros.length - 1} more` : `${zeros.length} students`, rank: `=${earned.length + 1}`, hours: 0, me });
-  }
+  // The server ranked both boards in one pass and sent only the lines drawn; the one extra line under my row is how far
+  // the next person up is.
+  const board = (scope === "grade" ? boards.grade : !hasGrade && gradeOnly ? null : boards.school) ?? EMPTY_BOARD;
+  const list = board.lines;
+  const catchUp = board.chase ? catchUpLine(board.chase.gap, board.chase.place) : null;
   const pinned = list.find((r) => r.me);
   useEffect(() => {
     const el = mineRef.current;
@@ -63,12 +44,13 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   return (
     <div>
       <Header title="Leaderboard" install />
+      {term && <p className="px-5 text-ink-3">{term}</p>}
       {hasGrade && (
         <Pills
           value={scope}
           onChange={setScope}
           items={[
-            { id: "grade", label: `Grade ${viewer.grade}` },
+            { id: "grade", label: `Grade ${boards.viewerGrade}` },
             ...(gradeOnly ? [] : [{ id: "school" as const, label: "School" }]),
           ]}
         />
@@ -77,7 +59,12 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your adviser." : "No one yet."}</p>}
         {list.map((r) => (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
-            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />
+            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
+            {r.me && r.hours === 0 && (
+              <Link href="/shifts" className="-mx-5 flex min-h-11 items-center px-5 font-medium text-accent active:opacity-60">
+                Sign up for a shift to get on the board
+              </Link>
+            )}
           </div>
         ))}
       </div>
@@ -90,7 +77,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
           )}
         >
           <div className="mx-auto min-[900px]:max-w-[1000px] min-[900px]:px-5">
-            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
+            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
           </div>
         </div>
       )}
@@ -101,11 +88,9 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
 // The tab bar covers the bottom of the screen up to this height above the safe area (matches the pinned copy's bottom-[…+76px]).
 const BOTTOM = 76;
 
-type Line = { id: string; label: string; rank: string; hours: number; me: boolean };
-
-function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string | null }) {
+function Row({ r, ranks, catchUp, goal }: { r: Line; ranks: boolean; catchUp: string | null; goal: number }) {
   return (
-    <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
+    <div className={cn("relative -mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
       <div className="flex min-w-0 items-center">
         {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3 max-[259px]:w-8">{r.rank}</span>}
         <div className="min-w-0 py-2">
@@ -113,7 +98,12 @@ function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string |
           {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
         </div>
       </div>
-      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)}</span>
+      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)} h</span>
+      {r.me && goal > 0 && r.hours > 0 && (
+        <div role="img" aria-label={`${fmtHours(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-0.5 overflow-hidden rounded-full bg-line">
+          <div className="fill h-full bg-accent" style={{ transform: `scaleX(${goalShare(r.hours, goal)})` }} />
+        </div>
+      )}
     </div>
   );
 }

@@ -291,8 +291,9 @@
   0%, 76% { opacity: 1; }
   94%, 100% { opacity: 0; }
 }
-/* The splash (src/ui/splash.tsx) builds the mark once and holds it whole, then the overlay fades. */
+/* The splash (src/ui/splash.tsx) builds the mark once in 300ms, then the overlay fades as soon as the app is ready. */
 .mark-once .mark-q {
+  animation-duration: 600ms; /* the fourth quarter lands at 300ms, the splash's floor */
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
 }
@@ -343,6 +344,15 @@ html[data-splashed] .splash:not(.splash-out) {
   .teacher, .teacher main { display: block !important; height: auto !important; overflow: visible !important; border: 0 !important; margin: 0 !important; }
   .teacher .scroll-y { overflow: visible !important; height: auto !important; }
   .teacher [class*="sticky"] { position: static !important; }
+}
+
+/* The join poster (qr-poster.tsx) is on the page only while it prints, and then it is the only thing printed, on a portrait sheet. */
+.qr-poster { display: none; }
+@page poster { size: portrait; margin: 14mm; }
+@media print {
+  body:has(.qr-poster) > *:not(.qr-poster) { display: none !important; }
+  .qr-poster { display: flex; page: poster; flex-direction: column; align-items: center; justify-content: center; gap: 10mm; min-height: 250mm; text-align: center; font-family: inherit; }
+  .qr-poster-code { width: 120mm; height: 120mm; }
 }
 
 /* On a phone a toast would cover the buttons of an open sheet, so while one is open it rides at the top. */

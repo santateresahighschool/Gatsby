@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -49,7 +50,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
         )}
         {(result.kind === "none" || result.kind === "error") && (
           <>
-            <h1 className="display mt-7 text-[28px] leading-9">Not checked in</h1>
+            <h1 className="display mt-7 text-[28px] leading-9">{result.kind === "none" && !result.live ? "No shift right now" : "Not checked in"}</h1>
             {result.kind === "error" && <p role="alert" className="mt-4 text-bad">{result.message}</p>}
             {result.live && <p className="mt-2 text-ink-2">You&apos;re signed up for: {result.live}</p>}
             {word ? (
@@ -57,7 +58,14 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
                 <WordPicker {...word} />
               </div>
             ) : (
-              result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+              result.kind === "none" &&
+              (result.live ? (
+                <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+              ) : (
+                <Link href="/shifts" className="mt-6 flex h-11 w-fit items-center rounded-control border border-line px-4 font-medium active:opacity-60">
+                  Find a shift
+                </Link>
+              ))
             )}
           </>
         )}

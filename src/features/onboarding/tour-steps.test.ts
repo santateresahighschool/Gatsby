@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { TOUR_STEPS, deviceOf, isStray, shouldStart, targetsFor, tourKey } from "./tour-steps.ts";
+import { TOUR_STEPS, deviceOf, isStray, lineFor, shouldStart, targetsFor, tourKey } from "./tour-steps.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { ROUTES } from "../teacher/nav-tree.ts";
 
@@ -49,4 +49,20 @@ test("tour: starts on ask, or on a first visit to an empty school that has not s
   assert.equal(shouldStart({ ...base, path: "/teacher/review" }), false);
   assert.equal(shouldStart({ ...base, done: true, asked: "start" }), true);
   assert.equal(shouldStart({ ...base, done: true, asked: "1" }), false);
+});
+
+test("tour: setup comes before Review, which is last", () => {
+  const ids = TOUR_STEPS.map((s: Step) => s.id);
+  assert.deepEqual(ids, ["calendar", "shift", "students", "settings", "review", "decide"]);
+});
+
+test("tour: an empty Review is never told to swipe or press a card", () => {
+  const decide = TOUR_STEPS.find((s: Step) => s.id === "decide") as Step;
+  const empty = lineFor(decide, { phone: true, empty: true });
+  assert.equal(empty, lineFor(decide, { phone: false, empty: true }));
+  assert.doesNotMatch(empty, /swipe|press|\bD\b/i);
+  assert.match(lineFor(decide, { phone: true, empty: false }), /Swipe/);
+  assert.match(lineFor(decide, { phone: false, empty: false }), /Approve a card with D/);
+  const calendar = TOUR_STEPS[0] as Step;
+  assert.equal(lineFor(calendar, { phone: true, empty: true }), calendar.phoneLine);
 });

@@ -3,6 +3,7 @@ import { consoleFixture } from "@/features/home/console-fixture";
 import { FlagsProvider } from "@/features/settings/use-flags";
 import StudentError from "@/app/(student)/error";
 import { HoursView } from "@/features/student/hours-view";
+import { boardsOf } from "@/features/student/board";
 import { LeaderboardView } from "@/features/student/leaderboard-view";
 import { Skeleton } from "@/features/student/skeleton";
 import { ShiftsView } from "@/features/student/shifts-view";
@@ -55,15 +56,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           ) : v === "long-hours" ? (
             <HoursView total={4.5} goal={20} term="Fall 2026" items={longItems} next={null} />
           ) : v === "long-board" ? (
-            <LeaderboardView rows={longRows} viewerId={me.id} />
+            <LeaderboardView boards={boardsOf(longRows, me.id)} goal={25} term="Fall 2026" />
           ) : v === "nograde" ? (
-            <LeaderboardView rows={students.map((r) => (r.id === me.id ? { ...r, grade: null as never } : r))} viewerId={me.id} />
+            <LeaderboardView boards={boardsOf(students.map((r) => (r.id === me.id ? { ...r, grade: null as never } : r)), me.id)} goal={25} term="Fall 2026" />
           ) : v === "empty" ? (
             <HoursView total={0} goal={20} term="Fall 2026" items={[]} next={null} />
           ) : v === "hours" ? (
             <HoursView total={4.5} goal={20} term="Fall 2026" items={items} next={null} booked={6} />
+          ) : v === "board-zero" ? (
+            <LeaderboardView boards={boardsOf(students.map((r) => (r.id === me.id ? { ...r, hours: 0 } : r)), me.id)} goal={25} term="Fall 2026" />
           ) : v === "leaderboard" ? (
-            <LeaderboardView rows={students} viewerId={me.id} />
+            <LeaderboardView boards={boardsOf(students, me.id)} goal={25} term="Fall 2026" />
           ) : (
             <ShiftsView shifts={upcoming} mine={mine} />
           )}
