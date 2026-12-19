@@ -41,7 +41,7 @@ export function SignInForm({
   if (step === "code") {
     return (
       <>
-        <h1 className="display pb-4 text-[28px] leading-9">Check your email</h1>
+        <h1 className="display pb-2 text-[28px] leading-9">Check your email</h1>
         <CodeForm
           email={email}
           next={destination}
@@ -55,14 +55,14 @@ export function SignInForm({
   }
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 pb-4">
+      <div className="flex flex-col gap-2 pb-4">
         <h1 className="display text-[28px] leading-9">{starting ? "Start your school" : "Sign in to Gatsby"}</h1>
         <p className="text-base text-ink-2">
           {starting ? "Use your school email, since a personal address like Gmail can't start a school." : "Use your school email, or a personal one your school has added."}
         </p>
       </div>
       {notice && (
-        <p role="status" className="text-[15px] text-ink-2">
+        <p role="status" className="text-base text-ink-2">
           {NOTICE[notice]}
         </p>
       )}
@@ -81,7 +81,7 @@ export function SignInForm({
       </div>
       <EmailForm
         initial={email}
-        autoFocus={!!notice}
+        autoFocus={notice === "blocked" || notice === "failed"}
         domains={domains}
         shapes={shapes}
         onSent={(sent) => {

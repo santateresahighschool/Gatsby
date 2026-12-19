@@ -22,7 +22,7 @@ const sizes = {
   lg: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full",
   // Full-width and tall inside a phone sheet, a normal 36px button inside the desktop dialog.
   sheet: "h-[52px] rounded-sheet px-5 text-base gap-3 w-full min-[900px]:h-9 min-[900px]:w-auto min-[900px]:rounded-control min-[900px]:px-4 min-[900px]:text-[13px] min-[900px]:gap-2",
-  pill: "hit h-10 rounded-full px-5 text-base gap-2 w-full",
+  pill: "hit h-11 rounded-full px-5 text-base gap-2 w-full",
 };
 
 export function Button({ variant = "quiet", size = "sm", pending, className, children, disabled, ...rest }: Props) {
