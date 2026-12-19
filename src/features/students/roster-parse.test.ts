@@ -97,3 +97,16 @@ test("headerless first and last name columns pair up, and a Class course column 
   assert.deepEqual(d.map((x: { field: string | null }) => x.field), ["first", "last", "email"]);
   assert.equal(detectColumns(["Class", "Email"], [["Biology", "a@x.org"]])[0].field, null);
 });
+
+test("a SignUp.com style report: one line per signup, hours add up per address", () => {
+  const rows = parseRoster("Name,Email,Grade,Hours,Group\nAna Ruiz,ana@x.org,10,2,Exec\nBen Cho,ben@x.org,11,1.5,\nAna Ruiz,ana@x.org,10,3 hrs,Exec\n");
+  assert.deepEqual(rows, [
+    { name: "Ana Ruiz", email: "ana@x.org", grade: "10", hours: "5" },
+    { name: "Ben Cho", email: "ben@x.org", grade: "11", hours: "1.5" },
+  ]);
+});
+
+test("period and group columns are recognised and never become a name or grade", () => {
+  const d = detectColumns(["Name", "Email", "Period", "Table Group"], [["Ana Ruiz", "ana@x.org", "5", "A"]]);
+  assert.deepEqual(d.map((x: { field: string | null }) => x.field), ["name", "email", "period", "group"]);
+});

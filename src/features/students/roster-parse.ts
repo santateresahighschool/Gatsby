@@ -1,13 +1,13 @@
-// Turns pasted or dropped CSV or tab-separated text into name, email and grade, and nothing else (ADR 0041).
+// Turns pasted or dropped CSV or tab-separated text into name, email, grade and past hours, and nothing else (ADR 0041, 0075).
 // Pure on purpose: the server judges every row again, this only finds the columns. Detection is deterministic
 // (header aliases, then what the cells look like) and returns one verdict per column, so a later step can hand
 // only the low-confidence ones to a model.
 
-export type RosterRow = { name: string; email: string; grade: string };
-export type Field = "first" | "last" | "name" | "email" | "grade" | "id" | "period";
+export type RosterRow = { name: string; email: string; grade: string; hours?: string; role?: "staff" };
+export type Field = "first" | "last" | "name" | "email" | "grade" | "hours" | "id" | "period" | "group";
 export type Detected = { field: Field | null; confidence: number };
-// What the mapper lets a person pick: id and period are recognised only so they are never mistaken for a name or grade.
-export type Mapped = Exclude<Field, "id" | "period"> | null;
+// What the mapper lets a person pick: id, period and group are recognised only so they are never mistaken for a name or grade.
+export type Mapped = Exclude<Field, "id" | "period" | "group"> | null;
 
 const ALIASES: Record<Field, RegExp> = {
   first: /^(first|firstname|fname|givenname|given|preferredfirst|preferredfirstname|legalfirstname|studentfirstname|firstnamelegal)$/,
@@ -17,12 +17,15 @@ const ALIASES: Record<Field, RegExp> = {
   grade: /^(grade|gradelevel|gradelvl|grd|gr|currentgrade|studentgrade|gradeinschool|yearlevel)$/,
   id: /^(id|studentid|studentnumber|studentno|idnumber|sisid|sisuserid|localid|stateid|osis|userid|canvasid|canvasuserid|sisloginid|studentidnumber|permid)$/,
   period: /^(period|per|pd|section|sectionname|homeroom|advisory|course|coursename|classperiod|hr|block)$/,
+  hours: /^(hours|hrs|totalhours|totalhrs|servicehours|communityservicehours|volunteerhours|hoursworked|hoursearned|hourscompleted|hourstotal|credithours|asbhours|total)$/,
+  group: /^(group|groups|tablegroup|team|committee|officer|club)$/,
 };
 const LOOSE: [Field, RegExp][] = [
   ["email", /e-?mail/],
   ["first", /first/],
   ["last", /(last|sur)name|^last/],
   ["grade", /grade/],
+  ["hours", /hours|hrs/],
   ["period", /period|homeroom|advisory/],
   ["id", /(student|sis|local|state)(id|number|no)\b|^id/],
   ["name", /name/],
@@ -129,16 +132,36 @@ export function detectColumns(header: string[] | null, sample: string[][]): Dete
   return found.map((d, c) => (d.field && (best.get(d.field) !== c || (split && d.field === "name")) ? { field: null, confidence: 0.2 } : d));
 }
 
-// Detection as the mapper wants it: id and period are not stored, so they start as skipped.
-export const mappingOf = (d: Detected[]): Mapped[] => d.map((x) => (x.field === "id" || x.field === "period" ? null : x.field));
+// Detection as the mapper wants it: id, period and group are not stored here, so they start as skipped.
+export const mappingOf = (d: Detected[]): Mapped[] => d.map((x) => (x.field === "id" || x.field === "period" || x.field === "group" ? null : x.field));
 
+// A number from a cell like "12", "12.5 hrs" or "1,250"; a cell with no number is nothing.
+export function hoursOf(h: string): string {
+  const n = Number(h.replace(/,/g, "").match(/\d+(\.\d+)?/)?.[0]);
+  return Number.isFinite(n) && n > 0 ? String(Math.round(n * 100) / 100) : "";
+}
+
+// A report with one line per signup repeats each address; with hours mapped, a repeated address is one person whose
+// hours add up, and the first line's name and grade stand.
 export function buildRows(body: string[][], map: Mapped[]): RosterRow[] {
   const at = (f: Mapped) => map.indexOf(f);
-  const [first, last, name, email, grade] = (["first", "last", "name", "email", "grade"] as const).map(at);
-  return body.map((r) => {
+  const [first, last, name, email, grade, hours] = (["first", "last", "name", "email", "grade", "hours"] as const).map(at);
+  const rows = body.map((r): RosterRow => {
     const given = first >= 0 || last >= 0 ? [r[first], r[last]].filter(Boolean).join(" ") : "";
-    return { name: flip(given || r[name] || ""), email: r[email] ?? "", grade: gradeOf(r[grade] ?? "") };
+    return { name: flip(given || r[name] || ""), email: r[email] ?? "", grade: gradeOf(r[grade] ?? ""), ...(hours >= 0 ? { hours: hoursOf(r[hours] ?? "") } : {}) };
   });
+  if (hours < 0) return rows;
+  const seen = new Map<string, RosterRow>();
+  const out: RosterRow[] = [];
+  for (const row of rows) {
+    const k = row.email.trim().toLowerCase();
+    const prior = k ? seen.get(k) : undefined;
+    if (!prior) {
+      if (k) seen.set(k, row);
+      out.push(row);
+    } else if (row.hours) prior.hours = String(Math.round((Number(prior.hours || 0) + Number(row.hours)) * 100) / 100);
+  }
+  return out;
 }
 
 // Text in, rows out, with every default taken.
@@ -148,4 +171,14 @@ export function parseRoster(text: string): RosterRow[] {
   const head = looksLikeHeader(all[0]);
   const body = head ? all.slice(1) : all;
   return buildRows(body, mappingOf(detectColumns(head ? all[0] : null, body.slice(0, 20))));
+}
+
+// Columns the rules could not name that still hold something, with each one's heading and the shape of its first cells
+// (letters as a, digits as 9) so a model can be asked about them without being shown anyone's data.
+export function leftovers(header: string[] | null, body: string[][], detected: Detected[]): { col: number; header: string; shape: string[] }[] {
+  return detected.flatMap((d, col) => {
+    const cells = body.map((r) => r[col] ?? "").filter(Boolean);
+    if (d.field !== null || d.confidence !== 0.3 || !cells.length) return [];
+    return [{ col, header: header?.[col] ?? "", shape: [...new Set(cells.slice(0, 20).map((v) => v.slice(0, 24).replace(/[a-z]/gi, "a").replace(/\d/g, "9")))].slice(0, 3) }];
+  });
 }
