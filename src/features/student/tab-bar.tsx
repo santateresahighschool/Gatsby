@@ -14,11 +14,11 @@ export const tabs = [
 ];
 
 // Floating capsule, plus one round Scan button that only exists while a shift I am confirmed for is in its check-in window.
-export function TabBar({ canScan }: { canScan: boolean }) {
+export function TabBar({ canScan, onActive }: { canScan: boolean; onActive?: () => void }) {
   const path = usePathname();
   const board = isFeatureOn(useSetting("feature.leaderboard"));
   return (
-    <PillBar fixed tabs={tabs.filter((t) => board || t.href !== "/leaderboard").map((t) => ({ ...t, on: path.startsWith(t.href) }))}>
+    <PillBar fixed tabs={tabs.filter((t) => board || t.href !== "/leaderboard").map((t) => ({ ...t, on: path.startsWith(t.href), onClick: path === t.href && onActive ? (e: React.MouseEvent) => (e.preventDefault(), onActive()) : undefined }))}>
       {canScan && (
         <Link
           href="/check-in"
