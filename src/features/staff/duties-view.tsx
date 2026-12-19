@@ -112,7 +112,7 @@ export function DutiesView({ duties, cutoffHours, open }: { duties: Duty[]; cuto
                 </Link>
               </>
             ) : (
-              <p className="text-ink-2">Nothing open right now.</p>
+              <p className="text-ink-2">No duties posted yet. When your adviser adds shifts for staff, you sign up for them here.</p>
             )}
           </div>
         )}

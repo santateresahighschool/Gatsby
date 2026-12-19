@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { JoinKind, JoinLink, PendingMember } from "@/db/types";
 import { toast, write } from "@/lib/write";
 import { Button } from "@/ui/button";
+import { QrDialog, copy as copyLink } from "@/features/teacher/setup-checklist";
 import { approve, decline, requeue, rotateLink } from "./actions";
 
 const ROWS: { kind: JoinKind; label: string }[] = [
@@ -15,16 +16,7 @@ const row = "flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] m
 function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: string; token: string | undefined; onToken: (t: string) => void }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  async function copy() {
-    if (!token) return;
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/join/${token}`);
-      toast.success("Link copied");
-    } catch {
-      toast.error("Could not copy. Try again.");
-    }
-  }
+  const [qr, setQr] = useState(false);
 
   async function rotate() {
     setBusy(true);
@@ -33,32 +25,39 @@ function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: strin
     setSure(false);
     if (r.ok && r.token) {
       onToken(r.token);
-      toast.success("New link. The old one is dead.");
+      toast.success("New link ready. The old link and any QR you printed stopped working.");
     } else if (!r.ok) toast.error(r.error);
   }
 
   return (
-    <div className={row}>
-      <span>{label}</span>
-      <div className="flex items-center gap-1">
-        {sure ? (
-          <>
-            <Button variant="ink" size="row" pending={busy} onClick={() => void rotate()}>
-              Replace
-            </Button>
-            <Button size="row" onClick={() => setSure(false)}>Cancel</Button>
-          </>
-        ) : (
-          <>
-            <Button size="row" disabled={!token} onClick={() => void copy()}>
-              Copy
-            </Button>
-            <Button size="row" disabled={!token} onClick={() => setSure(true)}>
-              Rotate
-            </Button>
-          </>
-        )}
+    <div>
+      <div className={row}>
+        <span>{label}</span>
+        <div className="flex items-center gap-1">
+          {sure ? (
+            <>
+              <Button variant="ink" size="row" pending={busy} onClick={() => void rotate()}>
+                Replace
+              </Button>
+              <Button size="row" onClick={() => setSure(false)}>Keep it</Button>
+            </>
+          ) : (
+            <>
+              <Button size="row" disabled={!token} onClick={() => void copyLink(token)}>
+                Copy
+              </Button>
+              <Button size="row" disabled={!token} onClick={() => setQr(true)}>
+                QR
+              </Button>
+              <Button size="row" disabled={!token} onClick={() => setSure(true)}>
+                New link
+              </Button>
+            </>
+          )}
+        </div>
       </div>
+      {sure && <p className="px-2 pb-2 text-[13px] text-ink-2">Replace the link? The old link and any QR you printed stop working.</p>}
+      {qr && token && <QrDialog token={token} kind={kind === "staff" ? "Staff" : "Student"} onClose={() => setQr(false)} />}
     </div>
   );
 }

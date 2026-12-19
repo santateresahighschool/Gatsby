@@ -113,7 +113,12 @@ export function ImportView() {
                 over && "border-accent bg-panel text-ink",
               )}
             >
-              Drop a CSV or paste from Sheets
+              <span className="flex flex-col gap-2">
+                <span>Drop a CSV or paste from Sheets</span>
+                <span className="text-[13px]">
+                  Needs a name and an email column; grade is optional. No list? Skip this: students who open your link are added themselves.
+                </span>
+              </span>
             </button>
             {state.kind === "error" && <InlineError reason={state.error} onRetry={reset} />}
           </div>

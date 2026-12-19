@@ -21,11 +21,11 @@ export function setupDone(setup: Setup, students: number, shifts: number) {
 
 const link = (token: string) => `${window.location.origin}/join/${token}`;
 
-async function copy(token: string | undefined) {
+export async function copy(token: string | undefined) {
   if (!token) return;
   try {
     await navigator.clipboard.writeText(link(token));
-    toast.success("Link copied");
+    toast.success("Link copied. Paste it in your class chat or show the QR on a screen.");
   } catch {
     toast.error("Could not copy. Try again.");
   }
@@ -37,7 +37,7 @@ function Step({ done, label, children }: { done: boolean; label: string; childre
   return (
     <div className="flex min-h-8 items-center gap-3 py-1 pr-3 pl-8 max-[899px]:min-h-14 max-[899px]:flex-wrap max-[899px]:pl-5 max-[899px]:text-[16px]">
       <Glyph state={done ? "done" : "open"} />
-      <span className="min-w-0 flex-1 truncate font-medium">
+      <span className="min-w-0 flex-1 truncate font-medium max-[899px]:whitespace-normal">
         {label}
         <span className="sr-only">{done ? ", done" : ", to do"}</span>
       </span>
@@ -46,17 +46,33 @@ function Step({ done, label, children }: { done: boolean; label: string; childre
   );
 }
 
-function QrDialog({ token, onClose }: { token: string; onClose: () => void }) {
+export function QrDialog({ token, kind = "Student", onClose }: { token: string; kind?: "Student" | "Staff"; onClose: () => void }) {
   const svg = useMemo(() => renderSVG(link(token), { border: 0, ecc: "M" }), [token]);
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Student link" sheet>
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={`${kind} link`} sheet>
       <div className="flex flex-col items-center gap-5 p-8">
-        <div role="img" aria-label="Student link QR" className="size-56 text-ink [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div role="img" aria-label={`${kind} link QR`} className="size-56 text-ink [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <p className="text-center text-[13px] text-ink-2">{kind === "Student" ? "Students" : "Staff"} scan this with their phone camera.</p>
         <Button variant="ink" onClick={() => void copy(token)} className={btn}>
           Copy link
         </Button>
       </div>
     </Dialog>
+  );
+}
+
+// The next pending person needs a prompt on Today whatever the checklist says, since the checklist hides once its steps are done.
+export function WaitingRow({ count }: { count: number }) {
+  const router = useRouter();
+  if (count < 1) return null;
+  return (
+    <div className="flex min-h-9 items-center gap-3 border-b border-line px-4 max-[899px]:min-h-14 max-[899px]:text-[16px]">
+      <Glyph state="review" />
+      <span className="min-w-0 flex-1 truncate">{count} waiting.</span>
+      <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
+        Approve
+      </Button>
+    </div>
   );
 }
 
@@ -79,14 +95,22 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
         <span className="font-medium">Set up</span>
         <span className="num text-ink-3">{5 - left}/5</span>
       </div>
-      <Step done={done.students} label="Add students">
+      <Step done={done.students} label="Add students (optional)">
         {!done.students && (
           <Button variant="outline" onClick={() => router.push("/teacher/students/import")} className={btn}>
             Import roster
           </Button>
         )}
       </Step>
-      <Step done={done.share} label="Student link">
+      <Step done={done.shift} label="First shift">
+        {!done.shift && (
+          <Button variant="outline" onClick={() => openCreate()} className={btn}>
+            New shift
+            <Kbd className="max-[899px]:hidden">C</Kbd>
+          </Button>
+        )}
+      </Step>
+      <Step done={done.share} label="Share with students">
         {!done.share && (
           <>
             <Button variant="outline" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
@@ -98,32 +122,17 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
           </>
         )}
       </Step>
-      <Step done={done.canvas} label="Connect Canvas">
+      <Step done={done.canvas} label="Connect Canvas (optional)">
         {!done.canvas && (
           <Button variant="outline" onClick={() => setPanel(true)} className={btn}>
             Connect
           </Button>
         )}
       </Step>
-      <Step done={done.staff} label="Invite staff">
+      <Step done={done.staff} label="Invite staff (optional)">
         {!done.staff && (
-          <>
-            {setup.waiting > 0 && (
-              <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
-                Approve {setup.waiting}
-              </Button>
-            )}
-            <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken)} className={btn}>
-              Copy link
-            </Button>
-          </>
-        )}
-      </Step>
-      <Step done={done.shift} label="First shift">
-        {!done.shift && (
-          <Button variant="outline" onClick={() => openCreate()} className={btn}>
-            New shift
-            <Kbd className="max-[899px]:hidden">C</Kbd>
+          <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken)} className={btn}>
+            Copy link
           </Button>
         )}
       </Step>

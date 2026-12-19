@@ -49,7 +49,7 @@ function place(box: Box | null, h: number): { top: number; left: number } {
 }
 
 // The first-run walk through the console: starts only from ?tour=1 and only until
-// Skip or Done has been pressed once for this person.
+// Skip or Done has been pressed once for this person; Esc closes it for this visit only.
 export function Tour({ personId }: { personId: string }) {
   const key = tourKey(personId);
   const [i, setI] = useState<number | null>(null);
@@ -110,7 +110,7 @@ export function Tour({ personId }: { personId: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
       const onButton = document.activeElement instanceof HTMLButtonElement;
-      if (e.key === "Escape") finish();
+      if (e.key === "Escape") setI(null);
       else if (e.key === "ArrowRight" || e.key === "ArrowDown" || (e.key === "Enter" && !onButton)) advance();
       else return;
       e.preventDefault();
