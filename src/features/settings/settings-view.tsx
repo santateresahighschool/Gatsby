@@ -268,6 +268,7 @@ export function SettingsView({ usage, links, pending, school, canvas }: Props) {
       <ViewHeader crumbs={["Settings"]} />
       <div onKeyDown={onKeyDown} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:pt-4">
+          {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
           <InviteSection links={links} pending={pending} />
           <Unused usage={usage} />
           {groups.map((g) => (
@@ -281,7 +282,6 @@ export function SettingsView({ usage, links, pending, school, canvas }: Props) {
               </div>
             </section>
           ))}
-          {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
           <ReplayTour />
         </div>
       </div>

@@ -10,7 +10,7 @@ import { openKioskWindow } from "@/features/kiosk/kiosk-menu";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
-import { dayShort, range } from "@/lib/time";
+import { range, weekdayShort } from "@/lib/time";
 import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
@@ -19,11 +19,12 @@ import { SetupChecklist, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
 import { Tour } from "@/features/onboarding/tour";
 
-type Group = { id: "live" | "later" | "done"; label: string; glyph: GlyphState; rows: ShiftWithCounts[] };
+type Group = { id: "live" | "later" | "done" | "soon"; label: string; glyph: GlyphState; rows: ShiftWithCounts[] };
 
 function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
   if (g === "live") return "live";
   if (g === "done") return "done";
+  if (g === "soon") return "open";
   return s.filled >= s.capacity ? "full" : s.filled > 0 ? "filling" : "open";
 }
 
@@ -39,8 +40,9 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
     { id: "later", label: "Later", glyph: "open", rows: today.filter((s) => s.start > now.time) },
     { id: "done", label: "Done", glyph: "done", rows: today.filter((s) => s.end <= now.time) },
   ];
-  const next = shifts.find((s) => s.date > now.date);
-  const shown = groups.filter((g) => g.rows.length);
+  const soon = shifts.filter((s) => s.date > now.date).slice(0, 3);
+  const todayShown = groups.filter((g) => g.rows.length);
+  const shown = soon.length ? [...todayShown, { id: "soon" as const, label: "Coming up", glyph: "open" as const, rows: soon }] : todayShown;
   const flat = shown.filter((g) => !shut[g.id]).flatMap((g) => g.rows.map((s) => s.id));
   const nav = useListNav(flat);
 
@@ -59,9 +61,9 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
       <div className="scroll-y flex-1">
         {/* With no shifts at all the checklist's own New shift step speaks, so the empty line stays quiet. */}
         {setup && <SetupChecklist setup={setup} />}
-        {shown.length === 0 && !(setup && shifts.length === 0) && (
+        {todayShown.length === 0 && !(setup && shifts.length === 0) && (
           <Empty action="New shift" k="C" onAction={() => openCreate({ date: now.date })}>
-            {next ? `No shifts today. Next: ${next.title}, ${dayShort(next.date)} ${range(next.start, next.end)}${next.location ? `, ${next.location}` : ""}.` : "No shifts today."}
+            No shifts today.
           </Empty>
         )}
         {shown.map((g) => (
@@ -72,7 +74,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
               count={String(g.rows.length)}
               open={!shut[g.id]}
               onToggle={() => setShut((p) => ({ ...p, [g.id]: !p[g.id] }))}
-              onAdd={() => openCreate({ date: now.date })}
+              onAdd={g.id === "soon" ? undefined : () => openCreate({ date: now.date })}
             />
             {!shut[g.id] &&
               g.rows.map((s) => (
@@ -85,6 +87,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />
                   <span className="num truncate text-ink-3 max-[899px]:col-start-2 max-[899px]:row-start-2 max-[899px]:text-[13px]">
+                    {g.id === "soon" && `${weekdayShort(s.date)} `}
                     {range(s.start, s.end)}
                     <span className="min-[900px]:hidden">{s.location && `  ${s.location}`}</span>
                   </span>
@@ -96,7 +99,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                     {nav.current === s.id && g.id !== "live" ? (
                       <Kbd>↵</Kbd>
                     ) : (
-                      g.id !== "done" && (
+                      g.id !== "done" && g.id !== "soon" && (
                         <Link
                           href={`/kiosk/${s.id}`}
                           className={cn(

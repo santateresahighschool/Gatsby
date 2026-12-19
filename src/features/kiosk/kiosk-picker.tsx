@@ -8,7 +8,7 @@ export function KioskPicker({ shifts, tz }: { shifts: Pick<Shift, "id" | "title"
   return (
     <div className="teacher flex min-h-dvh flex-col bg-bg text-ink">
       <header className="flex h-11 items-center px-3">
-        <Link href="/teacher" className="flex h-8 items-center gap-1.5 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
+        <Link href="/teacher" className="flex h-8 items-center gap-1.5 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04] max-[899px]:h-11">
           <ArrowLeft size={15} strokeWidth={1.5} />
           Console
         </Link>
@@ -29,7 +29,7 @@ export function KioskPicker({ shifts, tz }: { shifts: Pick<Shift, "id" | "title"
             ))}
           </ul>
         ) : (
-          <Link href="/teacher/calendar" className="mt-2 text-[15px] text-accent underline-offset-2 hover:underline">
+          <Link href="/teacher/calendar" className="mt-2 flex h-11 items-center text-[15px] text-accent underline-offset-2 hover:underline">
             Create a shift
           </Link>
         )}

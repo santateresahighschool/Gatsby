@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Search } from "lucide-react";
+import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { hours } from "@/lib/time";
 import { Chip, Empty, ViewHeader } from "@/features/teacher/header";
@@ -21,16 +22,21 @@ export function StudentsView() {
   const { students } = useTeacher();
   const router = useRouter();
   const [view, setView] = useQueryState("view", "");
+  const [grade, setGrade] = useQueryState("grade", "");
+  const [sort, setSort] = useQueryState("sort", "");
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
   const paceOn = useFlag("behind_pace");
   const behind = view === "behind-pace" && paceOn;
+  const grades = useMemo(() => [...new Set(students.map((s) => s.grade).filter((g) => g != null))].sort((a, b) => a - b), [students]);
+  const gradeOn = grades.length > 1 && grades.map(String).includes(grade) ? grade : "";
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!needle || s.name.toLowerCase().includes(needle)));
+    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!gradeOn || String(s.grade) === gradeOn) && (!needle || s.name.toLowerCase().includes(needle)));
+    if (sort) return list.sort((a, b) => (sort === "low" ? a.hours - b.hours : b.hours - a.hours));
     return behind ? list.sort((a, b) => b.goal - b.hours - (a.goal - a.hours)) : list;
-  }, [students, behind, q]);
+  }, [students, behind, gradeOn, sort, q]);
 
   const nav = useListNav(rows.map((s) => s.id));
   useHotkeys({
@@ -47,9 +53,12 @@ export function StudentsView() {
     <>
       <ViewHeader
         crumbs={["Students"]}
+        display={
+          <Button onClick={() => router.push("/teacher/students/import")}>Import roster</Button>
+        }
         filters={
           <>
-            <label className="flex h-7 items-center gap-1.5 px-1.5 text-ink-3 focus-within:text-ink">
+            <label className="flex h-7 items-center gap-1.5 rounded-control px-1.5 max-[899px]:basis-full text-ink-3 focus-within:text-ink focus-within:ring-2 focus-within:ring-accent">
               <Search size={15} strokeWidth={1.5} />
               <input
                 ref={input}
@@ -61,6 +70,12 @@ export function StudentsView() {
                 className="w-32 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
               />
             </label>
+            {grades.length > 1 &&
+              grades.map((g) => (
+                <Chip key={g} active={gradeOn === String(g)} aria-pressed={gradeOn === String(g)} onClick={() => setGrade(gradeOn === String(g) ? null : String(g))}>
+                  Grade {g}
+                </Chip>
+              ))}
             {behind && <Chip onClear={() => setView(null)}>Behind pace</Chip>}
           </>
         }
@@ -69,7 +84,15 @@ export function StudentsView() {
         <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3")}>
           <span>Name</span>
           <span>Grade</span>
-          <span className="text-right">Hours</span>
+          <button
+            onClick={() => setSort(sort === "" ? "low" : sort === "low" ? "high" : null)}
+            aria-label="Sort by hours"
+            className="flex items-center justify-end gap-1 rounded-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {sort === "low" && <ArrowUp size={12} strokeWidth={1.5} />}
+            {sort === "high" && <ArrowDown size={12} strokeWidth={1.5} />}
+            Hours
+          </button>
           {behind && <span className="text-right">Gap</span>}
           <span className="text-right">Rank</span>
         </div>

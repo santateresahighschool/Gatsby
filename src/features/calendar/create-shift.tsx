@@ -90,7 +90,7 @@ function Form() {
             min={1}
             value={d.capacity}
             onChange={(e) => set("capacity", Number(e.target.value))}
-            className="num w-10 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none"
+            className="num w-14 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none"
           />
         </Field>
         <Field label="Location" className="max-[899px]:col-span-2">
@@ -98,7 +98,7 @@ function Form() {
             value={d.location}
             onChange={(e) => set("location", e.target.value)}
             placeholder="Add"
-            className="w-24 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none placeholder:text-ink-3"
+            className="w-40 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none placeholder:text-ink-3"
           />
         </Field>
         {recurring && (

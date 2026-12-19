@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ShiftWithCounts } from "@/db/types";
@@ -12,17 +12,19 @@ import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
 
-const FIRST = 7;
-const LAST = 21;
+// The grid shows 7 AM to 9 PM and grows to take in any shift outside that window, so an early or late shift is never clipped.
+const MIN_FIRST = 7;
+const MAX_LAST = 21;
 const HOUR = 52;
-const TOP = FIRST * 60;
-const BOTTOM = LAST * 60;
-// The grid starts on the 7 AM line (the header's rule), whose label sits in the header; 8px of quiet below the 9 PM line gives that label room.
+// The grid starts on its first hour line (the header's rule), whose label sits in the header; 8px of quiet below the last line gives that label room.
 const PAD = 8;
-const HEIGHT = (LAST - FIRST) * HOUR + PAD;
 const COLS = "grid grid-cols-[56px_repeat(7,minmax(0,1fr))]";
 
-const px = (m: number) => ((m - TOP) / 60) * HOUR;
+// A shift that ends at or before it starts (ending at midnight) runs to the end of the day.
+const endMin = (s: ShiftWithCounts) => (minutes(s.end) <= minutes(s.start) ? 1440 : minutes(s.end));
+
+type Span = { first: number; last: number };
+const px = (m: number, { first }: Span) => ((m - first * 60) / 60) * HOUR;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
 
@@ -68,8 +70,32 @@ export function CalendarView() {
     () => days.map((d) => layout(shifts.filter((s) => s.date === d))),
     [days, shifts],
   );
+  const span = useMemo<Span>(() => {
+    const all = byDay.flat();
+    return {
+      first: Math.min(MIN_FIRST, ...all.map((p) => Math.floor(minutes(p.shift.start) / 60))),
+      last: Math.max(MAX_LAST, ...all.map((p) => Math.min(24, Math.ceil(endMin(p.shift) / 60)))),
+    };
+  }, [byDay]);
+  const { first: FIRST, last: LAST } = span;
+  const TOP = FIRST * 60;
+  const BOTTOM = LAST * 60;
+  const HEIGHT = (LAST - FIRST) * HOUR + PAD;
   const now = sc.now();
   const nowMin = minutes(now.time);
+  const grid = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const thisWeek = start === weekStart(now.date);
+
+  // Open an hour before now, or on the first shift when the clock is outside the grid, so today's work is never below the fold.
+  useEffect(() => {
+    const firstShift = Math.min(...byDay.flat().map((p) => minutes(p.shift.start)));
+    const anchor = nowMin >= TOP && nowMin <= BOTTOM ? nowMin - 60 : firstShift;
+    if (grid.current && Number.isFinite(anchor)) grid.current.scrollTop = Math.max(0, px(anchor, span));
+    setScrolled((grid.current?.scrollTop ?? 0) > 0);
+    // Mount only: moving between weeks keeps the reader's place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function slotAt(e: React.MouseEvent<HTMLDivElement>) {
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
@@ -87,9 +113,11 @@ export function CalendarView() {
                 <ChevronLeft size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
-            <Tip label="This week">
-              <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
-            </Tip>
+            {!thisWeek && (
+              <Tip label="This week">
+                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
+              </Tip>
+            )}
             <Tip label="Next week">
               <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
                 <ChevronRight size={15} strokeWidth={1.5} />
@@ -98,10 +126,10 @@ export function CalendarView() {
           </div>
         }
       />
-      <div className="scroll-y min-h-0 flex-1 max-[899px]:hidden">
+      <div ref={grid} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)} className="scroll-y min-h-0 flex-1 max-[899px]:hidden">
         <div className={cn(COLS, "sticky top-0 z-20 border-b border-line bg-bg")}>
           <div className="relative">
-            <span className="num absolute right-2 -bottom-2 h-[15px] text-[11px] leading-[15px] text-ink-3">{hourLabel(FIRST)}</span>
+            {!scrolled && <span className="num absolute right-2 -bottom-2 h-[15px] text-[11px] leading-[15px] text-ink-3">{hourLabel(FIRST)}</span>}
           </div>
           {days.map((d) => (
             <div key={d} className="flex h-10 items-center justify-center gap-1.5 border-l border-transparent text-[12px]">
@@ -123,7 +151,7 @@ export function CalendarView() {
               <span
                 key={i}
                 className="num absolute right-2 h-[15px] text-[11px] leading-[15px] text-ink-3"
-                style={{ top: px((FIRST + i + 1) * 60) - 7 }}
+                style={{ top: px((FIRST + i + 1) * 60, span) - 7 }}
               >
                 {hourLabel(FIRST + i + 1)}
               </span>
@@ -152,14 +180,14 @@ export function CalendarView() {
                 <div
                   aria-hidden
                   className="pointer-events-none absolute inset-x-0 bg-panel"
-                  style={{ top: px(hover.min), height: HOUR / 2 }}
+                  style={{ top: px(hover.min, span), height: HOUR / 2 }}
                 />
               )}
               {byDay[i].map(({ shift, lane, lanes }) => (
-                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} />
+                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} />
               ))}
               {d === now.date && nowMin >= TOP && nowMin <= BOTTOM && (
-                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 h-px bg-accent" style={{ top: px(nowMin) }}>
+                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 h-px bg-accent" style={{ top: px(nowMin, span) }}>
                   <span className="absolute -top-[3px] -left-[4px] size-[7px] rounded-full bg-accent" />
                 </div>
               )}
@@ -209,10 +237,11 @@ function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
   );
 }
 
-function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; lanes: number }) {
+function Block({ shift, lane, lanes, span }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span }) {
   const sc = useSchoolClock();
-  const top = px(Math.max(TOP, minutes(shift.start)));
-  const bottom = px(Math.min(BOTTOM, minutes(shift.end)));
+  const top = px(minutes(shift.start), span);
+  const bottom = px(endMin(shift), span);
+  const height = Math.max(20, bottom - top - 1);
   const live = sc.isLive(shift.date, shift.start, shift.end);
   const done = sc.isPast(shift.date, shift.end);
   return (
@@ -225,15 +254,18 @@ function Block({ shift, lane, lanes }: { shift: ShiftWithCounts; lane: number; l
       )}
       style={{
         top,
-        height: Math.max(20, bottom - top - 1),
+        height,
         left: `${(lane / lanes) * 100}%`,
         width: `${100 / lanes}%`,
       }}
     >
-      <span className={cn("truncate font-medium", live && "text-accent")}>{shift.title}</span>
-      <span className="num truncate text-ink-3">
-        {range(shift.start, shift.end)} · {shift.filled}/{shift.capacity}
+      <span className="flex items-start justify-between gap-1.5">
+        <span className={cn("font-medium", height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent")}>{shift.title}</span>
+        <span className="num shrink-0 text-ink-3">
+          {shift.filled}/{shift.capacity}
+        </span>
       </span>
+      <span className="num truncate text-ink-3">{range(shift.start, shift.end)}</span>
     </Link>
   );
 }
