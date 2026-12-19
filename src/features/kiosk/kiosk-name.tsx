@@ -38,40 +38,22 @@ export function PinField({ pin, setPin, error, busy, label, onSubmit }: {
   );
 }
 
-// "Type your name" on a teacher-run kiosk. A teacher unlocks it with the kiosk PIN for one check-in, then names
-// come back only as they are typed, so the roster never sits on a screen anyone can walk up to.
-export function NameDialog({ open, onClose, shiftId, live, onPick }: {
-  open: boolean; onClose: () => void; shiftId: string; live: boolean; onPick: (p: DoorName, pin: string) => void;
+// "Type your name" on a teacher-run kiosk. The kiosk PIN has already been checked to open it, then names come back
+// only as they are typed, so the roster never sits on a screen anyone can walk up to.
+export function NameDialog({ open, onClose, shiftId, live, pin, onPick }: {
+  open: boolean; onClose: () => void; shiftId: string; live: boolean; pin: string; onPick: (p: DoorName, pin: string) => void;
 }) {
-  const [pin, setPin] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
   const [matches, setMatches] = useState<DoorName[]>([]);
 
   const close = () => {
-    setPin("");
-    setUnlocked(false);
-    setError(null);
     setQuery("");
     setMatches([]);
     onClose();
   };
 
-  const unlock = () => {
-    if (!live) return setUnlocked(true);
-    setBusy(true);
-    findNames(shiftId, pin, "").then((r) => {
-      setBusy(false);
-      if (r.ok) return setUnlocked(true);
-      setError(pinRefused(r.error));
-      setPin("");
-    }, () => (setBusy(false), setError(pinRefused("failed"))));
-  };
-
   useEffect(() => {
-    if (!unlocked || !live) return;
+    if (!open || !live) return;
     const q = query.trim();
     let stale = false;
     const id = setTimeout(() => {
@@ -82,15 +64,7 @@ export function NameDialog({ open, onClose, shiftId, live, onPick }: {
       stale = true;
       clearTimeout(id);
     };
-  }, [unlocked, live, shiftId, pin, query]);
-
-  if (!unlocked) {
-    return (
-      <Dialog open={open} onOpenChange={(v) => !v && close()} title="Teacher PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
-        <PinField pin={pin} setPin={setPin} error={error} busy={busy} label="Unlock" onSubmit={unlock} />
-      </Dialog>
-    );
-  }
+  }, [open, live, shiftId, pin, query]);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && close()} title="Type your name" top="20vh">

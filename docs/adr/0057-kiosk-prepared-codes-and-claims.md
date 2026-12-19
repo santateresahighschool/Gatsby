@@ -18,6 +18,8 @@ Before the check-in window the screen shows "Check-in opens in m:ss" and no QR, 
 
 Exit stays behind the teacher PIN, but it is a visible quiet menu on the screen now and the long press on the title is kept. The type-your-name fallback lives in the same menu.
 
+Amendment, 2026-12-18: the menu rows that change something now share the exit PIN flow. "New code now" and "Check in by name" ask for the teacher PIN once, check it with the database, and then run (the name dialog opens already unlocked, with no second prompt), the same as Exit. "Open in a new window" and "Full screen" stay open to anyone. Before this, anyone standing at an unattended kiosk could rotate the secret. The pre-open and pre-start countdowns also round up, so they never show 0:00 for the last second before the screen changes.
+
 ## Not changed
 
 A QR check-out after `ends_at` is refused by `scan_ticket`; students who forget get the leave-time question of ADR 0023.

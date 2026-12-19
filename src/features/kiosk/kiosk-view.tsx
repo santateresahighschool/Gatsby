@@ -24,6 +24,8 @@ const REFUSED: Record<string, string> = {
   waitlisted_cannot_attend: "You're on the waitlist. Ask a teacher.",
 };
 
+const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code now", name: "Unlock" };
+
 // The screen at the door: the shift, the code, a thin bar for its 30 seconds, the shift timer and the counts.
 // Everything else sits behind one quiet control (ADR 0057).
 export function KioskView({ shiftId, origin, initial, title, when, popup = false, demo = false }: Props) {
@@ -33,10 +35,12 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
   const [arrived, setArrived] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const [pin, setPin] = useState<string | null>(null);
+  const [gate, setGate] = useState<MenuAction | null>(null); // the action waiting on the teacher PIN
+  const [pin, setPin] = useState("");
+  const [namePin, setNamePin] = useState<string | null>(null); // set once the PIN has opened "Check in by name"
   const [exitError, setExitError] = useState<string | null>(null);
   const [exiting, setExiting] = useState(false);
+  const check = useRef(0); // bumped whenever the PIN dialog opens or closes, so a late answer to a cancelled check does nothing
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const code = currentCode(prep, now);
@@ -62,36 +66,46 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
   );
 
   const leave = () => (popup ? window.close() : router.push("/teacher"));
-  const exit = () => {
-    if (!live) return leave();
+  const closeGate = () => (check.current++, setExiting(false), setGate(null), setPin(""), setExitError(null));
+  const ask = (a: MenuAction) => (check.current++, setExiting(false), setPin(""), setExitError(null), setGate(a));
+
+  const rotate = () => {
+    if (!live) return;
+    write({ label: "New code", key: `kiosk:${shiftId}:code`, quiet: true, apply: () => {}, revert: () => {}, commit: () => newCode(shiftId), fail: "Could not make a new code" }).then(() => sync(true));
+  };
+
+  // One PIN check, then the action it was asked for: exit, a new code, or the typed-name check-in.
+  const unlock = () => {
+    const a = gate;
+    const typed = pin;
+    const run = () => (closeGate(), a === "exit" ? leave() : a === "code" ? rotate() : setNamePin(typed));
+    if (!live) return run();
+    const mine = ++check.current;
     setExiting(true);
-    findNames(shiftId, pin ?? "", "").then((r) => {
+    findNames(shiftId, typed, "").then((r) => {
+      if (mine !== check.current) return;
       setExiting(false);
-      if (r.ok) return leave();
+      if (r.ok) return run();
       setExitError(pinRefused(r.error));
       setPin("");
-    }, () => (setExiting(false), setExitError(pinRefused("failed"))));
+    }, () => mine === check.current && (setExiting(false), setExitError(pinRefused("failed"))));
   };
 
   const pick = (a: MenuAction) => {
-    if (a === "name") setTyping(true);
+    if (a === "name" || a === "code" || a === "exit") return ask(a);
     if (a === "window") openKioskWindow(shiftId);
     if (a === "full") document.documentElement.requestFullscreen?.().catch(() => setNotice("Full screen isn't available here."));
-    if (a === "exit") setPin("");
-    if (a === "code" && live) {
-      write({ label: "New code", key: `kiosk:${shiftId}:code`, quiet: true, apply: () => {}, revert: () => {}, commit: () => newCode(shiftId), fail: "Could not make a new code" }).then(() => sync(true));
-    }
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing || menu || pin !== null || e.key.toLowerCase() !== "n") return;
+      if (menu || gate !== null || namePin !== null || e.key.toLowerCase() !== "n") return;
       e.preventDefault();
-      setTyping(true);
+      ask("name");
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [typing, menu, pin]);
+  }, [menu, gate, namePin]);
 
   const svg = useMemo(() => (code ? renderSVG(`${origin}/c/${code.code}`, { border: 0, ecc: "M" }) : ""), [origin, code?.code]); // eslint-disable-line react-hooks/exhaustive-deps
   const left = code ? Math.max(0, (code.until - now) / prep.windowMs) : 0;
@@ -109,7 +123,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
 
       <div
         className="select-none px-10"
-        onPointerDown={() => (press.current = setTimeout(() => setPin(""), 900))}
+        onPointerDown={() => (press.current = setTimeout(() => ask("exit"), 900))}
         onPointerUp={() => press.current && clearTimeout(press.current)}
         onPointerLeave={() => press.current && clearTimeout(press.current)}
       >
@@ -130,7 +144,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
           </>
         ) : (
           <p className="display text-[28px] text-ink-2 sm:text-[40px]">
-            {at === "early" ? `Check-in opens in ${stopwatch(prep.opensAt - now)}` : "This shift has ended"}
+            {at === "early" ? `Check-in opens in ${stopwatch(prep.opensAt - now, true)}` : "This shift has ended"}
           </p>
         )}
       </div>
@@ -151,9 +165,9 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
       </div>
 
       <KioskMenu open={menu} onClose={() => setMenu(false)} onPick={pick} hide={popup ? ["window"] : []} />
-      <NameDialog open={typing} onClose={() => setTyping(false)} shiftId={shiftId} live={live} onPick={arrive} />
-      <Dialog open={pin !== null} onOpenChange={(v) => !v && (setPin(null), setExitError(null))} title="Teacher PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
-        <PinField pin={pin ?? ""} setPin={setPin} error={exitError} busy={exiting} label="Exit kiosk" onSubmit={exit} />
+      <NameDialog open={namePin !== null} onClose={() => setNamePin(null)} shiftId={shiftId} live={live} pin={namePin ?? ""} onPick={arrive} />
+      <Dialog open={gate !== null} onOpenChange={(v) => !v && closeGate()} title="Teacher PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
+        <PinField pin={pin} setPin={setPin} error={exitError} busy={exiting} label={GATE_LABEL[gate ?? "exit"] ?? "Unlock"} onSubmit={unlock} />
       </Dialog>
     </div>
   );

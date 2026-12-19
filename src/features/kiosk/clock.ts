@@ -45,9 +45,10 @@ export function phase(p: Prepared, now: number): Phase {
   return now > p.endsAt ? "ended" : "open";
 }
 
-// "4:07" or "1:04:07". Negative input reads as zero.
-export function stopwatch(ms: number) {
-  const t = Math.max(0, Math.floor(ms / 1000));
+// "4:07" or "1:04:07". Negative input reads as zero. A countdown rounds up so it never shows 0:00 before it
+// reaches zero, and the screen changes phase on the dot.
+export function stopwatch(ms: number, countdown = false) {
+  const t = Math.max(0, (countdown ? Math.ceil : Math.floor)(ms / 1000));
   const h = Math.floor(t / 3600);
   const m = Math.floor((t % 3600) / 60);
   const s = String(t % 60).padStart(2, "0");
@@ -56,7 +57,7 @@ export function stopwatch(ms: number) {
 
 // The calm line under the code: time into the shift, or until it starts, frozen at the shift's length once over.
 export function shiftTimer(p: Prepared, now: number) {
-  if (now < p.startsAt) return { label: "Starts in", value: stopwatch(p.startsAt - now) };
+  if (now < p.startsAt) return { label: "Starts in", value: stopwatch(p.startsAt - now, true) };
   if (now > p.endsAt) return { label: "Shift ran", value: stopwatch(p.endsAt - p.startsAt) };
   return { label: "Elapsed", value: stopwatch(now - p.startsAt) };
 }
