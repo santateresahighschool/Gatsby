@@ -1,4 +1,4 @@
-// AGENTS.md rule 16: school facts come from the school row, so the Pacific zone literal never appears in src outside tests.
+// Code-taste rule 16 (docs/agents/code-taste.md): school facts come from the school row, so the Pacific zone literal never appears in src outside tests.
 // Usage: node scripts/check-school-facts.mjs (runs with `npm run lint`)
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";

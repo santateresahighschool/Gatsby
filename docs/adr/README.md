@@ -74,3 +74,4 @@
 - [0075 One importer fills students, staff and past hours, and a model only labels what the rules could not](0075-one-importer-for-people-and-past-hours.md)
 - [0078 Canvas is read from one server module, and the roster pull is the zero-typing path into students](0078-canvas-one-module-and-roster-pull.md)
 - [0079 The teacher who pasted the Canvas token holds the connection, picks the assignment and decides who sends grades](0079-canvas-token-holder.md)
+- [0080 AGENTS.md is a short router, and token rules for agents are standing repo rules](0080-lean-agent-context.md)

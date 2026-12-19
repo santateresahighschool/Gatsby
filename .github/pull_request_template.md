@@ -6,5 +6,5 @@ Feedback states: <done+undo, pending, failed+retry, offline, empty, with shot na
 Speed: <hot-path tasks only: first paint at 390 = ms, tap-to-visible = ms, queries = n>
 Shots: /tmp/gatsby-shots/<slug>/before and /after, at 390 and 1280 from the same seeded state
 Tokens: check:tokens green, touched files off-token <before> -> <after>
-Rules touched: <AGENTS.md code-taste rule numbers>
+Rules touched: <code-taste rule numbers from docs/agents/code-taste.md>
 Migrations: <file names, or none>; apply after merge: <sql, or none>
