@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { earnsLine, forGrade, hiddenByGrade, withinHorizon } from "./shift-facts.ts";
+import { checkInLine, earnsLine, opensAt, forGrade, hiddenByGrade, withinHorizon } from "./shift-facts.ts";
 
 const all = { id: "a" };
 const upper = { id: "b", grades: [11, 12] };
@@ -41,4 +41,16 @@ test("the horizon keeps the next days and anything the student holds", () => {
   const xs = [{ id: "a", date: "2026-12-20" }, { id: "b", date: "2027-01-03" }, { id: "c", date: "2027-01-04" }, { id: "d", date: "2027-03-01" }];
   assert.deepEqual(withinHorizon(xs, "2027-01-03").map((s) => s.id), ["a", "b"]);
   assert.deepEqual(withinHorizon(xs, "2027-01-03", { d: {} }).map((s) => s.id), ["a", "b", "d"]);
+});
+
+test("check-in opens the set number of minutes before the shift and never before midnight", () => {
+  assert.equal(opensAt("15:30", 15), "15:15");
+  assert.equal(opensAt("15:00", 15), "14:45");
+  assert.equal(opensAt("00:10", 15), "00:00");
+  assert.equal(opensAt("15:30", 0), "15:30");
+});
+
+test("the check-in line says when it opens, then that it is open, and always the way in", () => {
+  assert.equal(checkInLine("3:15 PM", false), "Check-in opens at 3:15 PM. Tap the round Check in button, then scan the code at the door.");
+  assert.equal(checkInLine("3:15 PM", true), "Check-in is open. Tap the round Check in button, then scan the code at the door.");
 });

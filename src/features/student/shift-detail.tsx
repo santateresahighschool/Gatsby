@@ -7,13 +7,11 @@ import { Button } from "@/ui/button";
 import { toast } from "@/ui/toast";
 import { ThreadArc } from "@/ui/wordmark";
 import { useSchoolClock } from "@/lib/school-clock";
-import { range } from "@/lib/time";
+import { useSetting } from "@/features/settings/use-flags";
+import { clock, minutes, range } from "@/lib/time";
 import { ordinal, say, type Reason } from "./errors";
 import { clashLabel, lengthLabel, whenDay } from "./fmt";
-import { earnsLine } from "./shift-facts";
-
-// Nothing else says how check-in works, so a confirmed place carries it.
-const AT_THE_DOOR = "At the door, scan the screen with your phone camera.";
+import { checkInLine, earnsLine, opensAt } from "./shift-facts";
 
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
 export type Failure = { shiftId: string; reason: Reason; retry?: () => void };
@@ -42,6 +40,8 @@ type Props = {
   just?: boolean;
   onDone?: () => void;
   onSeeClash?: (shiftId: string) => void;
+  /** One tap: drop the clashing shift and take this one. Left out when the clash cannot be dropped from here. */
+  onSwitch?: () => void;
   onJoin: (want: "confirmed" | "waitlist") => void;
   onLeave: (signupId: string | undefined, slot: "confirmed" | "waitlist") => void;
 };
@@ -49,6 +49,12 @@ type Props = {
 export function ShiftDetail(p: Props) {
   const sc = useSchoolClock();
   const { shift, entry, left } = p;
+  // Nothing else says how check-in works, so a confirmed place carries when it opens and what to tap.
+  const opensMin = Number(useSetting("school.checkin_opens_minutes")) || 0;
+  const now = sc.now();
+  const from = opensAt(shift.start, opensMin);
+  const over = shift.date < now.date || (shift.date === now.date && shift.end <= now.time);
+  const door = over ? null : checkInLine(clock(from, true), shift.date === now.date && now.time >= from && minutes(now.time) < minutes(shift.end));
   if (p.just && entry?.slot === "confirmed") {
     return (
       <div>
@@ -56,7 +62,7 @@ export function ShiftDetail(p: Props) {
         <p className="num mt-2 mb-3 break-words text-ink-2">
           {shift.title}, {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
         </p>
-        <p className="mb-3 text-ink-2">{AT_THE_DOOR}</p>
+        {door && <p className="mb-3 text-ink-2">{door}</p>}
         <RemindToggle className="mt-2" fallback={<p className="mt-2 mb-3 text-ink-3">Reminders need Gatsby on your Home Screen.</p>} />
         <div className="mt-3">
           <CalendarButton shift={shift} />
@@ -94,7 +100,7 @@ export function ShiftDetail(p: Props) {
         <p className="text-ink-3">{earnsLine(shift.creditRule, shift.fixedHours)}</p>
       </div>
       {shift.description && <p className="mb-6 break-words whitespace-pre-line text-ink-2">{shift.description}</p>}
-      {entry?.slot === "confirmed" && !shift.cancelled && <p className="mb-6 text-ink-3">{AT_THE_DOOR}</p>}
+      {entry?.slot === "confirmed" && !shift.cancelled && door && <p className="mb-6 text-ink-3">{door}</p>}
       <Actions {...p} />
       {/* Signed up: open on the title, so a stray Enter cannot drop the signup. Otherwise open on the main button.
           Share is after the actions in the DOM, so Tab and the opening focus reach the main action first; drawn beside the title. */}
@@ -118,6 +124,7 @@ function Actions({
   onJoin,
   onLeave,
   onSeeClash,
+  onSwitch,
 }: Props) {
   const line = failure ? say(failure.reason, clash && clashLabel(clash)) : clash ? say("overlap", clashLabel(clash)) : null;
   const spin = late ? <ThreadArc className="size-5" /> : null;
@@ -136,6 +143,20 @@ function Actions({
         {spin}
         {online ? "Retry" : "Offline"}
       </Button>
+    );
+  } else if (clash && onSwitch && left > 0) {
+    button = (
+      <div className="flex flex-col gap-2 min-[900px]:flex-row-reverse">
+        <Button size="sheet" variant="primary" data-autofocus disabled={pending || !online} onClick={onSwitch}>
+          {spin}
+          {online ? "Switch to this shift" : "Offline"}
+        </Button>
+        {onSeeClash && (
+          <Button size="sheet" variant="quiet" onClick={() => onSeeClash(clash.id)}>
+            See my shift
+          </Button>
+        )}
+      </div>
     );
   } else if (clash && onSeeClash) {
     button = (
