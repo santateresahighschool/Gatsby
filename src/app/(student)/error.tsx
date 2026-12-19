@@ -12,12 +12,12 @@ const sub = (l: () => void) => {
   };
 };
 
-export default function Error({ reset }: { error: Error; reset: () => void }) {
+export default function Error({ retry }: { error: Error; retry: () => void }) {
   const online = useSyncExternalStore(sub, () => navigator.onLine, () => true);
   return (
     <div className="px-5 pt-24">
       <p className="text-ink-2">{online ? "Couldn't load. Try again." : "You're offline. Connect and try again."}</p>
-      <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={reset}>
+      <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={retry}>
         Retry
       </Button>
     </div>

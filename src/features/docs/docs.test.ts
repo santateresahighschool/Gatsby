@@ -75,3 +75,10 @@ test("the install line is for students only and opens the guide", () => {
   for (const f of ["hours-view", "leaderboard-view", "shifts-view"]) assert.match(read(`../student/${f}.tsx`), /<Header title="[A-Za-z]+" install \/>/, f);
   for (const f of ["../staff/duties-view.tsx", "../staff/open-view.tsx"]) assert.doesNotMatch(read(f), /install/, f);
 });
+
+test("error screens retry the load instead of resetting the boundary", () => {
+  for (const f of ["../../app/(student)/error.tsx", "../../app/error.tsx"]) {
+    assert.match(read(f), /onClick=\{retry\}/, f);
+    assert.doesNotMatch(read(f), /reset/, f);
+  }
+});
