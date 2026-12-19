@@ -155,7 +155,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
 
   return (
     <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
         <RailBrand name={schoolName} />
         <button

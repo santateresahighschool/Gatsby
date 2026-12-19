@@ -180,13 +180,14 @@ export function SignupsView() {
         </Popover>
   );
 
+  // Below 900px the list is one phone column; on a tablet it stays 640px wide and centered instead of stretching.
   return (
-    <>
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col max-[899px]:mx-auto max-[899px]:max-w-[640px]">
       <ViewHeader
         crumbs={shiftParam && shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
         filters={shiftFilterMenu()}
         desktopOnly
-        switcherTop
+        switcherTop={!(shiftParam && shiftFilter)}
         display={<DisplayOptions chips={[{ id: "grade", label: "Grade", on: cols.grade }, { id: "io", label: "In / out", on: cols.io }, { id: "hours", label: "Hours", on: cols.hours }]} onToggle={(id) => setCols((c) => ({ ...c, [id]: !c[id as keyof Cols] }))} />}
         switcher={
           <Segmented
@@ -292,6 +293,6 @@ export function SignupsView() {
           clear();
         }}
       />
-    </>
+    </div>
   );
 }

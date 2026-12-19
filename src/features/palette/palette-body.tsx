@@ -38,9 +38,9 @@ export default function Body() {
         value={query}
         onValueChange={setQuery}
         placeholder="Search or jump to"
-        className="h-12 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none placeholder:text-ink-3"
+        className="h-12 w-full border-b border-line bg-transparent px-4 text-[15px] outline-none max-[899px]:text-[16px] placeholder:text-ink-3"
       />
-      <Command.List className="scroll-y max-h-[340px] p-1.5 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:text-ink-3 [&_[cmdk-group]+[cmdk-group]]:mt-1">
+      <Command.List className="scroll-y max-h-[340px] p-1.5 max-[899px]:max-h-[min(340px,calc(86dvh-96px))] [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[12px] [&_[cmdk-group-heading]]:text-ink-3 [&_[cmdk-group]+[cmdk-group]]:mt-1">
         <Command.Empty className="px-2 py-6 text-[13px] text-ink-3">No results.</Command.Empty>
 
         <Command.Group heading="Go to">
@@ -124,12 +124,12 @@ function Item({
     <Command.Item
       value={value}
       onSelect={onSelect}
-      className="flex h-8 cursor-default items-center justify-between rounded-control px-2 text-[13px] data-[selected=true]:bg-panel"
+      className="flex h-8 cursor-default items-center justify-between rounded-control px-2 text-[13px] data-[selected=true]:bg-panel max-[899px]:h-11 max-[899px]:text-[15px]"
     >
       {children}
       <span className="num flex items-center gap-1 text-ink-3">
         {meta}
-        {keys?.map((k) => <Kbd key={k}>{k}</Kbd>)}
+        {keys?.map((k) => <Kbd key={k} className="max-[899px]:hidden">{k}</Kbd>)}
       </span>
     </Command.Item>
   );
