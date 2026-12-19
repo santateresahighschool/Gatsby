@@ -1,25 +1,55 @@
-/* The safety section's lock (ADR 0068 holds: it paints closed and whole, and the lift only plays after). */
+/* The safety section's lock (ADR 0068 holds: it paints closed and whole, and the swing only plays after). The shackle pivots on the bottom of its left leg; the right leg swings up and out, then drops back into the body. */
+.lock {
+  height: 7rem;
+  width: auto;
+}
+
+@media (min-width: 1024px) {
+  .lock {
+    height: 10rem;
+  }
+}
+
 .shackle {
   transform-box: fill-box;
-  transform-origin: center bottom;
+  transform-origin: 0% 100%;
 }
 
-/* token-ok: a 1.4s illustration, longer than the 120-200ms UI motion tokens */
-.lock[data-play] .shackle {
-  animation: unlatch 1400ms var(--ease) both;
+.lock[data-phase="armed"] .shackle {
+  transform: rotate(-36deg);
 }
 
-@keyframes unlatch {
-  0% { transform: translateY(0); }
-  28% { transform: translateY(-26%); }
-  56% { transform: translateY(-26%); }
-  76% { transform: translateY(2%); }
-  88% { transform: translateY(-3%); }
+/* token-ok: a 1.5s illustration, longer than the 120-200ms UI motion tokens */
+.lock[data-phase="shut"] .shackle {
+  animation: shut 1500ms both;
+}
+
+.lock[data-phase="cycle"] .shackle {
+  animation: cycle 2200ms both;
+}
+
+/* Open, then the right leg falls back into the body (ease-in, like weight), then a 2px click. */
+@keyframes shut {
+  0% { transform: rotate(-36deg); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4); }
+  50% { transform: rotate(0deg) translateY(0); animation-timing-function: ease-out; }
+  64% { transform: translateY(3.5%); animation-timing-function: ease-in-out; }
+  80% { transform: translateY(0); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes cycle {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  30% { transform: rotate(-36deg); animation-timing-function: linear; }
+  44% { transform: rotate(-36deg); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4); }
+  72% { transform: rotate(0deg) translateY(0); animation-timing-function: ease-out; }
+  80% { transform: translateY(3.5%); animation-timing-function: ease-in-out; }
+  90% { transform: translateY(0); }
   100% { transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lock[data-play] .shackle {
-    animation: none;
+  .lock .shackle {
+    animation: none !important;
+    transform: none !important;
   }
 }
