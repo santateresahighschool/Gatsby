@@ -209,7 +209,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
                     <span
                       className={cn(
                         "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8",
-                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn" : "text-ink-2",
+                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
                       )}
                     >
                       {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden">&nbsp;· Join waitlist</span></> : "Full") : `${left} left`}
