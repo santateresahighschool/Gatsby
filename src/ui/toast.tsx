@@ -77,7 +77,7 @@ function Toast({ t }: { t: ToastItem }) {
       </span>
       {t.action && (
         <button
-          className="-my-2 -mr-2 shrink-0 px-2 py-2 font-medium text-[oklch(0.8_0.08_290)]"
+          className="-my-3 -mr-3 grid min-h-11 shrink-0 place-items-center px-3 font-medium active:opacity-60 text-[oklch(0.8_0.08_290)]"
           onClick={() => {
             dismiss(t.id);
             t.action?.run();

@@ -34,7 +34,7 @@ export function Sheet({
         >
           <div className="mx-auto mb-5 h-[5px] w-9 rounded-full bg-line" />
           <V.Title className="sr-only">{title}</V.Title>
-          {children}
+          <div className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-96px)] overflow-y-auto overscroll-contain">{children}</div>
         </V.Content>
       </V.Portal>
     </V.Root>
