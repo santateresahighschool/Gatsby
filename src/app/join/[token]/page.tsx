@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getJoinInfo } from "@/db/join";
 import { JoinForm } from "@/features/join/join-form";
-import { joinMetadata } from "@/features/join/meta";
+import { joinMetadata, joinPitch } from "@/features/join/meta";
 import { words } from "@/features/join/errors";
 import { signOut } from "@/features/auth/actions";
 import { SignInForm } from "@/features/auth/sign-in-form";
@@ -81,7 +81,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
             </>
           ) : (
             <>
-              <p className="-mt-3 text-center text-ink-2">Sign up for volunteer shifts and track your hours.</p>
+              <p className="-mt-3 text-center text-ink-2">{joinPitch(info.kind)}</p>
               <SignInForm embedded initialEmail="" initialStep="email" initialNotice={null} next={`/join/${token}`} domains={sign?.domains ?? []} shapes={sign?.shapes ?? {}} />
               <p className="text-center text-[13px] leading-5 text-ink-3">
                 By continuing, you agree to the{" "}

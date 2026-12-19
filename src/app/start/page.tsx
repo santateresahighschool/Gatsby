@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         </Link>
         {webmail ? (
           <p className="text-center text-[17px] text-ink-2">
-            <span className="font-medium break-all text-ink">{email}</span>: Gmail can&apos;t start a school. Sign in with your school email, or email us if your school has none.
+            <span className="font-medium break-all text-ink">{email}</span> is a personal address, so it can&apos;t start a school. Sign in with your school email, or email us if your school has none.
           </p>
         ) : (
           <>

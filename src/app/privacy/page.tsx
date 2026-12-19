@@ -25,7 +25,7 @@ export default function Page() {
         {
           heading: "Who we are",
           body: [
-            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while we run the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@ourgatsby.com. We reply within 5 business days and finish any request within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
+            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while we run the service and process the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@ourgatsby.com. We reply within 5 business days and finish any request within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
           ],
         },
         {

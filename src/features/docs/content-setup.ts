@@ -30,7 +30,7 @@ export const SETUP: Doc[] = [
         ],
         steps: [
           "Open Settings and find Invite, or press Command K and choose Invite.",
-          "Copy the Students link and post it in your class page or share the QR code from the checklist. A student who opens it and signs in joins in one tap and picks a grade.",
+          "Copy the Students link and post it in your class page or share the QR code from the checklist. A student who opens it signs in, confirms their name, picks a grade and taps Join.",
           "Copy the Staff link for teachers and advisors. People who open it wait under Waiting for approval until an admin presses Approve, and Decline removes them.",
           "To add a whole class at once instead, use [Import students](/docs/import-students).",
         ],
