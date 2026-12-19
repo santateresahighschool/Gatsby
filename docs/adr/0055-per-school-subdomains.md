@@ -8,7 +8,7 @@ The apex (ourgatsby.com) is the marketing site: the front page, pricing, guides,
 
 `src/proxy.ts` reads the Host header against `NEXT_PUBLIC_ROOT_DOMAIN`. A name under the root that is not a valid slug, or a slug no school holds (one cached lookup a minute per server instance), is a 404 page. Pages for a school (`requirePerson`) open only on that school's own address: the apex, and another school's subdomain, redirect a signed-in person to the same path on their school's subdomain, so another school's data is never rendered under a mismatched host. Sign-in on the apex lands the person on their subdomain after the code step, and Google always returns through the apex, so Supabase's redirect list needs one address. The session cookie is set on `.ourgatsby.com` in production so it covers every subdomain, and stays host-only on `localhost`, where each `<slug>.localhost:3108` signs in on its own. With no root domain set (previews, a bare local run) the app behaves as one site, as before.
 
-Daisy (ourdaisy.com) is a separate product and no longer serves `sths.ourgatsby.com`; that name belongs to Gatsby.
+Daisy (ourdaisy.com) is a separate product and no longer serves `sths.ourgatsby.com`; that name belongs to Gatsby. Printed flyers, PDF footers and calendar feeds still carry Daisy's paths there, so on `sths` only, the proxy 308-redirects requests whose first path segment is a Daisy page (`src/lib/daisy-redirect.ts`: clubs, rpo, share, forms and the rest, none of them a Gatsby route) to the same path and query on ourdaisy.com.
 
 ## Why
 

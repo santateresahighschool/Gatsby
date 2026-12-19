@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
+import { daisyRedirect } from "@/lib/daisy-redirect";
 import { cookieDomain, parseHost } from "@/lib/school-address";
 import type { Database } from "@/lib/supabase/types";
 
@@ -43,6 +44,12 @@ export async function proxy(request: NextRequest) {
   request.headers.set("x-gatsby-path", request.nextUrl.pathname + request.nextUrl.search);
   if (host.kind === "apex") request.headers.set("x-gatsby-apex", "1");
   if (host.kind === "school") request.headers.set("x-gatsby-school", host.slug);
+
+  // Old Daisy links on Santa Teresa's address go back to Daisy (ADR 0055), before any session or database work.
+  if (host.kind === "school") {
+    const daisy = daisyRedirect(host.slug, request.nextUrl.pathname, request.nextUrl.search);
+    if (daisy) return NextResponse.redirect(daisy, 308);
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(
