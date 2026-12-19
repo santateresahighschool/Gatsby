@@ -120,6 +120,9 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
         <Button variant="primary" onClick={() => router.push("/teacher/students/import")} className={btn}>
           Import roster
         </Button>
+        <Button variant="outline" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
+          Copy join link
+        </Button>
       </Step>
       <Step done={done.shift} label="Make your first shift" mode={mode("shift")}>
         <Button variant="primary" onClick={() => openCreate()} className={btn}>
