@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import type { SignupRow } from "@/db/types";
-import { Glyph } from "@/ui/glyph";
+import { Button } from "@/ui/button";
+import { Kbd } from "@/ui/kbd";
 import { toast } from "@/ui/toast";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, duration, hours, range } from "@/lib/time";
@@ -35,10 +36,18 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
         {row && st && (
           <>
             <div className="flex h-11 shrink-0 items-center justify-between px-4">
-              <span className="flex items-center gap-2 text-[13px] text-ink-2">
-                <Glyph state={st.glyph} />
-                {st.label}
-              </span>
+              {row.slot === "waitlist" ? (
+                <span />
+              ) : (
+                <span className="-ml-2 flex items-center gap-0.5">
+                  {(["present", "absent"] as const).map((to) => (
+                    <Button key={to} onClick={() => t.mark([row.id], to)} disabled={row.attendance === to} className="max-[899px]:h-9">
+                      {to === "present" ? "Present" : "Absent"}
+                      <Kbd className="max-[899px]:hidden">{to === "present" ? "A" : "N"}</Kbd>
+                    </Button>
+                  ))}
+                </span>
+              )}
               <button aria-label="Close peek" onClick={onClose} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-line hover:text-ink">
                 <X size={15} strokeWidth={1.5} />
               </button>

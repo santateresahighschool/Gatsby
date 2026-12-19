@@ -144,6 +144,7 @@ export function SignupsView() {
   };
   const onAdd = (s: ShiftWithCounts) => t.openCreate({ title: s.title, location: s.location, start: s.start, end: s.end, capacity: s.capacity, creditRule: s.creditRule });
 
+  const attention = useMemo(() => t.signups.filter((r) => inView("attention", r, sc.tz)).length, [t.signups, sc.tz]);
   const tabs = view === "missing" ? [...TABS, { id: "missing", label: "Missing check-out" }] : TABS;
 
   const shiftFilterMenu = (phone?: boolean) => (
@@ -197,7 +198,7 @@ export function SignupsView() {
           />
         }
       />
-      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:px-5 max-[899px]:pr-3">
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:mb-1 max-[899px]:h-12 max-[899px]:px-5 max-[899px]:pr-3">
         <div className="flex min-w-0 items-center gap-1 max-[899px]:overflow-x-auto">
         {tabs.map((tab) => (
           <button
@@ -206,6 +207,7 @@ export function SignupsView() {
             className={cn("h-7 shrink-0 rounded-control px-2.5 text-[13px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", view === tab.id && "bg-panel font-medium text-ink")}
           >
             {tab.label}
+            {tab.id === "attention" && attention > 0 && <span className="num ml-1.5 text-ink-3">{attention}</span>}
           </button>
         ))}
         </div>
@@ -238,7 +240,7 @@ export function SignupsView() {
           </div>
 
           {visibleSelected.length > 0 && (
-            <div className="rise absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center overflow-x-auto gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
+            <div className="rise absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center gap-0.5 rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.12)]">
               <button aria-label="Clear selection" onClick={clear} className="grid size-7 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
                 <X size={14} strokeWidth={1.5} />
               </button>
@@ -246,11 +248,25 @@ export function SignupsView() {
               <Button onClick={() => mark("present")}>Present</Button>
               <Button onClick={() => mark("absent")}>Absent</Button>
               <Button onClick={() => setBatch("hours")}>Add hours</Button>
-              <Button onClick={() => setBatch("shift")}>Add to shift</Button>
-              <Button onClick={() => setBatch("text")}>Text</Button>
-              <Button onClick={removeTargets} className="text-bad hover:text-bad">
-                Remove
-              </Button>
+              <Popover
+                align="end"
+                className="min-w-40"
+                trigger={(open, toggle) => (
+                  <Button aria-expanded={open} onClick={toggle} className={cn(open && "bg-panel text-ink")}>
+                    More
+                  </Button>
+                )}
+              >
+                {(close) => (
+                  <>
+                    <MenuItem onClick={() => (setBatch("shift"), close())}>Add to shift</MenuItem>
+                    <MenuItem onClick={() => (setBatch("text"), close())}>Text</MenuItem>
+                    <MenuItem onClick={() => (removeTargets(), close())}>
+                      <span className="text-bad">Remove</span>
+                    </MenuItem>
+                  </>
+                )}
+              </Popover>
             </div>
           )}
         </div>
