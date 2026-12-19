@@ -1,0 +1,25 @@
+/* The safety section's lock (ADR 0068 holds: it paints closed and whole, and the lift only plays after). */
+.shackle {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+/* token-ok: a 1.4s illustration, longer than the 120-200ms UI motion tokens */
+.lock[data-play] .shackle {
+  animation: unlatch 1400ms var(--ease) both;
+}
+
+@keyframes unlatch {
+  0% { transform: translateY(0); }
+  28% { transform: translateY(-26%); }
+  56% { transform: translateY(-26%); }
+  76% { transform: translateY(2%); }
+  88% { transform: translateY(-3%); }
+  100% { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock[data-play] .shackle {
+    animation: none;
+  }
+}

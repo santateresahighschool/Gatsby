@@ -69,13 +69,20 @@ export function SiteFooter() {
           </button>
         </div>
       </footer>
-      <div id="why-gatsby" popover="auto" role="note" aria-label="Why Gatsby?" className="fixed inset-x-6 top-auto bottom-[calc(env(safe-area-inset-bottom)+72px)] m-0 ml-auto max-w-[22rem] rounded-[12px] border border-line bg-bg p-5 text-[13px] leading-5 text-ink-2 shadow-[0_12px_32px_-12px_oklch(0.2_0.01_285/0.25)] lg:right-[max(40px,calc((100vw-1120px)/2+40px))] lg:left-auto">
-        Named for Jay Gatsby, who did all of it for Daisy. Our Daisy is{" "}
-        <a href="https://ourdaisy.com" className="font-medium text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
-          ourdaisy.com
-        </a>
-        , the Santa Teresa club hub, so Gatsby exists for the students who run them.
-      </div>
+      <WhyGatsby />
     </>
+  );
+}
+
+// The footer's "Why Gatsby?" note, opened by a native popover button.
+export function WhyGatsby() {
+  return (
+    <div id="why-gatsby" popover="auto" role="note" aria-label="Why Gatsby?" className="fixed inset-x-6 top-auto bottom-[calc(env(safe-area-inset-bottom)+72px)] m-0 ml-auto max-w-[22rem] rounded-[12px] border border-line bg-bg p-5 text-[13px] leading-5 text-ink-2 shadow-[0_12px_32px_-12px_oklch(0.2_0.01_285/0.25)] lg:right-[max(40px,calc((100vw-1120px)/2+40px))] lg:left-auto">
+      Named for Jay Gatsby, who did all of it for Daisy. Our Daisy is{" "}
+      <a href="https://ourdaisy.com" className="font-medium text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
+        ourdaisy.com
+      </a>
+      , the Santa Teresa club hub, so Gatsby exists for the students who run them.
+    </div>
   );
 }

@@ -30,16 +30,11 @@ export const FEATURES: Feature[] = [
   {
     id: "grades",
     title: "Grades go to",
-    body: "Hours become points, and once you confirm the preview they land in your ASB course.",
+    body: "Gatsby connects to your Canvas course and does only what you switch on, so you choose the course, what the hours are worth and whether grades sync at all. Hours become points, and once you confirm the preview they land in the gradebook.",
   },
   {
     id: "staff",
     title: "Staff duties and stipends.",
     body: "Staff take duties the way students take shifts, and their stipend hours go into the same record.",
-  },
-  {
-    id: "free",
-    title: "Free for students, forever.",
-    body: "A student never pays, and their information is never sold, shown to other schools or used for ads.",
   },
 ];

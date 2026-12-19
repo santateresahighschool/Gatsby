@@ -1,4 +1,4 @@
-// The second half of the front page's vignettes: the student portal, grades, staff duties and the free promise.
+// The second half of the front page's vignettes: the student portal, grades and staff duties.
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { sheet, Stage } from "./vignette-parts";
@@ -108,28 +108,6 @@ export function StaffVignette() {
         <div className="flex items-center justify-between border-t border-line py-2">
           <span className="text-[13px] font-medium">Class advisor stipend</span>
           <span className="text-ink-2">10 hours</span>
-        </div>
-      </div>
-    </Stage>
-  );
-}
-
-export function FreeVignette() {
-  return (
-    <Stage>
-      <div className={cn(sheet, "inset-3 flex flex-col justify-center px-5")}>
-        <span className="text-[28px] leading-8 font-semibold tracking-[-0.02em]">$0</span>
-        <div className={cn(s.loop, "mt-4 grid grid-cols-4 gap-2")}>
-          {[9, 10, 11, 12].map((g) => (
-            <span key={g} className="relative flex flex-col items-center gap-1 rounded-[8px] bg-panel py-2">
-              <span className="font-medium">{g}th</span>
-              <span className={cn(s.check, "grid size-4 place-items-center rounded-full bg-ok text-bg")}>
-                <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M3.5 8.5l3 3 6-7" />
-                </svg>
-              </span>
-            </span>
-          ))}
         </div>
       </div>
     </Stage>
