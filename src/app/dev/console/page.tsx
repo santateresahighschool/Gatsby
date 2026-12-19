@@ -13,13 +13,16 @@ export const dynamic = "force-dynamic";
 const VIEWS = { signups: SignupsView, review: ReviewView, calendar: CalendarView, students: StudentsView, today: TodayView };
 
 // The real console over made-up data, for design review shots. Never served in production.
-export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string; waiting?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
-  const View = VIEWS[(await searchParams).v as keyof typeof VIEWS] ?? SignupsView;
+  const q = await searchParams;
+  const View = VIEWS[q.v as keyof typeof VIEWS] ?? SignupsView;
+  // ?waiting=N shows Today's row for staff who asked to join, which a fresh fixture has none of.
+  const setup = q.waiting ? { staff: 1, waiting: Number(q.waiting), studentsIn: 3, canvas: true } : undefined;
   return (
     <FlagsProvider initial={{}} canWrite={false}>
       <TeacherShell {...consoleFixture()}>
-        <View />
+        {q.v === "today" ? <TodayView setup={setup} /> : <View />}
       </TeacherShell>
     </FlagsProvider>
   );
