@@ -1,4 +1,4 @@
-// Gatsby service worker: shows shift reminders sent by web push.
+// Gatsby service worker: shows shift reminders sent by web push and opens the shift on a tap.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -25,8 +25,10 @@ self.addEventListener("notificationclick", (e) => {
   const url = (e.notification.data && e.notification.data.url) || "/shifts";
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
-      const open = all.find((c) => "focus" in c);
-      return open ? open.focus() : self.clients.openWindow(url);
+      // An open app window goes to the shift the reminder is about; focus alone would leave it on whatever tab it was on.
+      const open = all.find((c) => c.url.startsWith(self.location.origin) && "navigate" in c);
+      if (open) return open.navigate(url).then((c) => (c || open).focus(), () => self.clients.openWindow(url));
+      return self.clients.openWindow(url);
     }),
   );
 });
