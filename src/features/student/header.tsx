@@ -9,6 +9,7 @@ import { Switch } from "@/ui/switch";
 import { toast } from "@/ui/toast";
 import { setBoardHidden } from "./actions";
 import { FLUSH_SHEET } from "./fmt";
+import { GradeRow } from "./grade-row";
 import { InstallHint } from "./install-hint";
 import { useViewer } from "./viewer";
 
@@ -40,10 +41,15 @@ export function Header({ title, install }: { title: string; install?: boolean })
         </button>
         <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
           <div className="flex flex-col gap-2">
-            <div className="flex min-h-[52px] items-center justify-between rounded-sheet bg-panel px-4 py-3">
+            <div className="flex min-h-[52px] flex-col justify-center rounded-sheet bg-panel px-4 py-3">
               <span className="min-w-0 break-words font-medium">{me.name}</span>
-              {me.grade && <span className="num shrink-0 pl-3 whitespace-nowrap text-ink-2">Grade {me.grade}</span>}
+              {me.place && <span className="mt-0.5 min-w-0 break-words text-[15px] text-ink-3">{me.place}</span>}
             </div>
+            {install ? (
+              <GradeRow grade={me.grade} onDone={() => setOpen(false)} />
+            ) : (
+              me.grade && <div className="num flex min-h-[52px] items-center rounded-sheet bg-panel px-4 py-3 text-ink-2">Grade {me.grade}</div>
+            )}
             {board && (
               <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-sheet bg-panel px-4 py-3">
                 <span>Show me on the Leaderboard</span>
