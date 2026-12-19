@@ -14,7 +14,6 @@ export type TourStep = {
   line: string;
   phoneLine?: string; // wording when the control is different on a phone
   href?: string; // the section link this step points at
-  target?: string; // the control this step points at when it is not a section link
   behindMore?: boolean; // on a phone the link is inside the More sheet
   page?: string; // the page this step lives on; Resume goes back to it
   clip?: string; // the corner video that teaches this step (clips.ts)
@@ -35,7 +34,6 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "shift",
     clip: "first-shift",
-    target: '[data-tour="new-shift"]',
     allow: "button",
     line: "Make a shift: press C, or click New shift.",
     phoneLine: "Make a shift: tap New shift.",
@@ -95,7 +93,7 @@ export const TOUR_START = "start";
 // Where the spotlight goes, best first: the section link inside an open More sheet, the rail row, the tab bar link, then
 // More itself for the sections that only live behind it.
 export function targetsFor(s: TourStep): string[] {
-  if (!s.href) return s.target ? [s.target] : [];
+  if (!s.href) return [];
   const list = [`[role="dialog"] a[href="${s.href}"]`, `aside a[href="${s.href}"]`, `nav[aria-label="Sections"] a[href="${s.href}"]`];
   if (s.behindMore) list.push(`nav[aria-label="Sections"] button[aria-label="More"]`);
   return list;
@@ -113,12 +111,3 @@ export function shouldStart(opts: { asked: string | null; done: boolean; path: s
   if (opts.asked === "1") return true;
   return opts.path === "/teacher" && opts.shifts === 0 && opts.students === 0;
 }
-
-// A sheet or page slides in by CSS, which no DOM observer sees, so after each change the ring is measured every frame until
-// the motion has had time to finish.
-export const SETTLE_MS = 600;
-export const settling = (now: number, lastChange: number) => now - lastChange < SETTLE_MS;
-
-type Rect = { top: number; left: number; width: number; height: number };
-export const sameBox = (a: Rect | null, b: Rect | null) =>
-  a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
