@@ -17,7 +17,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-[60] flex flex-col items-center gap-2 px-4 lg:inset-x-auto lg:right-5 lg:bottom-5 lg:items-end lg:px-0"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+84px)] z-[60] flex flex-col items-center gap-2 px-4 lg:inset-x-auto lg:right-5 lg:bottom-5 lg:items-end lg:px-0"
     >
       {list.map((t) => (
         <Toast key={t.id} t={t} />
@@ -69,7 +69,7 @@ function Toast({ t }: { t: ToastItem }) {
         move(0, true);
         resume(t.id);
       }}
-      className="enter-up pointer-events-auto flex w-full max-w-sm touch-none items-center justify-between gap-6 rounded-[10px] bg-ink px-4 py-3 text-[16px] text-bg shadow-[0_8px_24px_oklch(0_0_0/0.18)] lg:w-auto lg:min-w-64 lg:touch-auto lg:rounded-menu lg:px-3.5 lg:py-2.5 lg:text-[13px]"
+      className="enter-up pointer-events-auto flex w-fit max-w-[calc(100vw-32px)] touch-none items-center gap-4 rounded-full bg-ink py-1.5 pr-2 pl-4 text-[15px] text-bg shadow-[0_6px_18px_oklch(0_0_0/0.16)] lg:w-auto lg:min-w-64 lg:touch-auto lg:justify-between lg:gap-6 lg:rounded-menu lg:px-3.5 lg:py-2.5 lg:text-[13px]"
     >
       <span className="flex min-w-0 items-center gap-2">
         {t.tone === "error" && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-bad" />}
@@ -77,7 +77,7 @@ function Toast({ t }: { t: ToastItem }) {
       </span>
       {t.action && (
         <button
-          className="-my-3 -mr-3 grid min-h-11 shrink-0 place-items-center px-3 font-medium active:opacity-60 text-[oklch(0.8_0.08_290)]"
+          className="-my-3 -mr-2 lg:-mr-3 grid min-h-11 shrink-0 place-items-center rounded-full px-3 text-[13px] font-medium text-[oklch(0.8_0.08_290)] active:bg-white/10"
           onClick={() => {
             dismiss(t.id);
             t.action?.run();

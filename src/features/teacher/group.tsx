@@ -27,7 +27,7 @@ export function GroupHeader({
   sticky?: boolean;
 }) {
   return (
-    <div className={cn("group/head flex h-8 items-center bg-panel pr-3 pl-3 max-[899px]:h-auto max-[899px]:min-h-12 max-[899px]:py-1", sticky && "sticky top-7 z-10 max-[899px]:top-0")}>
+    <div className={cn("group/head flex h-8 items-center bg-panel pr-3 pl-3 max-[899px]:h-auto max-[899px]:min-h-12 max-[899px]:py-1", sticky && "sticky top-7 z-10 max-[899px]:top-0 max-[899px]:border-b max-[899px]:border-line/70 max-[899px]:shadow-[0_6px_8px_-6px_oklch(0_0_0/0.10)]")}>
       <button onClick={onToggle} aria-expanded={open} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left max-[899px]:min-h-10 max-[899px]:flex-wrap max-[899px]:gap-y-0">
         <ChevronDown
           size={14}

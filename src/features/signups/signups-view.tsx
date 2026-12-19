@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X } from "lucide-react";
+import { ListFilter, X } from "lucide-react";
 import type { ShiftWithCounts, SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
@@ -146,35 +146,45 @@ export function SignupsView() {
 
   const tabs = view === "missing" ? [...TABS, { id: "missing", label: "Missing check-out" }] : TABS;
 
+  const shiftFilterMenu = (phone?: boolean) => (
+    <Popover
+      align={phone ? "end" : "start"}
+      trigger={(open, toggle) =>
+        phone && !shiftFilter ? (
+          <button aria-label="Filter by shift" aria-expanded={open} onClick={toggle} className={cn("grid size-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-panel", open && "bg-panel text-ink")}>
+            <ListFilter size={20} strokeWidth={1.5} />
+          </button>
+        ) : (
+          <Chip active={open || !!shiftParam} onClick={toggle} onClear={shiftParam ? () => setShift(null) : undefined}>
+            {shiftFilter ? `${shiftFilter.title}, ${dayShort(shiftFilter.date)}` : "All shifts"}
+          </Chip>
+        )
+      }
+      className="w-72"
+    >
+          {(close) => (
+            <div className="scroll-y max-h-72">
+              <MenuItem active={!shiftParam} onClick={() => (setShift(null), close())}>
+                All shifts
+              </MenuItem>
+              {t.shifts
+                .filter((s) => t.signups.some((r) => r.shiftId === s.id))
+                .map((s) => (
+                  <MenuItem key={s.id} active={s.id === shiftParam} onClick={() => (setShift(s.id), close())} hint={<span className="num text-ink-3">{dayShort(s.date)}</span>}>
+                    {s.title}
+                  </MenuItem>
+                ))}
+            </div>
+          )}
+        </Popover>
+  );
+
   return (
     <>
       <ViewHeader
         crumbs={shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
-        filters={
-          <Popover
-            trigger={(open, toggle) => (
-              <Chip active={open || !!shiftParam} onClick={toggle} onClear={shiftParam ? () => setShift(null) : undefined}>
-                {shiftFilter ? `${shiftFilter.title}, ${dayShort(shiftFilter.date)}` : "All shifts"}
-              </Chip>
-            )}
-            className="w-72"
-          >
-            {(close) => (
-              <div className="scroll-y max-h-72">
-                <MenuItem active={!shiftParam} onClick={() => (setShift(null), close())}>
-                  All shifts
-                </MenuItem>
-                {t.shifts
-                  .filter((s) => t.signups.some((r) => r.shiftId === s.id))
-                  .map((s) => (
-                    <MenuItem key={s.id} active={s.id === shiftParam} onClick={() => (setShift(s.id), close())} hint={<span className="num text-ink-3">{dayShort(s.date)}</span>}>
-                      {s.title}
-                    </MenuItem>
-                  ))}
-              </div>
-            )}
-          </Popover>
-        }
+        filters={shiftFilterMenu()}
+        desktopOnly
         display={<DisplayOptions chips={[{ id: "grade", label: "Grade", on: cols.grade }, { id: "io", label: "In / out", on: cols.io }, { id: "hours", label: "Hours", on: cols.hours }]} onToggle={(id) => setCols((c) => ({ ...c, [id]: !c[id as keyof Cols] }))} />}
         switcher={
           <Segmented
@@ -187,7 +197,8 @@ export function SignupsView() {
           />
         }
       />
-      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:overflow-x-auto max-[899px]:px-5">
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:px-5 max-[899px]:pr-3">
+        <div className="flex min-w-0 items-center gap-1 max-[899px]:overflow-x-auto">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -197,6 +208,8 @@ export function SignupsView() {
             {tab.label}
           </button>
         ))}
+        </div>
+        <span className="ml-auto min-[900px]:hidden">{shiftFilterMenu(true)}</span>
       </div>
 
       <div className="flex min-h-0 flex-1">

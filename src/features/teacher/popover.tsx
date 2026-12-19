@@ -8,7 +8,9 @@ export function Popover({
   children,
   align = "start",
   className,
+  rootClassName,
 }: {
+  rootClassName?: string;
   trigger: (open: boolean, toggle: () => void) => React.ReactNode;
   children: (close: () => void) => React.ReactNode;
   align?: "start" | "end";
@@ -50,7 +52,7 @@ export function Popover({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className={cn("relative", rootClassName)}>
       {trigger(open, () => setOpen((v) => !v))}
       {open && (
         <div

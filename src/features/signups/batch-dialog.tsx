@@ -1,5 +1,6 @@
 "use client";
 
+import { touchFirst } from "@/lib/keyboard-inset";
 import { useState } from "react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
@@ -43,7 +44,7 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
             done();
           }}
         >
-          <input autoFocus type="number" step="any" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Hours" aria-label="Hours to add" className={`num ${field}`} />
+          <input autoFocus={!touchFirst()} type="number" step="any" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Hours" aria-label="Hours to add" className={`num ${field}`} />
           <Button type="submit" variant="primary" size="md" disabled={!Number(value)}>
             Add
           </Button>
@@ -78,7 +79,7 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
             done();
           }}
         >
-          <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Message" aria-label="Message" className={field} />
+          <input autoFocus={!touchFirst()} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Message" aria-label="Message" className={field} />
           <Button type="submit" variant="primary" size="md" disabled={!value.trim()}>
             Send
           </Button>

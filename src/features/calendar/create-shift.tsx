@@ -7,6 +7,7 @@ import { Dialog } from "@/ui/dialog";
 import { Kbd } from "@/ui/kbd";
 import { Switch } from "@/ui/switch";
 import { cn } from "@/lib/cn";
+import { touchFirst } from "@/lib/keyboard-inset";
 import { useSchoolClock } from "@/lib/school-clock";
 import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
@@ -66,22 +67,22 @@ function Form() {
     >
       <input
         ref={title}
-        autoFocus
+        autoFocus={!touchFirst()}
         value={d.title}
         onChange={(e) => set("title", e.target.value)}
         placeholder="Shift title"
         aria-label="Shift title"
         className="h-14 w-full bg-transparent px-5 text-[17px] max-[899px]:text-[16px] font-medium outline-none placeholder:text-ink-3"
       />
-      <div className="flex flex-wrap gap-1.5 px-5 pb-5">
+      <div className="flex flex-wrap gap-1.5 px-5 pb-5 max-[899px]:grid max-[899px]:grid-cols-2 max-[899px]:gap-2">
         <Field label="Date">
-          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:text-[16px] outline-none" />
+          <input type="date" value={d.date} onChange={(e) => set("date", e.target.value)} className="num w-[128px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Start">
-          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:text-[16px] outline-none" />
+          <input type="time" value={d.start} onChange={(e) => set("start", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="End">
-          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:text-[16px] outline-none" />
+          <input type="time" value={d.end} onChange={(e) => set("end", e.target.value)} className="num w-[112px] bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none" />
         </Field>
         <Field label="Capacity">
           <input
@@ -89,15 +90,15 @@ function Form() {
             min={1}
             value={d.capacity}
             onChange={(e) => set("capacity", Number(e.target.value))}
-            className="num w-10 bg-transparent outline-none"
+            className="num w-10 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none"
           />
         </Field>
-        <Field label="Location">
+        <Field label="Location" className="max-[899px]:col-span-2">
           <input
             value={d.location}
             onChange={(e) => set("location", e.target.value)}
             placeholder="Add"
-            className="w-24 bg-transparent max-[899px]:text-[16px] outline-none placeholder:text-ink-3"
+            className="w-24 bg-transparent max-[899px]:w-full max-[899px]:min-w-0 max-[899px]:text-[16px] outline-none placeholder:text-ink-3"
           />
         </Field>
         {recurring && (
@@ -118,25 +119,26 @@ function Form() {
           ]}
           current={d.creditRule}
           onPick={(v) => set("creditRule", v)}
+          className={!recurring ? "max-[899px]:col-span-2" : undefined}
         />
       </div>
-      <div className="flex h-14 items-center gap-5 border-t border-line px-5">
+      <div className="flex h-14 items-center gap-5 border-t border-line px-5 max-[899px]:sticky max-[899px]:bottom-0 max-[899px]:bg-bg">
         <label className="ml-auto flex items-center gap-2 text-[13px] text-ink-2">
           <Switch checked={another} onChange={setAnother} label="Create another" />
           Create another
         </label>
         <Button type="submit" variant="primary" size="md" disabled={!valid}>
           Create shift
-          <Kbd className="border-white/25 bg-transparent text-white/70">⌘↵</Kbd>
+          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">⌘↵</Kbd>
         </Button>
       </div>
     </form>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <label className="flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent">
+    <label className={cn("flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent", className)}>
       <span className="text-ink-3">{label}</span>
       {children}
     </label>
@@ -149,7 +151,9 @@ function Menu<T extends string>({
   options,
   current,
   onPick,
+  className,
 }: {
+  className?: string;
   label: string;
   value: string;
   options: { id: T; label: string }[];
@@ -158,15 +162,16 @@ function Menu<T extends string>({
 }) {
   return (
     <Popover
+      rootClassName={className}
       trigger={(open, toggle) => (
         <button
           type="button"
           onClick={toggle}
-          className={cn("flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel", open && "bg-panel")}
+          className={cn("flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel", open && "bg-panel", "max-[899px]:w-full")}
         >
           <span className="text-ink-3">{label}</span>
           {value}
-          <ChevronDown size={12} strokeWidth={1.5} className="text-ink-3" />
+          <ChevronDown size={12} strokeWidth={1.5} className="text-ink-3 max-[899px]:ml-auto" />
         </button>
       )}
     >
