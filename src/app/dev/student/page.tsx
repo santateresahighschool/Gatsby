@@ -55,15 +55,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           ) : v === "long-hours" ? (
             <HoursView total={4.5} goal={20} term="Fall 2026" items={longItems} next={null} />
           ) : v === "long-board" ? (
-            <LeaderboardView rows={longRows} viewerId={me.id} />
+            <LeaderboardView rows={longRows} viewerId={me.id} goal={25} term="Fall 2026" />
           ) : v === "nograde" ? (
-            <LeaderboardView rows={students.map((r) => (r.id === me.id ? { ...r, grade: null as never } : r))} viewerId={me.id} />
+            <LeaderboardView rows={students.map((r) => (r.id === me.id ? { ...r, grade: null as never } : r))} viewerId={me.id} goal={25} term="Fall 2026" />
           ) : v === "empty" ? (
             <HoursView total={0} goal={20} term="Fall 2026" items={[]} next={null} />
           ) : v === "hours" ? (
             <HoursView total={4.5} goal={20} term="Fall 2026" items={items} next={null} booked={6} />
+          ) : v === "board-zero" ? (
+            <LeaderboardView rows={students.map((r) => (r.id === me.id ? { ...r, hours: 0 } : r))} viewerId={me.id} goal={25} term="Fall 2026" />
           ) : v === "leaderboard" ? (
-            <LeaderboardView rows={students} viewerId={me.id} />
+            <LeaderboardView rows={students} viewerId={me.id} goal={25} term="Fall 2026" />
           ) : (
             <ShiftsView shifts={upcoming} mine={mine} />
           )}

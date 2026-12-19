@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { StudentWithHours } from "@/db";
 import { cn } from "@/lib/cn";
@@ -8,8 +9,9 @@ import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { fmtHours } from "./fmt";
 import { catchUpLine } from "./board-text";
 import { Header, Pills } from "./header";
+import { goalShare } from "./goal-share";
 
-export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
+export function LeaderboardView({ rows, viewerId, goal = 0, term = "" }: { rows: StudentWithHours[]; viewerId: string; goal?: number; term?: string }) {
   const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
   const hasGrade = viewer.grade !== null && viewer.grade !== undefined;
   const [pick, setScope] = useDeviceChoice<"grade" | "school">("gatsby.board", "grade", ["grade", "school"]);
@@ -63,6 +65,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   return (
     <div>
       <Header title="Leaderboard" install />
+      {term && <p className="px-5 text-ink-3">{term}</p>}
       {hasGrade && (
         <Pills
           value={scope}
@@ -77,7 +80,12 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your adviser." : "No one yet."}</p>}
         {list.map((r) => (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
-            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />
+            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
+            {r.me && r.hours === 0 && (
+              <Link href="/shifts" className="-mx-5 flex min-h-11 items-center px-5 font-medium text-accent active:opacity-60">
+                Sign up for a shift to get on the board
+              </Link>
+            )}
           </div>
         ))}
       </div>
@@ -90,7 +98,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
           )}
         >
           <div className="mx-auto min-[900px]:max-w-[1000px] min-[900px]:px-5">
-            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} />
+            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
           </div>
         </div>
       )}
@@ -103,9 +111,9 @@ const BOTTOM = 76;
 
 type Line = { id: string; label: string; rank: string; hours: number; me: boolean };
 
-function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string | null }) {
+function Row({ r, ranks, catchUp, goal }: { r: Line; ranks: boolean; catchUp: string | null; goal: number }) {
   return (
-    <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
+    <div className={cn("relative -mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
       <div className="flex min-w-0 items-center">
         {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3 max-[259px]:w-8">{r.rank}</span>}
         <div className="min-w-0 py-2">
@@ -113,7 +121,12 @@ function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string |
           {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
         </div>
       </div>
-      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)}</span>
+      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)} h</span>
+      {r.me && goal > 0 && r.hours > 0 && (
+        <div role="img" aria-label={`${fmtHours(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-0.5 overflow-hidden rounded-full bg-line">
+          <div className="fill h-full bg-accent" style={{ transform: `scaleX(${goalShare(r.hours, goal)})` }} />
+        </div>
+      )}
     </div>
   );
 }
