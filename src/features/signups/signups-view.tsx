@@ -151,8 +151,8 @@ export function SignupsView() {
     <Popover
       align={phone ? "end" : "start"}
       trigger={(open, toggle) =>
-        phone && !shiftFilter ? (
-          <button aria-label="Filter by shift" aria-expanded={open} onClick={toggle} className={cn("grid size-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-panel", open && "bg-panel text-ink")}>
+        phone ? (
+          <button aria-label="Filter by shift" aria-expanded={open} onClick={toggle} className={cn("grid size-11 shrink-0 place-items-center rounded-full text-ink-3 active:bg-panel", (open || !!shiftParam) && "bg-panel text-ink")}>
             <ListFilter size={20} strokeWidth={1.5} />
           </button>
         ) : (
@@ -183,9 +183,10 @@ export function SignupsView() {
   return (
     <>
       <ViewHeader
-        crumbs={shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
+        crumbs={shiftParam && shiftFilter ? [{ label: "Signups", href: "/teacher/signups" }, shiftFilter.title] : ["Signups"]}
         filters={shiftFilterMenu()}
         desktopOnly
+        switcherTop
         display={<DisplayOptions chips={[{ id: "grade", label: "Grade", on: cols.grade }, { id: "io", label: "In / out", on: cols.io }, { id: "hours", label: "Hours", on: cols.hours }]} onToggle={(id) => setCols((c) => ({ ...c, [id]: !c[id as keyof Cols] }))} />}
         switcher={
           <Segmented
@@ -198,18 +199,28 @@ export function SignupsView() {
           />
         }
       />
-      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:mb-1 max-[899px]:h-12 max-[899px]:px-5 max-[899px]:pr-3">
-        <div className="flex min-w-0 items-center gap-1 max-[899px]:overflow-x-auto">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setView(tab.id)}
-            className={cn("h-7 shrink-0 rounded-control px-2.5 text-[13px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", view === tab.id && "bg-panel font-medium text-ink")}
-          >
-            {tab.label}
-            {tab.id === "attention" && attention > 0 && <span className="num ml-1.5 text-ink-3">{attention}</span>}
-          </button>
-        ))}
+      <div className="flex h-10 shrink-0 items-center gap-1 px-3 max-[899px]:h-12 max-[899px]:gap-0 max-[899px]:pr-4 max-[899px]:pl-2">
+        <div className="flex min-w-0 items-center gap-1 max-[899px]:gap-0 max-[899px]:overflow-x-auto">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setView(tab.id)}
+              aria-current={view === tab.id || undefined}
+              className="group/tab shrink-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-accent max-[899px]:h-11 max-[899px]:rounded-full max-[899px]:px-0.5"
+            >
+              <span className={cn("flex h-7 items-center rounded-control px-2.5 text-[13px] text-ink-2 group-hover/tab:bg-panel max-[899px]:h-9 max-[899px]:rounded-full max-[899px]:px-2 max-[899px]:text-[15px]", view === tab.id && "bg-panel font-medium text-ink")}>
+                {tab.id === "attention" ? (
+                  <>
+                    <span className="max-[359px]:hidden">{tab.label}</span>
+                    <span className="min-[360px]:hidden">Attention</span>
+                  </>
+                ) : (
+                  tab.label
+                )}
+                {tab.id === "attention" && attention > 0 && <span className="num ml-1.5 text-ink-3">{attention}</span>}
+              </span>
+            </button>
+          ))}
         </div>
         <span className="ml-auto min-[900px]:hidden">{shiftFilterMenu(true)}</span>
       </div>
