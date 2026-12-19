@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, inkPill, pill } from "@/features/home/site-chrome";
 import { getMe, homeFor } from "@/features/auth/session";
-import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
 import { Wordmark } from "@/ui/wordmark";
 
 export const metadata: Metadata = { title: "Page not found" };
@@ -20,10 +20,8 @@ export default async function NotFound() {
       <main className="student mx-auto flex min-h-dvh max-w-[430px] flex-col items-center justify-center gap-6 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">
         <Wordmark className="text-[28px]" />
         <h1 className="display text-[28px] leading-9">That page isn&apos;t here.</h1>
-        <Link href={home} className="contents">
-          <Button variant="ink" size="lg" tabIndex={-1}>
-            {back[home]}
-          </Button>
+        <Link href={home} className={buttonVariants({ variant: "ink", size: "lg" })}>
+          {back[home]}
         </Link>
       </main>
     );

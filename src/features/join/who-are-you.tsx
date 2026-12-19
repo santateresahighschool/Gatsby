@@ -8,6 +8,7 @@ import { SUPPORT_EMAIL } from "@/features/schools/copy";
 import { field } from "@/features/schools/timezone-field";
 import { cn } from "@/lib/cn";
 import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
 import { inviteToken } from "./invite-link";
 
 const choice = "h-16 flex-col !items-start justify-center gap-0 px-5 text-left";
@@ -56,11 +57,9 @@ export function WhoAreYou({ webmail }: { webmail: boolean }) {
           <span className={sub}>For ASB advisers</span>
         </Button>
       ) : (
-        <Link href="/start" className="contents">
-          <Button variant="outline" tabIndex={-1} className={choice}>
-            <span className="text-[17px]">I&apos;m setting up Gatsby for my school</span>
-            <span className={sub}>For ASB advisers</span>
-          </Button>
+        <Link href="/start" className={buttonVariants({ variant: "outline", className: choice })}>
+          <span className="text-[17px]">I&apos;m setting up Gatsby for my school</span>
+          <span className={sub}>For ASB advisers</span>
         </Link>
       )}
       {webmail && open === "start" && (

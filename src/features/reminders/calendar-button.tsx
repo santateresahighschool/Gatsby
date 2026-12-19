@@ -1,7 +1,7 @@
 "use client";
 
 import { useSchoolClock } from "@/lib/school-clock";
-import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
 import { buildIcs, googleCalendarUrl, zonedToDate, type CalendarShift } from "./ics";
 
 type Shift = { id: string; title: string; date: string; start: string; end: string; location: string };
@@ -25,15 +25,11 @@ export function CalendarButton({ shift }: { shift: Shift }) {
 
   return (
     <div className="mb-3 grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 min-[900px]:mb-0 min-[900px]:mr-auto min-[900px]:flex min-[900px]:gap-2">
-      <a href={googleCalendarUrl(cal, tz)} target="_blank" rel="noreferrer" className="contents">
-        <Button size="sheet" variant="outline" tabIndex={-1} className="px-2">
-          Google Calendar
-        </Button>
+      <a href={googleCalendarUrl(cal, tz)} target="_blank" rel="noreferrer" className={buttonVariants({ size: "sheet", variant: "outline", className: "px-2" })}>
+        Google Calendar
       </a>
-      <a href={ics} download="gatsby-shift.ics" className="contents">
-        <Button size="sheet" variant="outline" tabIndex={-1} className="px-2">
-          Other calendar
-        </Button>
+      <a href={ics} download="gatsby-shift.ics" className={buttonVariants({ size: "sheet", variant: "outline", className: "px-2" })}>
+        Other calendar
       </a>
     </div>
   );

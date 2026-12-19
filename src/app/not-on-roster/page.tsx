@@ -5,7 +5,7 @@ import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
 import { CLAIMED } from "@/features/join/errors";
 import { WhoAreYou } from "@/features/join/who-are-you";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
 
 export const metadata = { title: "Welcome to Gatsby" };
 
@@ -53,10 +53,8 @@ export default async function Page({
         ) : (
           <>
             {why === "pending" && (
-              <Link href="/sign-in" className="contents">
-                <Button variant="ink" size="lg" tabIndex={-1}>
-                  Check again
-                </Button>
+              <Link href="/sign-in" className={buttonVariants({ variant: "ink", size: "lg" })}>
+                Check again
               </Link>
             )}
             {several && (
