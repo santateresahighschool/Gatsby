@@ -28,7 +28,7 @@ function words(reason: string, retryAt?: string): string {
         ? `Too many codes. Try again at ${clock.format(new Date(retryAt))}.`
         : "Too many codes. Try again later.";
     default:
-      return "Email isn't sending right now. Ask your admin for a code.";
+      return "Email isn't sending right now. Try again in a minute.";
   }
 }
 
@@ -140,7 +140,7 @@ export function EmailForm({
             <span className="font-medium text-ink">{suggestion}</span>?
           </button>
         ) : valid && offShape(email, shapes) ? (
-          <p className="text-base text-ink-2">That doesn&apos;t look like a student address. Check it for a typo.</p>
+          <p className="text-base text-ink-2">Student emails at this school look different from this one. Check for a typo.</p>
         ) : remembered ? (
           <button
             type="button"
@@ -154,7 +154,7 @@ export function EmailForm({
             }}
             className="min-h-11 self-start text-left text-base text-ink-2"
           >
-            Not you
+            Use a different email
           </button>
         ) : null}
       </div>

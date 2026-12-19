@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanCode, cleanNext, normalizeEmail, offShape, safeNext, suggestEmail } from "./email.ts";
+import { cleanCode, cleanNext, inAppBrowser, normalizeEmail, offShape, safeNext, schoolDomains, signInHeading, signInHref, suggestEmail } from "./email.ts";
 
 test("pasted codes keep only the digits", () => {
   assert.equal(cleanCode("Your code is 482 913"), "482913");
@@ -68,4 +68,46 @@ test("the shape applies only to the domain that publishes it, and a bad pattern 
   assert.equal(offShape("jsmith", SHAPES), false);
   assert.equal(offShape("jsmith@students.esuhsd.org", {}), false);
   assert.equal(offShape("jsmith@students.esuhsd.org", { "students.esuhsd.org": "([" }), false);
+});
+
+test("on the apex a mailbox typo gets a fix and a bare username gets none", () => {
+  assert.equal(suggestEmail("jsmith@gmial.com", []), "jsmith@gmail.com");
+  assert.equal(suggestEmail("jsmith@gmail.con", []), "jsmith@gmail.com");
+  assert.equal(suggestEmail("jsmith@yahooo.com", []), "jsmith@yahoo.com");
+  assert.equal(suggestEmail("jsmith", []), null);
+  assert.equal(suggestEmail("jsmith@gmail.com", []), null);
+});
+
+test("the apex never suggests another school's domain", () => {
+  assert.equal(suggestEmail("jsmith@students.esuhsd.org", []), null);
+  assert.equal(suggestEmail("jsmith@student.esuhsd.org", []), null);
+});
+
+test("a school's own address offers only that school's domains, students first", () => {
+  const row = { student_domains: ["Students.Mine.org"], staff_domains: ["mine.org", "students.mine.org"], student_email_shape: "^[a-z]+$" };
+  assert.deepEqual(schoolDomains(row), { domains: ["students.mine.org", "mine.org"], shapes: { "students.mine.org": "^[a-z]+$" } });
+  assert.deepEqual(schoolDomains(null), { domains: [], shapes: {} });
+});
+
+test("a signed-out visit keeps the page it wanted", () => {
+  assert.equal(signInHref("/teacher/review?x=1"), "/sign-in?next=%2Fteacher%2Freview%3Fx%3D1");
+  assert.equal(signInHref("/"), "/sign-in");
+  assert.equal(signInHref(""), "/sign-in"); // signing out with no next lands on sign-in, not the front page
+  assert.equal(signInHref("//evil.com"), "/sign-in");
+  assert.equal(signInHref(undefined), "/sign-in");
+});
+
+test("the sign-in heading follows where the person was headed", () => {
+  assert.equal(signInHeading("/join/abc").title, "Sign in to join your school");
+  assert.equal(signInHeading("/c/123456").title, "Sign in to check in");
+  assert.equal(signInHeading("/kiosk").title, "Sign in to check in");
+  assert.equal(signInHeading("/start").title, "Start your school");
+  assert.equal(signInHeading("").title, "Sign in to Gatsby");
+});
+
+test("app browsers are named and ordinary browsers are not", () => {
+  assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit Mobile/15E148 Instagram 300.0"), "Instagram");
+  assert.equal(inAppBrowser("Mozilla/5.0 (Linux; Android 14; Pixel; wv) Chrome/120"), "This app");
+  assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) AppleWebKit Version/17 Mobile/15E148 Safari/604.1"), null);
+  assert.equal(inAppBrowser("Mozilla/5.0 (iPhone) FxiOS/120 Mobile/15E148 Safari/605.1"), null);
 });
