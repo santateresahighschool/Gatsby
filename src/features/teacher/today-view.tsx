@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
-import { Monitor } from "lucide-react";
-import { openKioskWindow } from "@/features/kiosk/kiosk-menu";
+import { ExternalLink } from "lucide-react";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
@@ -103,24 +102,17 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                       g.id !== "done" && g.id !== "soon" && (
                         <Link
                           href={`/kiosk/${s.id}`}
+                          target="_blank"
+                          rel="noopener"
                           className={cn(
-                            "relative z-10 rounded-control px-2 text-[12px] text-ink-2 hover:bg-line hover:text-ink",
-                            g.id === "live" ? "opacity-100" : "opacity-0 group-hover/row:opacity-100",
+                            "relative z-10 flex items-center gap-1 rounded-control px-2 text-[12px] text-ink-2 hover:bg-line hover:text-ink",
+                            g.id === "live" ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100",
                           )}
                         >
                           Open kiosk
+                          <ExternalLink size={11} strokeWidth={1.5} className="text-ink-3" />
                         </Link>
                       )
-                    )}
-                    {g.id === "live" && (
-                      <button
-                        aria-label="Open kiosk in a new window"
-                        title="Open kiosk in a new window"
-                        onClick={() => openKioskWindow(s.id)}
-                        className="relative z-10 ml-1 flex items-center rounded-control px-1.5 text-ink-3 hover:bg-line hover:text-ink"
-                      >
-                        <Monitor size={14} strokeWidth={1.5} />
-                      </button>
                     )}
                   </span>
                   <span className="num text-right text-ink-2 max-[899px]:hidden">{g.id === "live" ? `${s.checkedIn} here` : ""}</span>
