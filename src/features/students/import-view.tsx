@@ -39,11 +39,12 @@ function sheetOf(all: string[][], source: string, head = looksLikeHeader(all[0],
   return { all, head, source, fill: "", map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [], source, fill: "" }).slice(0, 20))) };
 }
 
-export function ImportView({ staff = false, canvas, studentToken }: { staff?: boolean; canvas: string | null; studentToken?: string }) {
+export function ImportView({ staff = false, canvas, studentToken, typing = false }: { staff?: boolean; canvas: string | null; studentToken?: string; typing?: boolean }) {
   const router = useRouter();
   const { shifts } = useTeacher();
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
+  const [typed, setTyped] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const latest = useRef<Sheet | null>(null);
@@ -161,7 +162,7 @@ export function ImportView({ staff = false, canvas, studentToken }: { staff?: bo
         {(state.kind === "idle" || state.kind === "error") && (
           <div className="flex flex-1 flex-col gap-3 p-4">
             {staff ? null : canvas ? (
-              <Button variant="primary" size="md" autoFocus onClick={pull} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
+              <Button variant="primary" size="md" autoFocus={!typing} onClick={pull} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
                 Pull students from Canvas
               </Button>
             ) : (
@@ -193,6 +194,23 @@ export function ImportView({ staff = false, canvas, studentToken }: { staff?: bo
                 </span>
               </span>
             </button>
+            <form
+              onSubmit={(e) => (e.preventDefault(), typed.trim() && (read(typed), setTyped("")))}
+              className="flex flex-col items-start gap-2 max-[899px]:items-stretch"
+            >
+              <textarea
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                autoFocus={typing}
+                rows={3}
+                aria-label="Type or paste names and emails"
+                placeholder={staff ? "Name, email" : "Name, email, grade"}
+                className="w-full rounded-control border border-line bg-transparent p-2 text-[13px] text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-accent max-[899px]:text-[16px]"
+              />
+              <Button type="submit" variant="outline" disabled={!typed.trim()} className="max-[899px]:h-11 max-[899px]:px-4 max-[899px]:text-[16px]">
+                Review
+              </Button>
+            </form>
             {!staff && studentToken && (
               <Button variant="outline" onClick={() => void copy(studentToken)} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
                 Copy student link
