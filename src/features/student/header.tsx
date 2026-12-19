@@ -57,16 +57,33 @@ export function Header({ title, install, account }: { title: string; install?: b
                 <Switch checked={!hidden} onChange={(v) => hide(!v)} label="Show me on the Leaderboard" />
               </div>
             )}
-            <form action={signOut}>
-              <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
-                Sign out
-              </button>
-            </form>
+            <SignOut />
           </div>
         </Sheet>
       </header>
       {install && <InstallHint />}
     </>
+  );
+}
+
+// Signing back in takes an emailed code, so the first tap only asks; the form action runs from the confirming button.
+function SignOut() {
+  const [ask, setAsk] = useState(false);
+  if (!ask)
+    return (
+      <button type="button" onClick={() => setAsk(true)} className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
+        Sign out
+      </button>
+    );
+  return (
+    <form action={signOut} className="grid grid-cols-2 gap-2">
+      <button type="button" autoFocus onClick={() => setAsk(false)} className="flex h-[52px] items-center justify-center rounded-sheet bg-panel px-4 font-medium active:opacity-60">
+        Cancel
+      </button>
+      <button type="submit" className="flex h-[52px] items-center justify-center rounded-sheet bg-panel px-4 font-medium text-bad active:opacity-60">
+        Sign out?
+      </button>
+    </form>
   );
 }
 
