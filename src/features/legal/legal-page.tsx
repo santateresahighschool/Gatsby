@@ -3,8 +3,8 @@ import { Wordmark } from "@/ui/wordmark";
 
 export type Section = { heading: string; body: React.ReactNode[] };
 
-// A public, readable page for the privacy policy and the terms. No sign-in, no app chrome beyond a way home.
-export function LegalPage({ title, effective, intro, sections }: { title: string; effective: string; intro: string; sections: Section[] }) {
+// A public, readable page for the privacy policy, the terms and the student data pages. No sign-in, no app chrome beyond a way home.
+export function LegalPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: Section[] }) {
   return (
     <div className="student mx-auto flex min-h-dvh max-w-[640px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <header>
@@ -15,7 +15,7 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
       <main className="flex flex-1 flex-col gap-8 pt-10 pb-16">
         <div className="flex flex-col gap-2">
           <h1 className="display text-[28px] leading-9">{title}</h1>
-          <p className="num text-ink-3">Effective {effective}</p>
+          <p className="num text-ink-3">Last updated {updated}</p>
           <p className="pt-2 text-[17px] leading-7 text-ink-2">{intro}</p>
         </div>
         {sections.map((s) => (

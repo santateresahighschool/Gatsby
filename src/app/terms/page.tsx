@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Terms"
-      effective="December 18, 2026"
+      updated="December 18, 2026"
       intro="Gatsby is run by Antiwhisper for the schools and organizations that use it. By signing in you agree to these plain rules."
       sections={[
         {
@@ -33,8 +33,29 @@ export default function Page() {
           body: ["Text reminders are optional and go only to a number you confirm. Reply STOP to any text to end them, and message and data rates may apply. Gatsby emails only the sign-in code you ask for."],
         },
         {
+          heading: "For schools and districts",
+          body: [
+            "The staff member who starts a school on Gatsby confirms that a teacher or administrator there approves its use for people with the school's email addresses, and the school decides who is on its roster. The school owns its students' records. Antiwhisper holds them only to run Gatsby for the school, under the school's direction, as a school official under FERPA, and the school gives any consent that COPPA asks of it for students under 13. We never sell student information, use it for advertising or build profiles from it, we delete it when the school asks or stops using Gatsby, and we tell the school promptly if it is ever exposed.",
+            <>
+              The details, and our side of the California student data privacy agreement that a district can countersign, are on the{" "}
+              <Link href="/student-data" className="font-medium text-ink underline decoration-line underline-offset-4">
+                student data page
+              </Link>
+              . If a district signs a data privacy agreement with us, that agreement wins wherever it differs from these terms.
+            </>,
+          ],
+        },
+        {
+          heading: "Price",
+          body: ["Students never pay. Schools use Gatsby free while it is in beta, and we will give a school at least 30 days of notice before asking it to pay for anything, so nothing is ever charged without the school agreeing to it first."],
+        },
+        {
+          heading: "Ending",
+          body: ["A school can stop using Gatsby whenever it likes and ask us to export or delete its data, and a student or parent can ask the same for their own record. We may suspend a school or account that abuses the service, sends spam or puts other schools at risk, and we will say why."],
+        },
+        {
           heading: "As is",
-          body: ["Gatsby is provided as is. Schedules and hours can contain mistakes, the service can be down, and Antiwhisper or your school or organization may change or stop it. Nothing here limits any right you have under the law."],
+          body: ["Gatsby is provided as is. Schedules and hours can contain mistakes, the service can be down, and Antiwhisper or your school or organization may change or stop it. To the extent the law allows, Antiwhisper is not responsible for indirect losses from using Gatsby, and nothing here limits any right you have under the law. These terms are governed by California law. If they change, the new version is posted here with a new date."],
         },
         {
           heading: "Privacy and contact",

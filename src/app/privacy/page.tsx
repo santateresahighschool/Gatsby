@@ -19,13 +19,13 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy policy"
-      effective="December 18, 2026"
+      updated="December 18, 2026"
       intro="Gatsby is a sign-up, check-in and volunteer hours product that Antiwhisper runs for the schools and organizations that use it. This page says exactly what it collects, including the Google account data it receives when you sign in with Google, why, who handles it for us, how long it is kept, and how to have it removed."
       sections={[
         {
           heading: "Who we are",
           body: [
-            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while Antiwhisper runs the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@antiwhisper.com. We answer within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
+            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while Antiwhisper runs the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@antiwhisper.com. We reply within 5 business days and finish any request within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
           ],
         },
         {
@@ -71,7 +71,7 @@ export default function Page() {
               items={[
                 "Roster details: your name, email address and role, and for students your grade level, loaded by your school or organization from its roster. This is also how an email sign-in code is matched to you.",
                 "Shift activity: the shifts you sign up for, waitlist spots and cancellations, the times you check in and check out and the way you were checked in (the door code, a poster code, the kiosk or a teacher or admin), the hours credited to you, and any notes or hours you ask the admins to review.",
-                "Check-in and the kiosk: the kiosk is a screen at the door that shows a rotating code. We record who checked in with it and when. Gatsby does not record your location. The kiosk's own network address is kept while the kiosk is in use and deleted 30 days after its last use.",
+                "Check-in and the kiosk: the kiosk is a screen at the door that shows a rotating code. We record who checked in with it and when. Gatsby does not record your location. The kiosk's own network address is kept while the kiosk is in use and deleted 30 days after its last use. When you scan a code with your own phone, we briefly keep your phone's network address, its browser description and a random device identifier stored in a cookie, so one phone cannot check in a crowd, and delete them within a day.",
                 "A mobile phone number, only if you opt in and confirm it with a code, so Gatsby can text you shift reminders and check-out prompts. We keep the number, the time and source of your opt-in, the text messages we send, and any reply you send. Teachers see only whether you opted in, never the number. The number is deleted when you turn texts off, reply STOP, or are removed from Gatsby. After a STOP we keep only a one-way fingerprint of the number, so we never text it again. A school may also load a staff member's number from its roster; it is never texted without an opt-in and the staff member can remove it by replying STOP.",
                 "If you turn on notifications in your browser, the notification address and keys that your browser gives us, and the browser's description of itself, so Gatsby can send you a push reminder. The browser description is deleted after 30 days.",
                 "Canvas data: for students, the ID of your Canvas account and how it was matched to you, and the grade score computed from your confirmed hours.",
@@ -105,7 +105,7 @@ export default function Page() {
                 "Cloudflare runs Turnstile, the check that keeps bots out of the sign-in and start-a-school forms. It receives your browser's request to load the check, and it can see network address and browser details as part of that. Our server also sends Cloudflare the check's result token and your network address to confirm it.",
                 "The push service built into your browser, run by a company such as Apple, Google, Microsoft or Mozilla, delivers a push reminder, but only if you turn notifications on. It receives the notification address and keys your browser gave us and the text of the reminder.",
                 "Canvas, the learning management system of a school that connects it, supplies the student list and receives each student's grade score, so it can be posted in the school's own course.",
-                "Google provides the Continue with Google option and receives only what a sign-in request involves.",
+                "Google provides the Continue with Google option, serving its sign-in button on the sign-in page, and receives only what that button and a sign-in request involve.",
               ]}
             />,
             "Inside the school, information is visible only to the people who need it: you see your own, and the admins of your school or organization, and the staff and officers they authorize, see what they need to run shifts and hours. Beyond all of these, we share information only when the law requires it, to protect the safety of a student, or if another operator takes over running Gatsby.",
@@ -115,7 +115,15 @@ export default function Page() {
           heading: "Students, parents and FERPA",
           body: [
             "Most Gatsby users are students under 18. Gatsby is used only as part of a school's activities program and at the school's direction. The school, not the student, decides to use it, and acts as the consenting party in the place of a parent for this school purpose, consistent with the Children's Online Privacy Protection Act (COPPA). Under the Family Educational Rights and Privacy Act (FERPA), the school uses Gatsby, and Antiwhisper acts as a school official with a legitimate educational interest, and the information stays under the school's direction. Student information is not used for advertising, is not used to build profiles beyond the school's own purposes, and is never sold, in line with California's Student Online Personal Information Protection Act (SOPIPA). Gatsby does not ask for more information than the activity needs.",
+            "Gatsby is built for high schools. If a school uses it with a student under 13, the school gives consent for that school purpose in place of the parent, as the Federal Trade Commission's COPPA guidance allows, and we use that student's information only for the school and never for any commercial purpose of our own. We do not knowingly collect information from a child under 13 outside a school's use of Gatsby, and if we learn we have, we delete it.",
             "A parent or guardian may ask the school or its admins, or us directly, to review what Gatsby holds about their student, correct it, turn off texts, or delete it, and may refuse any further collection. Email hello@antiwhisper.com.",
+            <>
+              Schools and districts can read our full student data commitments, and our side of the California student data privacy agreement, on the{" "}
+              <Link href="/student-data" className="font-medium text-ink underline decoration-line underline-offset-4">
+                student data page
+              </Link>
+              .
+            </>,
           ],
         },
         {
@@ -129,18 +137,29 @@ export default function Page() {
           body: [
             "Hours and signups are kept while a student is enrolled or a staff member works at the school or organization, because the hours count toward grades and stipends. They are deleted when the school no longer needs them or when you ask, as described below. Some records are deleted on a schedule: text messages after 180 days, door scans and check-out questions after 90 days, staff alerts after 180 days, settings history and paper scans after 1 year, and a device's IP address and browser details after 30 days. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
             "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing hello@antiwhisper.com from the address you signed in with or having a parent or guardian do so. You can also turn off texts by replying STOP, which deletes your number, and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what your school or organization must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
+            <>
+              To start a request now, email us to{" "}
+              <a href={`mailto:hello@antiwhisper.com?subject=${encodeURIComponent("Gatsby data export request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
+                get a copy of your data
+              </a>{" "}
+              or to{" "}
+              <a href={`mailto:hello@antiwhisper.com?subject=${encodeURIComponent("Gatsby data deletion request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
+                delete it
+              </a>
+              . A copy comes back as a spreadsheet of your profile, signups, check-ins and hours.
+            </>,
           ],
         },
         {
           heading: "Cookies and similar storage",
           body: [
-            "Gatsby sets only the cookies it needs. One keeps you signed in and is refreshed as you use the app, and a second, lasting ten minutes, remembers which page you were going to while you sign in with Google. Your browser also remembers the last email you typed on the sign-in page so you do not have to type it again, and a service worker lets your browser show push reminders if you turn them on. Gatsby has no advertising, no analytics and no tracking tools, and it does not follow you to other sites.",
+            "Gatsby sets only the cookies it needs. One keeps you signed in and is refreshed as you use the app, and a second, lasting ten minutes, remembers which page you were going to while you sign in with Google. Scanning a check-in code sets a ten-minute cookie that holds the scan while you sign in, and a device cookie with a random identifier, so Gatsby can tell that check-ins come from different phones. Your browser also remembers the last email you typed on the sign-in page so you do not have to type it again, and a service worker lets your browser show push reminders if you turn them on. Gatsby has no advertising, no analytics and no tracking tools, and it does not follow you to other sites, so a browser's Do Not Track signal changes nothing about what it collects.",
           ],
         },
         {
           heading: "Changes to this policy",
           body: [
-            "If this policy changes, the new version will be posted on this page with a new effective date.",
+            "If this policy changes, the new version will be posted on this page with a new date. If a change would let us use student information in a way this policy does not already allow, we tell the schools that use Gatsby first and do not apply it to student information already collected without the school's consent.",
           ],
         },
         {
