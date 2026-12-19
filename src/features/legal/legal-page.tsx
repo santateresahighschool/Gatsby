@@ -9,7 +9,7 @@ export function LegalPage({ title, effective, intro, sections }: { title: string
     <div className="student mx-auto flex min-h-dvh max-w-[640px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+32px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <header>
         <Link href="/" aria-label="Gatsby home" className="-ml-1 inline-flex min-h-11 items-center px-1">
-          <Wordmark className="text-[20px]" />
+          <Wordmark className="text-[28px]" />
         </Link>
       </header>
       <main className="flex flex-1 flex-col gap-8 pt-10 pb-16">

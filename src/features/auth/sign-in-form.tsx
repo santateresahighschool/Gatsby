@@ -41,7 +41,7 @@ export function SignInForm({
   if (step === "code") {
     return (
       <>
-        <h1 className="sr-only">Check your email</h1>
+        <h1 className="display pb-4 text-[28px] leading-9">Check your email</h1>
         <CodeForm
           email={email}
           next={destination}
