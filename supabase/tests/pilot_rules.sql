@@ -773,8 +773,8 @@ select pg_temp.eq('M4 outcome turns credited with the hours', $q$select outcome 
 
 select pg_temp.back();
 select pg_temp.as_('s1');
-select pg_temp.t('M7 student sees their own school with full names', $q$select count(*) >= 15 and bool_and(full_name like 'Pilot Student %') from public.leaderboard()$q$);
-select pg_temp.t('M7 student never sees the other school', $q$select not exists (select 1 from public.leaderboard() where full_name = 'Other School Student')$q$);
+select pg_temp.t('M7 student sees their own school by display label, never the full name', $q$select count(*) >= 15 and bool_and(full_name like 'Pilot %.' and full_name not like '%Student%') from public.leaderboard()$q$);
+select pg_temp.t('M7 student never sees the other school', $q$select not exists (select 1 from public.leaderboard() where full_name like 'Other%')$q$);
 select pg_temp.t('M7 disabled students are not listed', $q$select not exists (select 1 from public.leaderboard() where person_id = {x1})$q$);
 select pg_temp.eq('M7 hours are current-term (s1)', $q$select hours::text from public.leaderboard() where person_id = {s1}$q$, '2.00');
 select pg_temp.eq('M7 Fall-only student shows 0', $q$select hours::text from public.leaderboard() where person_id = {s9}$q$, '0.00');

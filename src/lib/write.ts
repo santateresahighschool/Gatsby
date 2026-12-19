@@ -40,6 +40,8 @@ export type ToastItem = { id: number; text: string; tone: ToastTone; action?: { 
 export type SyncState = { pending: number; queued: number; offline: boolean };
 
 const LIFE: Record<ToastTone, number> = { info: 6000, success: 6000, error: 10000 };
+// A toast with a button (Undo) stays long enough for a screen reader to finish the announcement and reach it.
+const ACTION_LIFE = 12000;
 const MAX_TOASTS = 3;
 const MAX_UNDO = 50;
 const BROKE = "Something went wrong. Try again.";
@@ -65,7 +67,7 @@ function show(text: string, tone: ToastTone, action?: ToastItem["action"], life 
   const keep = items.slice(-(MAX_TOASTS - 1));
   items.filter((t) => !keep.includes(t)).forEach((t) => stopTimer(t.id));
   items = [...keep, { id, text, tone, action }];
-  arm(id, life);
+  arm(id, action ? Math.max(life, ACTION_LIFE) : life);
   emit();
   return id;
 }

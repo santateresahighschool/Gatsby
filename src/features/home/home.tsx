@@ -39,7 +39,7 @@ export function Home() {
           </h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">For ASB advisors: sign-ups, QR check-in, volunteer hours and Canvas grades in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
-            <SignInLink className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
+            <SignInLink next="/start" className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
           </div>
           <p className="mt-4 text-[15px] text-ink-2">Free during the beta</p>
         </section>

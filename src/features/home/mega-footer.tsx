@@ -21,7 +21,7 @@ export function MegaFooter() {
       <div className={column}>
         <p className={cn("max-w-[12ch] lg:max-w-[16ch]", closing)}>Run your student body on Gatsby.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3 text-[15px]">
-          <SignInLink className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
+          <SignInLink next="/start" className={cn(pill, inkPill, "h-11 px-6")}>Get started</SignInLink>
         </div>
         <nav aria-label="Footer" className="mt-24 flex flex-wrap justify-center gap-x-6 text-[15px] text-ink-2 lg:mt-32 lg:gap-x-8">
           {LINKS.map(([href, label]) => (

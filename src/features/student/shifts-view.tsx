@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
@@ -13,18 +14,16 @@ import type { ShiftWithCounts } from "@/db";
 import type { MyAssignment } from "@/db/types";
 import { AskedOfYou } from "@/features/assignments/asked-of-you";
 import { useFlag } from "@/features/settings/use-flags";
-import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
+import { drop, signUp } from "./actions";
+import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
-import { FLUSH_SHEET, dayHeading } from "./fmt";
+import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
+import { withoutOpen } from "./open-param";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
 
 type Mine = Record<string, Entry>;
 type Patch = { shiftId: string; entry: Entry | null };
-
-// A write that has not answered in 8 seconds is treated as offline; the request id keeps a late answer harmless.
-const LIMIT = 8000;
-const within = <T,>(p: Promise<T>, fallback: T) => Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), LIMIT))]);
 
 const onlineSub = (l: () => void) => {
   window.addEventListener("online", l);
@@ -49,7 +48,7 @@ function useLate(key: string | null) {
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
-export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; asked?: MyAssignment[] }) {
+export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; asked?: MyAssignment[] }) {
   const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
@@ -62,8 +61,11 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const [openId, setOpenId] = useState<string | null>(first ?? null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
+  // The shift just signed up for, while its sheet stays open on what happens next.
+  const [just, setJust] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const online = useOnline();
+  const router = useRouter();
   const late = useLate(busy);
   // One request id per shift until a write settles, so a double tap or a Retry lands once.
   const requests = useRef(new Map<string, string>());
@@ -71,9 +73,19 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const openRef = useRef(openId);
   useEffect(() => {
     openRef.current = openId;
+    const clean = withoutOpen(location.href, openId);
+    if (clean) history.replaceState(history.state, "", clean);
   }, [openId]);
+  // A link to a shift that was cancelled, filled the list or has started says so once, instead of showing the list as if nothing was asked.
+  const told = useRef(false);
+  useEffect(() => {
+    if (gone && !told.current) {
+      told.current = true;
+      toast("That shift is no longer open");
+    }
+  }, [gone]);
 
-  const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : true)), [shifts, tab, mine]);
+  const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);
   const state = (s: ShiftWithCounts) => {
     const m = mine[s.id];
     const base = initial[s.id];
@@ -94,8 +106,10 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `No shifts today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : `on ${weekdayShort(firstDate)}`}.` : ""}` : null;
 
   const open = shifts.find((s) => s.id === openId);
+  const askedShifts = Object.fromEntries(shifts.map((s) => [s.id, { full: waitlist && !state(s).m && state(s).left <= 0 }]));
   const glyph = (s: ShiftWithCounts): GlyphState => {
     const { m, left, filled } = state(s);
+    if (s.cancelled) return "full";
     if (m?.slot === "confirmed") return "mine";
     if (m?.slot === "waitlist") return "waitlist";
     if (left <= 0) return "full";
@@ -108,7 +122,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   // A failure shows in the sheet when it is open on that shift, otherwise as a toast.
   function fail(s: ShiftWithCounts, reason: Reason, retry?: () => void) {
     if (openRef.current === s.id) setFailed({ shiftId: s.id, reason, retry: retryable(reason) ? retry : undefined });
-    else toast(reason === "error" || reason === "offline" ? say(reason) : say(reason, clashOf(s)?.title));
+    else toast(reason === "error" || reason === "offline" ? say(reason) : say(reason, clashOf(s) && clashLabel(clashOf(s)!)));
   }
 
   function join(s: ShiftWithCounts, want: "confirmed" | "waitlist", undoOf?: "confirmed") {
@@ -118,7 +132,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
     setBusy(s.id);
     startTransition(async () => {
       patch({ shiftId: s.id, entry: want === "confirmed" ? { slot: "confirmed" } : { slot: "waitlist", position: s.waitlist + 1 } });
-      const res: SignUpResult = navigator.onLine ? await within(signUp(s.id, requestId, want), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      const res = await attempt(() => signUp(s.id, requestId, want));
       setBusy(null);
       if (!res.ok) {
         if (!retryable(res.reason)) requests.current.delete(s.id);
@@ -126,11 +140,15 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
       }
       requests.current.delete(s.id);
       buzz();
-      // The toast carries the result and Undo; the sheet steps aside so Drop never lands under the finger that just tapped Sign up.
-      if (openRef.current === s.id) setOpenId(null);
+      // A confirmed spot keeps its sheet open on reminders and the calendar; there Done sits where Sign up was, so Drop never lands under the finger that just tapped. Anything else steps aside to the toast.
+      const stay = res.slot === "confirmed" && openRef.current === s.id;
+      if (stay) setJust(s.id);
+      else if (openRef.current === s.id) setOpenId(null);
       const place = ordinal(res.place ?? s.waitlist + 1);
       const undo = () => leave(s, res.signupId, res.slot);
-      if (res.slot === "confirmed") toast(`You're in · ${when(s)}`, undo);
+      if (res.slot === "confirmed") {
+        if (!stay) toast(`You're in · ${when(s)}`, undo);
+      }
       else if (undoOf || res.tookLast) toast(`${undoOf ? "Spot was taken" : "Someone took the last spot"}. You're on the waitlist, ${place}.`, undo);
       else toast(`You're on the waitlist, ${place}`, undo);
     });
@@ -139,13 +157,18 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   function leave(s: ShiftWithCounts, signupId: string | undefined, slot: "confirmed" | "waitlist") {
     if (busy || !signupId) return;
     setFailed(null);
+    setJust(null);
     setBusy(s.id);
     if (openRef.current === s.id) setOpenId(null);
     startTransition(async () => {
       patch({ shiftId: s.id, entry: null });
-      const res: DropResult = navigator.onLine ? await within(drop(signupId), { ok: false, reason: "offline" }) : { ok: false, reason: "offline" };
+      const res = await attempt(() => drop(signupId));
       setBusy(null);
-      if (!res.ok) return void toast(res.reason === "error" ? "Couldn't drop. Try again." : say(res.reason));
+      // A drop that got no answer may still have landed, so Retry treats "already dropped" as done and the list is fetched again once the network is back.
+      if (!res.ok && res.reason !== "signup_not_found") {
+        if (retryable(res.reason)) onNextOnline(() => router.refresh());
+        return void toast.error(res.reason === "error" ? "Couldn't drop. Try again." : say(res.reason), { retry: retryable(res.reason) ? () => leave(s, signupId, slot) : undefined });
+      }
       requests.current.delete(s.id);
       toast("Dropped", () => join(s, slot, slot === "confirmed" ? "confirmed" : undefined));
     });
@@ -163,7 +186,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
         ]}
       />
       <div className="px-5">
-        {tab === "upcoming" && <AskedOfYou items={asked} />}
+        {tab === "upcoming" && <AskedOfYou items={asked} shifts={askedShifts} onOpen={setOpenId} />}
         {days.length === 0 && (
           <div className="pt-10">
             <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet. Your adviser hasn't posted any. Check back soon."}</p>
@@ -181,7 +204,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
             <div className="min-[900px]:max-w-[720px]">
               {items.map((s) => {
                 const { m, left } = state(s);
-                const full = !m && left <= 0;
+                const full = s.cancelled || (!m && left <= 0);
                 return (
                   <button
                     key={s.id}
@@ -209,10 +232,10 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
                     <span
                       className={cn(
                         "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8",
-                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn" : "text-ink-2",
+                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
                       )}
                     >
-                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden">&nbsp;· Join waitlist</span></> : "Full") : `${left} left`}
+                      {s.cancelled ? "Cancelled" : m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full&nbsp;· <span className="min-[900px]:hidden">Waitlist</span><span className="max-[899px]:hidden">Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>
                 );
@@ -226,6 +249,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
           if (v) return;
           setOpenId(null);
           setFailed(null);
+          setJust(null);
         }} title={open?.title ?? "Shift"} className={FLUSH_SHEET}>
         {open && (
           <ShiftDetail
@@ -238,6 +262,12 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
             late={late && busy === open.id}
             clash={clashOf(open)}
             failure={failed?.shiftId === open.id ? failed : null}
+            just={just === open.id}
+            onDone={() => {
+              setOpenId(null);
+              setJust(null);
+            }}
+            onSeeClash={setOpenId}
             onJoin={(want) => join(open, want)}
             onLeave={(id, slot) => leave(open, id, slot)}
           />

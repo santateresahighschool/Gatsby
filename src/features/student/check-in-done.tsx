@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -49,15 +50,22 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
         )}
         {(result.kind === "none" || result.kind === "error") && (
           <>
-            <h1 className="display mt-7 text-[28px] leading-9">Not checked in</h1>
+            <h1 className="display mt-7 text-[28px] leading-9">{result.kind === "none" && !result.live ? "No shift right now" : "Not checked in"}</h1>
             {result.kind === "error" && <p role="alert" className="mt-4 text-bad">{result.message}</p>}
-            {result.live && <p className="mt-2 text-ink-2">{result.live}</p>}
+            {result.live && <p className="mt-2 text-ink-2">You&apos;re signed up for: {result.live}</p>}
             {word ? (
               <div className="mt-6">
                 <WordPicker {...word} />
               </div>
             ) : (
-              result.kind === "none" && <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+              result.kind === "none" &&
+              (result.live ? (
+                <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+              ) : (
+                <Link href="/shifts" className="mt-6 flex h-11 w-fit items-center rounded-control border border-line px-4 font-medium active:opacity-60">
+                  Find a shift
+                </Link>
+              ))
             )}
           </>
         )}
@@ -76,16 +84,18 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
           </div>
         )}
       </div>
-      <DoneButton accent={ok} />
+      <DoneButton accent={ok} error={result.kind === "error" ? (result.retry ? "retry" : "find") : undefined} />
     </div>
   );
 }
 
 // Done goes back to where the student came from, unless they arrived from the camera or the kiosk scan route,
-// where going back would land outside the app or replay the scan.
-function DoneButton({ accent }: { accent: boolean }) {
+// where going back would land outside the app or replay the scan. A failed scan has a next step instead:
+// "Try again" clears the error and shows the camera hint, "Find a shift" opens the shift list.
+function DoneButton({ accent, error }: { accent: boolean; error?: "retry" | "find" }) {
   const router = useRouter();
   const done = () => {
+    if (error) return router.replace(error === "retry" ? "/check-in" : "/shifts");
     let from: URL | null = null;
     try {
       from = document.referrer ? new URL(document.referrer) : null;
@@ -103,7 +113,7 @@ function DoneButton({ accent }: { accent: boolean }) {
         accent ? "bg-white text-accent" : "bg-ink text-bg",
       )}
     >
-      Done
+      {error === "retry" ? "Try again" : error === "find" ? "Find a shift" : "Done"}
     </button>
   );
 }

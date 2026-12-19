@@ -17,13 +17,13 @@ import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
 import { say } from "./errors";
 import { Header } from "./header";
-import { fmtHoursMinutes, parseHours } from "./hours-text";
+import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
-  waiting: { label: "Waiting", color: "text-warn" },
-  credited: { label: "Credited", color: "text-ok" },
-  absent: { label: "Absent", color: "text-bad" },
-  rejected: { label: "Rejected", color: "text-bad" },
+  waiting: { label: "Waiting", color: "text-warn-text" },
+  credited: { label: "Counted", color: "text-ok-text" },
+  absent: { label: "Missed", color: "text-bad" },
+  rejected: { label: "Not counted", color: "text-bad" },
 };
 
 const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
@@ -39,17 +39,17 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
         <div className="line-clamp-2 break-words">{it.label}</div>
         <div className="num text-ink-3">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Report rejected" : "· Reported"}</span></>}{" "}
+          {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Not changed" : "· Reported"}</span></>}{" "}
           <span className="whitespace-nowrap">· {dayShort(it.date)}</span>
         </div>
         {it.note && <p className="mt-1 break-words text-ink-2">{it.note}</p>}
         {onAgain && (
           <button onClick={onAgain} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60">
-            Send again
+            Send again<span className="sr-only"> for {it.label}</span>
           </button>
         )}
       </div>
-      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
+      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHours(it.hours)}</span>
     </>
   );
   if (!onTap) return <div className={cn(ROW, (onAgain || it.note) && "items-start")}>{body}</div>;
@@ -60,7 +60,7 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
   );
 }
 
-export function HoursView({ total, goal, term, items: initial, next }: { total: number; goal: number; term: string; items: HoursItem[]; next: NextOpen | null }) {
+export function HoursView({ total, goal, term, items: initial, next, booked = 0 }: { total: number; goal: number; term: string; items: HoursItem[]; next: NextOpen | null; booked?: number }) {
   const requests = useFlag("hour_requests");
   const sc = useSchoolClock();
   const [added, setAdded] = useState<HoursItem[]>([]);
@@ -116,7 +116,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
     setReported((f) => new Set(f).add(target.id));
     setWrong(null);
     setNote("");
-    toast("Sent to your teacher");
+    toast("Sent to your adviser");
   }
 
   return (
@@ -138,7 +138,13 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
             />
           )}
         </div>
-        {waiting > 0 && <div className="num mt-2 text-ink-3">{fmtHours(waiting)} h waiting</div>}
+        {goalLines(total, goal, booked).map((l, i) => <div key={l} className={cn("num", i === 0 ? "mt-3 font-medium" : "mt-1 text-ink-2")}>{l}</div>)}
+        {waiting > 0 && <div className="num mt-1 text-ink-3">{fmtHours(waiting)} h waiting</div>}
+        {requests && (
+          <button onClick={() => setOpen(true)} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60 min-[900px]:hover:opacity-80">
+            Request hours
+          </button>
+        )}
         {next && (
           <Link href={`/shifts?open=${next.id}`} className="mt-2 flex min-h-11 items-center py-2 text-ink-2 min-[900px]:hover:text-ink">
             {next.mine ? "Next shift" : "Next open"}: {next.title}, {next.when}
@@ -150,14 +156,17 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
 
         <div className="min-[900px]:pt-8">
         <h2 className="mt-4 mb-1 font-medium text-ink-3">{term}</h2>
-        {current.length === 0 && (
-          <div className="flex min-h-12 items-center justify-between gap-4 py-2">
-            <span className="text-ink-2">No hours yet.</span>
-            <Link href="/shifts" className="flex h-11 items-center rounded-control border border-line px-4 font-medium active:opacity-60 min-[900px]:hover:bg-panel">
-              Find a shift
-            </Link>
-          </div>
-        )}
+        {current.length === 0 &&
+          (next?.mine ? (
+            <p className="flex min-h-12 items-center py-2 text-ink-2">Hours show up after your shift.</p>
+          ) : (
+            <div className="flex min-h-12 items-center justify-between gap-4 py-2">
+              <span className="text-ink-2">No hours yet.</span>
+              <Link href="/shifts" className="flex h-11 items-center rounded-control border border-line px-4 font-medium active:opacity-60 min-[900px]:hover:bg-panel">
+                Find a shift
+              </Link>
+            </div>
+          ))}
         {current.map((it) => (
           <Row key={it.id} it={it} onTap={tap(it)} onAgain={again(it)} />
         ))}
@@ -178,11 +187,6 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
             </div>
           );
         })}
-        {requests && (
-          <Button size="sheet" variant="quiet" onClick={() => setOpen(true)} className="mt-6 mb-2 text-accent hover:text-accent min-[900px]:-ml-4">
-            Request hours
-          </Button>
-        )}
         </div>
       </div>
 

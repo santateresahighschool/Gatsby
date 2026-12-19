@@ -14,6 +14,7 @@ import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
 import { useFlag } from "@/features/settings/use-flags";
 import { useQueryState } from "@/features/teacher/use-query-state";
+import { notJoined, notJoinedCount } from "./joined";
 import { StaffList } from "./staff-list";
 import { GroupBand, NewGroup } from "./group-band";
 import { useGroups } from "./use-groups";
@@ -41,14 +42,16 @@ export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: 
   const onStaff = tab === "staff";
   const paceOn = useFlag("behind_pace");
   const behind = view === "behind-pace" && paceOn;
+  const waiting = notJoinedCount(students);
+  const unjoined = view === "not-joined" && waiting > 0;
   const grades = useMemo(() => [...new Set(students.map((s) => s.grade).filter((g) => g != null))].sort((a, b) => a - b), [students]);
   const gradeOn = grades.length > 1 && grades.map(String).includes(grade) ? grade : "";
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!gradeOn || String(s.grade) === gradeOn) && (!groupOn || inGroup.has(s.id)) && (!needle || s.name.toLowerCase().includes(needle)));
+    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!unjoined || notJoined(s)) && (!gradeOn || String(s.grade) === gradeOn) && (!groupOn || inGroup.has(s.id)) && (!needle || s.name.toLowerCase().includes(needle)));
     if (sort) return list.sort((a, b) => (sort === "low" ? a.hours - b.hours : b.hours - a.hours));
     return behind ? list.sort((a, b) => b.goal - b.hours - (a.goal - a.hours)) : list;
-  }, [students, behind, gradeOn, groupOn, inGroup, sort, q]);
+  }, [students, behind, unjoined, gradeOn, groupOn, inGroup, sort, q]);
 
   const nav = useListNav(rows.map((s) => s.id));
   useHotkeys({
@@ -98,6 +101,11 @@ export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: 
                 );
               })}
             {!onStaff && <NewGroup />}
+            {!onStaff && waiting > 0 && (
+              <Chip active={unjoined} aria-pressed={unjoined} onClick={() => setView(unjoined ? null : "not-joined")} onClear={unjoined ? () => setView(null) : undefined}>
+                Not joined {waiting}
+              </Chip>
+            )}
             {!onStaff && paceOn && (
               <Chip active={behind} aria-pressed={behind} onClick={() => setView(behind ? null : "behind-pace")} onClear={behind ? () => setView(null) : undefined}>
                 Behind pace
@@ -142,7 +150,10 @@ export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: 
             className={cn(GRID, cols(behind), "relative h-8 border-t border-line/60 hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]")}
           >
             {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
-            <span className="truncate font-medium">{s.name}</span>
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate font-medium">{s.name}</span>
+              {notJoined(s) && <span className="shrink-0 text-[12px] text-ink-3 max-[899px]:text-[13px]">Not joined</span>}
+            </span>
             <span className="num text-ink-2">{s.grade ?? "—"}</span>
             <span className="num text-right">{tenth(s.hours)}</span>
             {behind && <span className="num text-right text-ink-2">{s.hours < s.goal ? tenth(s.goal - s.hours) : "—"}</span>}

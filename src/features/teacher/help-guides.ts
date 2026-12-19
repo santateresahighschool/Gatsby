@@ -8,7 +8,7 @@ const GUIDES: [prefix: string, guide: Guide][] = [
   ["/teacher/review", { slug: "hours-and-review", title: "Hours and review" }],
   ["/teacher/students", { slug: "import-students", title: "Import students" }],
   ["/teacher/signups", { slug: "shifts-and-signups", title: "Create shifts and sign-ups" }],
-  ["/teacher/calendar", { slug: "shifts-and-signups", title: "Create shifts and sign-ups" }],
+  ["/teacher/calendar", { slug: "calendar", title: "The calendar" }],
   ["/teacher/settings", { slug: "settings", title: "Settings and API keys" }],
 ];
 const TODAY: Guide = { slug: "getting-started", title: "Getting started" };
@@ -19,7 +19,7 @@ type Keys = [string, string][];
 
 // Review has three views and only the Deck takes the swipe keys; List and Grid stage marks and confirm them together.
 export function keysFor(path: string, mod: string, reviewView: string): Keys {
-  if (path.startsWith("/teacher/review")) return reviewView === "deck" ? [["D or →", "Present"], ["A or ←", "Absent"], ["W or ↑", "More"], ["Z", "Undo"]] : [[`${mod}Enter`, "Confirm all"]];
+  if (path.startsWith("/teacher/review")) return reviewView === "deck" ? [["D or →", "Present"], ["A or ←", "Absent"], ["W or ↑", "More"], ["S or ↓", "Back"], ["Z", "Undo"]] : [[`${mod}Enter`, "Confirm all"]];
   if (path.startsWith("/teacher/signups")) return [["J K", "Move"], ["X", "Select"], ["Space", "Peek"], ["A", "Mark present"], ["N", "Mark absent"]];
   if (path.startsWith("/teacher/students")) return [["J K", "Move"], ["Enter", "Open"], ["/", "Search"]];
   if (path.startsWith("/teacher/calendar")) return [["C", "New shift"], ["Q E", "Step a week"]];

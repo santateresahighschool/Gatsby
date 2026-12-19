@@ -9,8 +9,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const [{ code }, h] = await Promise.all([params, headers()]);
   const device = await deviceCookie();
   const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
-  const ticket = await scanTicket(code, { ip: clientIp(h), ua: h.get("user-agent") ?? undefined, deviceCookie: device });
-  const { data } = await (await createClient()).auth.getClaims();
+  // The scan and the session check don't depend on each other, so they share one round trip.
+  const [ticket, { data }] = await Promise.all([
+    scanTicket(code, { ip: clientIp(h), ua: h.get("user-agent") ?? undefined, deviceCookie: device }),
+    createClient().then((c) => c.auth.getClaims()),
+  ]);
   // Signed out, /check-in would only be a bare sign-in page, so the reason rides along as a notice.
   if (!ticket.ok) return to(data?.claims ? `/check-in?r=error:${ticket.error}` : `/sign-in?notice=${ticket.error === "bad_code" ? "bad_code" : "scan"}`);
   if (data?.claims) return to(await redeemTo(data.claims.sub, ticket.ticket_id, device));

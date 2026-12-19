@@ -8,7 +8,7 @@ import { layerOpen } from "@/features/teacher/use-hotkeys";
 import { useTeacher } from "@/features/teacher/store";
 import { ClipVideo, useClipClaim } from "./clip-corner";
 import { clipFor } from "./clips";
-import { TOUR_STEPS, deviceOf, isStray, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
+import { TOUR_STEPS, deviceOf, isStray, lineFor, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -270,7 +270,7 @@ export function Tour({ personId }: { personId: string }) {
         style={{ width: Math.min(CARD, window.innerWidth - 32), top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
       >
         {phone && stepClip && <ClipVideo key={stepClip.key} clip={stepClip} className="mb-3" />}
-        <p className="text-[15px] leading-snug text-ink md:text-[13px]">{phone && step.phoneLine ? step.phoneLine : step.line}</p>
+        <p className="text-[15px] leading-snug text-ink md:text-[13px]">{lineFor(step, { phone, empty: t.reviewCount === 0 })}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="num text-[13px] text-ink-3 md:text-[12px]">{i + 1} of {TOUR_STEPS.length}</span>
           <span className="flex-1" />

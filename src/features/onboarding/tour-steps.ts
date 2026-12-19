@@ -1,4 +1,5 @@
-// The first-run tour: six do-the-task steps, each anchored to the real control that does the task. A step is finished by
+// The first-run tour: six do-the-task steps, each anchored to the real control that does the task. Setup comes first (shift,
+// students, invite links) and Review last, since a new school has no check-ins to decide yet. A step is finished by
 // doing it (opening a section, pressing a key, opening the shift form), never only by pressing Next, and Next stays on the
 // card as the way to skip one step. Desktop anchors to the rail row; a phone anchors to the tab bar link, or to More for
 // the two sections behind it.
@@ -16,28 +17,12 @@ export type TourStep = {
   behindMore?: boolean; // on a phone the link is inside the More sheet
   page?: string; // the page this step lives on; Resume goes back to it
   clip?: string; // the corner video that teaches this step (clips.ts)
+  emptyLine?: string; // wording when Review has no cards yet, so a new school is never told to swipe one that is not there
   allow?: string; // a pointer press inside this selector is part of the task, not a stray click
   done: TourDone;
 };
 
 export const TOUR_STEPS: TourStep[] = [
-  {
-    id: "review",
-    clip: "review-deck",
-    href: "/teacher/review",
-    line: "Check-ins that need a decision wait in Review. Press G then R, or click it.",
-    phoneLine: "Check-ins that need a decision wait in Review. Tap it.",
-    done: { route: "/teacher/review" },
-  },
-  {
-    id: "decide",
-    clip: "review-deck",
-    page: "/teacher/review",
-    allow: "main",
-    line: "Approve a card with D, or fix it with A. Nothing counts until you confirm.",
-    phoneLine: "Swipe a card right to approve it or left to fix it. Nothing counts until you confirm.",
-    done: { key: ["d", "a"] },
-  },
   {
     id: "calendar",
     clip: "calendar",
@@ -71,9 +56,33 @@ export const TOUR_STEPS: TourStep[] = [
     phoneLine: "Settings holds the invite links and every switch, and replays this tour. Tap More, then Settings.",
     done: { route: "/teacher/settings" },
   },
+  {
+    id: "review",
+    clip: "review-deck",
+    href: "/teacher/review",
+    line: "Check-ins that need a decision wait in Review. Press G then R, or click it.",
+    phoneLine: "Check-ins that need a decision wait in Review. Tap it.",
+    done: { route: "/teacher/review" },
+  },
+  {
+    id: "decide",
+    clip: "review-deck",
+    page: "/teacher/review",
+    allow: "main",
+    line: "Approve a card with D, or fix it with A. Nothing counts until you confirm.",
+    phoneLine: "Swipe a card right to approve it or left to fix it. Nothing counts until you confirm.",
+    emptyLine: "Once students check in, each shift lands here as a card. You approve it, or fix it, before it counts.",
+    done: { key: ["d", "a"] },
+  },
 ];
 
 // First sign-in is tracked per device type: finishing the tour on a laptop still offers it on the phone.
+// The card's sentence: the empty-Review wording when there is nothing to decide, else the phone or desktop line.
+export function lineFor(s: TourStep, opts: { phone: boolean; empty: boolean }) {
+  if (opts.empty && s.emptyLine) return s.emptyLine;
+  return opts.phone && s.phoneLine ? s.phoneLine : s.line;
+}
+
 export const PHONE_MAX = 899;
 export const deviceOf = (width: number) => (width <= PHONE_MAX ? "phone" : "desktop");
 export const tourKey = (personId: string, device: string) => `gatsby.tour.${personId}.${device}`;

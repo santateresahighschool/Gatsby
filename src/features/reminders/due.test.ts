@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { dueKind, reminderText } from "./due.ts";
+import { dueKind, reminderText, reminderUrl } from "./due.ts";
 
 const start = new Date("2026-12-18T23:00:00Z");
 const hours = (n: number) => new Date(start.getTime() - n * 3_600_000);
@@ -24,4 +24,9 @@ test("text names the day in school time", () => {
   const t = reminderText("24h", "Help desk", start, hours(23), "America/Los_Angeles", "Rm 204");
   assert.deepEqual(t, { title: "Help desk tomorrow", body: "3:00 PM · Rm 204" });
   assert.equal(reminderText("2h", "Help desk", start, hours(1.5), "America/Los_Angeles").title, "Help desk in 2 hours");
+});
+
+test("a reminder opens the shift it is about", () => {
+  assert.equal(reminderUrl("7c1f"), "/shifts?open=7c1f");
+  assert.equal(reminderUrl("a b&c"), "/shifts?open=a%20b%26c");
 });

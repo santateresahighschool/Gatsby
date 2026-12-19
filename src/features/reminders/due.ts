@@ -19,3 +19,6 @@ export function reminderText(kind: ReminderKind, title: string, startsAt: Date, 
   const when = kind === "2h" ? "in 2 hours" : day(startsAt) === day(now) ? "today" : "tomorrow";
   return { title: `${title} ${when}`, body: [time, location].filter(Boolean).join(" · ") };
 }
+
+// Where a reminder tap lands: the shift it is about, opened on the Shifts tab (the page ignores an id that is no longer open).
+export const reminderUrl = (shiftId: string) => `/shifts?open=${encodeURIComponent(shiftId)}`;

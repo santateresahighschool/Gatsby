@@ -2,6 +2,8 @@ import Link from "next/link";
 import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
 import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
+import { CLAIMED } from "@/features/join/errors";
+import { rosterWhy } from "@/features/auth/email";
 import { WhoAreYou } from "@/features/join/who-are-you";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
@@ -10,9 +12,9 @@ export const metadata = { title: "Welcome to Gatsby" };
 
 // One door (ADR 0072): everyone signs in first. A sign-in with no school gets the fork "joining or starting?"; the other reasons keep one message and one next step.
 const COPY: Record<string, string> = {
-  pending: "You're in line. Your adviser approves new people in Settings. Come back and tap Check again.",
+  pending: "Waiting for your adviser to say yes. Tell them you joined, then tap Check again.",
   disabled: "This account has been turned off. Ask your ASB adviser.",
-  email_already_claimed: "You signed in a different way before. Go back and use Continue with Google if you used a code last time, or the code if you used Google.",
+  email_already_claimed: CLAIMED,
   error: "Couldn't sign you in. Try again.",
 };
 
@@ -21,11 +23,12 @@ export default async function Page({
 }: {
   searchParams: Promise<{ why?: string }>;
 }) {
-  const { why = "" } = await searchParams;
+  const { why: raw = "" } = await searchParams;
+  const why = rosterWhy(raw);
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
-  const fork = !COPY[why];
+  const fork = why === "fork";
   const webmail = fork && !!email && (await isWebmailEmail(email));
   // "Pick another school" only does something for a login with more than one school; with one it bounces straight back here.
   const several = why === "pending" && (await listSchoolChoices()).length > 1;
@@ -50,10 +53,10 @@ export default async function Page({
           <WhoAreYou webmail={webmail} />
         ) : (
           <>
-            {why === "pending" && (
+            {(why === "pending" || why === "error") && (
               <Link href="/sign-in" className="contents">
                 <Button variant="ink" size="lg" tabIndex={-1}>
-                  Check again
+                  {why === "error" ? "Try again" : "Check again"}
                 </Button>
               </Link>
             )}

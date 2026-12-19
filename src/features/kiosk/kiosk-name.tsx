@@ -88,7 +88,7 @@ export function NameDialog({ open, onClose, shiftId, live, pin, onPick }: {
             {p.display_name}
           </button>
         ))}
-        {query.trim().length >= 2 && matches.length === 0 && <p className="px-3 py-3 text-ink-3">No match. Ask a teacher.</p>}
+        {query.trim().length >= 2 && matches.length === 0 && <p className="px-3 py-3 text-ink-3">No match. Ask your adviser.</p>}
       </div>
     </Dialog>
   );
