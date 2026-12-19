@@ -12,9 +12,10 @@ import { confirmReview, type Confirmed } from "./actions";
 import { Confirm } from "./confirm";
 import { Caught, Deck } from "./deck";
 import { Grid } from "./grid";
+import { HoursSheet, type Tweak } from "./hours-sheet";
 import { List } from "./list";
-import type { CardHandle } from "./review-card";
-import { fallback, type Decision } from "./stage";
+import { credit, type CardHandle } from "./review-card";
+import { fallback, groupTweaks, type Decision } from "./stage";
 
 const MODES = [
   { id: "list", label: "List" },
@@ -48,6 +49,8 @@ export function ReviewView() {
   const [enter, setEnter] = useState<{ id: string; dir: 1 | -1 }>();
   const [phase, setPhase] = useState<Phase>("stage");
   const [error, setError] = useState<string>();
+  const [tweaks, setTweaks] = useState<Record<string, Tweak>>({});
+  const [more, setMore] = useState(false);
   const [done, setDone] = useState<{ present: number; absent: number }>();
   const fling = useRef<CardHandle>(null);
   const finish = useRef<(() => void) | null>(null);
@@ -64,6 +67,8 @@ export function ReviewView() {
   const pick = useCallback((r: SignupRow) => staged[r.id] ?? (grid ? fallback(r) : undefined), [staged, grid]);
   const rest = queue.filter((r) => !staged[r.id]);
   const front = rest[0];
+  // A staged hours change shows on its card and in the confirm sheet as the shift's new credit; the rows themselves stay as the server has them.
+  const shown = (r: SignupRow): SignupRow => (tweaks[r.id] ? { ...r, credit: Math.round((credit(r) + tweaks[r.id].delta) * 100) / 100 } : r);
   const allDecided = queue.length > 0 && queue.every((r) => pick(r));
 
   const decide = (to: Decision) => {
@@ -85,6 +90,13 @@ export function ReviewView() {
     setTrail((t) => t.filter((x) => x !== id));
     setEnter({ id, dir: was === "present" ? 1 : -1 });
     setPhase("stage");
+  };
+
+  // A staged hours change lands as one ledger line on top of the shift's credit, after the present mark that created that credit, so the
+  // student sees "2h shift" and "minus 1h, left early" in their history. Rows that share a change and a reason go in one call.
+  const applyTweaks = (ids: string[]) => {
+    for (const g of groupTweaks(queue, tweaks, ids)) store.addHours(g.who, g.delta, g.reason);
+    setTweaks({});
   };
 
   const confirm = () => {
@@ -119,6 +131,7 @@ export function ReviewView() {
           setDone({ present: keep(yes).length, absent: keep(no).length });
           if (yes.length) store.mark(keep(yes), "present", true);
           if (no.length) store.mark(keep(no), "absent", true);
+          applyTweaks(keep(yes));
           setStaged({});
           setTrail([]);
           if (left.size) toast.info(`${left.size} could not be saved and stay in Review.`);
@@ -156,12 +169,13 @@ export function ReviewView() {
     };
   }, []);
 
+  const openMore = () => front && !fling.current?.busy() && setMore(true);
   const send = (dir: 1 | -1) => fling.current?.fling(dir);
   useHotkeys(
     grid || list
       ? { "mod+enter": () => allDecided && !document.querySelector("[role=dialog]") && setPhase("confirm") }
-      : { d: (e) => !e.repeat && send(1), arrowright: (e) => !e.repeat && send(1), a: (e) => !e.repeat && send(-1), arrowleft: (e) => !e.repeat && send(-1), w: (e) => !e.repeat && trail.length > 0 && back() },
-    phase === "stage",
+      : { d: (e) => !e.repeat && send(1), arrowright: (e) => !e.repeat && send(1), a: (e) => !e.repeat && send(-1), arrowleft: (e) => !e.repeat && send(-1), w: (e) => !e.repeat && openMore(), arrowup: (e) => !e.repeat && openMore(), s: (e) => !e.repeat && trail.length > 0 && back(), arrowdown: (e) => !e.repeat && trail.length > 0 && back() },
+    phase === "stage" && !more,
   );
 
   const switchTo = (m: string) => {
@@ -198,9 +212,11 @@ export function ReviewView() {
           />
         ) : (
           <Deck
-            front={front}
-            peek={rest[1]}
-            ghost={last}
+            front={front && shown(front)}
+            peek={rest[1] && shown(rest[1])}
+            ghost={last && shown(last)}
+            was={front && tweaks[front.id] ? credit(front) : undefined}
+            onMore={openMore}
             position={Math.min(queue.length, queue.length - rest.length + 1)}
             total={queue.length}
             enter={enter}
@@ -210,9 +226,18 @@ export function ReviewView() {
           />
         )}
       </div>
+      <HoursSheet
+        row={more ? front : undefined}
+        tweak={front && tweaks[front.id]}
+        onClose={() => setMore(false)}
+        onSave={(t) => {
+          if (front) setTweaks((cur) => (t ? { ...cur, [front.id]: t } : Object.fromEntries(Object.entries(cur).filter(([k]) => k !== front.id))));
+          setMore(false);
+        }}
+      />
       {sheet && (
         <Confirm
-          rows={queue}
+          rows={queue.map(shown)}
           pick={pick}
           set={(id, to) => setStaged((s) => ({ ...s, [id]: to }))}
           leaving={phase === "leaving"}
