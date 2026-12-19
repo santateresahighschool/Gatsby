@@ -24,11 +24,14 @@ export default async function Page({ params }: { params: Promise<{ token: string
           {signedIn ? (
             <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} />
           ) : (
-            <Link href={`/sign-in?next=${encodeURIComponent(`/join/${token}`)}`} className="contents">
-              <Button variant="ink" size="lg" tabIndex={-1}>
-                Sign in to join
-              </Button>
-            </Link>
+            <>
+              <p className="-mt-3 text-center text-ink-2">{info.kind === "student" ? "Students sign in with a school email." : "Staff sign in with a school email."}</p>
+              <Link href={`/sign-in?next=${encodeURIComponent(`/join/${token}`)}`} className="contents">
+                <Button variant="ink" size="lg" tabIndex={-1}>
+                  Sign in to join
+                </Button>
+              </Link>
+            </>
           )}
         </div>
       )}

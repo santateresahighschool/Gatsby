@@ -48,21 +48,14 @@ export function ShiftDetail(p: Props) {
           Share
         </button>
       </div>
-      <dl className="num mt-5 mb-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 min-[900px]:grid-cols-[64px_1fr]">
-        <dt className="text-ink-3">When</dt>
-        <dd>
-          {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
-        </dd>
-        <dt className="text-ink-3">Length</dt>
-        <dd>{lengthLabel(shift.start, shift.end)}</dd>
-        <dt className="text-ink-3">Where</dt>
-        <dd>{shift.location}</dd>
-        <dt className="text-ink-3">Credit</dt>
-        <dd>{shift.creditRule === "actual" ? "Actual time" : "Fixed hours"}</dd>
-        <dt className="text-ink-3">Spots</dt>
-        <dd>
+      <div className="num mt-5 mb-6 flex flex-col gap-1">
+        <p>
+          {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)} · {lengthLabel(shift.start, shift.end)}
+        </p>
+        <p>
+          {shift.location} ·{" "}
           {entry?.slot === "waitlist" ? (
-            `Waitlist: you're ${ordinal(entry.position ?? 1)}`
+            `Waitlist, you're ${ordinal(entry.position ?? 1)}`
           ) : (
             <>
               {entry && <span className="font-medium text-accent">{"You're in"}</span>}
@@ -70,8 +63,9 @@ export function ShiftDetail(p: Props) {
               {left <= 0 ? `Full, ${shift.capacity} of ${shift.capacity} taken` : `${left} of ${shift.capacity} left`}
             </>
           )}
-        </dd>
-      </dl>
+        </p>
+        <p className="text-ink-3">{shift.creditRule === "actual" ? "Hours count from your scan" : "Everyone gets the same hours"}</p>
+      </div>
       <Actions {...p} />
     </div>
   );

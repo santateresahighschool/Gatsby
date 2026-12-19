@@ -10,10 +10,12 @@ import { Header, Pills } from "./header";
 
 export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; viewerId: string }) {
   const viewer = rows.find((r) => r.id === viewerId) ?? { grade: null };
+  const hasGrade = viewer.grade !== null && viewer.grade !== undefined;
   const [pick, setScope] = useDeviceChoice<"grade" | "school">("gatsby.board", "grade", ["grade", "school"]);
   const gradeOnly = useSetting("feature.leaderboard") === "grade";
   const ranks = useFlag("ranks_to_students");
-  const scope = gradeOnly ? "grade" : pick;
+  // A student without a grade has no grade board, so they see the school's.
+  const scope = !hasGrade ? "school" : gradeOnly ? "grade" : pick;
   const short = (n: string) => {
     const [first, last] = n.split(" ");
     return last ? `${first} ${last[0]}.` : first;
@@ -24,7 +26,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   const mineRef = useRef<HTMLDivElement>(null);
   const [pin, setPin] = useState<"top" | "bottom" | null>(null);
 
-  const scoped = scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : rows;
+  const scoped = scope === "grade" ? rows.filter((r) => r.grade === viewer.grade) : !hasGrade && gradeOnly ? [] : rows;
   // Competition ranking: ties share the best place, and everyone at 0.0 folds into one row.
   const key = (h: number) => Math.round(h * 10);
   const place = (h: number) => 1 + scoped.filter((r) => key(r.hours) > key(h)).length;
@@ -64,14 +66,16 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
   return (
     <div>
       <Header title="Leaderboard" />
-      <Pills
-        value={scope}
-        onChange={setScope}
-        items={[
-          { id: "grade", label: `Grade ${viewer.grade}` },
-          ...(gradeOnly ? [] : [{ id: "school" as const, label: "School" }]),
-        ]}
-      />
+      {hasGrade && (
+        <Pills
+          value={scope}
+          onChange={setScope}
+          items={[
+            { id: "grade", label: `Grade ${viewer.grade}` },
+            ...(gradeOnly ? [] : [{ id: "school" as const, label: "School" }]),
+          ]}
+        />
+      )}
       <div className="px-5 pt-2">
         {list.length === 0 && <p className="pt-4 text-ink-2">No one yet.</p>}
         {list.map((r) => (

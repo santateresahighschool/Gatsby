@@ -4,6 +4,7 @@
 // TODO(console-nav 1.1): move onto the shared save kit when it lands.
 import { revalidatePath } from "next/cache";
 import { getMyFlags } from "@/db/settings";
+import { disputeSignup, requestHours, type Sent } from "@/db/student";
 import { isFeatureOn } from "@/features/settings/registry";
 import { createClient } from "@/lib/supabase/server";
 import { reasonOf, type Reason } from "./errors";
@@ -59,4 +60,33 @@ export async function drop(signupId: string): Promise<DropResult> {
   } catch {
     return { ok: false, reason: "error" };
   }
+}
+
+export type HoursResult = { ok: true; id: string; createdAt: string } | { ok: false; reason: Reason };
+
+async function sent(run: () => Promise<Sent>): Promise<HoursResult> {
+  try {
+    if (!isFeatureOn((await getMyFlags())["feature.hour_requests"])) return { ok: false, reason: "requests_off" };
+    const r = await run();
+    if (!r.ok) return { ok: false, reason: reasonOf(r.message) };
+    revalidatePath("/hours");
+    return { ok: true, id: r.id, createdAt: r.createdAt };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
+// Hours earned outside a shift. A teacher decides; the student sees it as waiting.
+export async function askForHours(what: string, hours: number): Promise<HoursResult> {
+  if (typeof what !== "string" || typeof hours !== "number") return { ok: false, reason: "error" };
+  const text = what.trim().slice(0, 120);
+  if (!text || !(hours > 0 && hours <= 24)) return { ok: false, reason: "error" };
+  return sent(() => requestHours(text, hours));
+}
+
+// "This is wrong" on a shift row: the teacher gets the hours the shift should have earned plus the student's note.
+export async function reportWrong(signupId: string, note: string): Promise<HoursResult> {
+  if (typeof signupId !== "string" || typeof note !== "string" || !UUID.test(signupId)) return { ok: false, reason: "signup_not_found" };
+  if (!note.trim()) return { ok: false, reason: "error" };
+  return sent(() => disputeSignup(signupId, note.trim().slice(0, 200)));
 }

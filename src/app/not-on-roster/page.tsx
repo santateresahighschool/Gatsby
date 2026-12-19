@@ -2,15 +2,16 @@ import Link from "next/link";
 import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
 import { isWebmailEmail } from "@/features/auth/schools";
+import { getMe } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Not on the roster" };
 
 const COPY: Record<string, string> = {
   pending:
-    "is waiting for this school to approve it. Ask an admin there, or pick another school.",
+    "is waiting for {school} to approve it. Ask an admin there, or pick another school.",
   not_on_roster:
-    "isn't on this school's roster. Ask an admin there to add you.",
+    "isn't on {school}'s roster. Ask an admin there to add you.",
   domain_not_allowed:
     "isn't a school email Gatsby knows. Sign in with your school email.",
   disabled: "has been turned off. Ask a teacher.",
@@ -29,7 +30,9 @@ export default async function Page({
   const email = (data?.claims?.email as string | undefined) ?? "This account";
   // A school address no school holds yet can start its own; a personal one cannot.
   const canStart = (!why || why === "domain_not_allowed") && email.includes("@") && !(await isWebmailEmail(email));
-  const text = canStart ? "isn't on a school here yet." : (COPY[why] ?? COPY.domain_not_allowed);
+  // A pending member has a roster row, so their school is known; anyone else gets "this school".
+  const school = (await getMe())?.school?.name ?? "this school";
+  const text = canStart ? "isn't on a school here yet." : (COPY[why] ?? COPY.domain_not_allowed).replace("{school}", () => school);
   return (
     <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <div className="flex flex-col items-center gap-6 text-center">

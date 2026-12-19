@@ -6,9 +6,11 @@ import { LeaderboardView } from "@/features/student/leaderboard-view";
 import { ShiftsView } from "@/features/student/shifts-view";
 import { StudentShell } from "@/features/student/shell";
 import { ViewerProvider } from "@/features/student/viewer";
+import { SchoolClockProvider } from "@/lib/school-clock";
 import { addDays, nowIn } from "@/lib/time";
 
-const NOW = nowIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const NOW = nowIn(TZ);
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +25,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const items = [
     { id: "h1", label: "Library tutoring", date: addDays(NOW.date, -3), hours: 2, state: "credited" as const, term: "Fall 2026" },
     { id: "h2", label: "Back-to-school night", date: addDays(NOW.date, -1), hours: 2.5, state: "credited" as const, term: "Fall 2026" },
-    { id: "h3", label: "Campus cleanup", date: addDays(NOW.date, -1), hours: 1, state: "waiting" as const, term: "Fall 2026" },
+    { id: "h3", label: "Campus cleanup", date: addDays(NOW.date, -1), hours: 1, state: "waiting" as const, term: "Fall 2026", canReport: true },
+    { id: "h5", label: "Food drive", date: addDays(NOW.date, -2), hours: null, state: "absent" as const, term: "Fall 2026", reported: true },
     { id: "h4", label: "Spring carnival", date: "2026-04-10", hours: 3, state: "credited" as const, term: "Spring 2026" },
   ];
   return (
+    <SchoolClockProvider tz={TZ}>
     <FlagsProvider initial={{}} canWrite={false}>
       <ViewerProvider value={{ name: me.name, grade: me.grade }}>
         <StudentShell school={clubName} name={me.name} grade={me.grade} canScan={false}>
-          {v === "hours" ? (
+          {v === "empty" ? (
+            <HoursView total={0} goal={20} term="Fall 2026" items={[]} next={null} />
+          ) : v === "hours" ? (
             <HoursView total={4.5} goal={20} term="Fall 2026" items={items} next={null} />
           ) : v === "leaderboard" ? (
             <LeaderboardView rows={students} viewerId={me.id} />
@@ -40,5 +46,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
         </StudentShell>
       </ViewerProvider>
     </FlagsProvider>
+    </SchoolClockProvider>
   );
 }
