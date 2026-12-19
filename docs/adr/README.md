@@ -60,3 +60,4 @@
 - [0061 Security baseline: closed grants, a server-only sign-in precheck, a per-domain school cap and browser headers](0061-security-baseline.md)
 - [0062 Ops baseline: a health route, mailed errors, an uptime check, mail records and a cron checklist](0062-ops-baseline.md)
 - [0063 ourgatsby.com DNS lives on Vercel](0063-ourgatsby-dns-on-vercel.md)
+- [0064 Legal pages say only what the code does, and districts get our side of the California agreement](0064-legal-pages-and-student-data-agreement.md)
