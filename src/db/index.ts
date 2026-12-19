@@ -151,7 +151,7 @@ async function termHours(): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [r.person_id!, num(r.hours)]));
 }
 
-function rank(list: Student[], hours: Map<string, number>): StudentWithHours[] {
+function rank(list: (Student & { joined?: boolean })[], hours: Map<string, number>): StudentWithHours[] {
   const all = list.map((s) => ({ ...s, hours: hours.get(s.id) ?? 0, rank: 0 }));
   all.sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
   return all.map((s, i) => ({ ...s, rank: i + 1 }));
@@ -224,10 +224,10 @@ export async function getReviewQueue(): Promise<SignupRow[]> {
 export async function getStudents(): Promise<StudentWithHours[]> {
   const { supabase } = await ctx();
   const [people, hours] = await Promise.all([
-    supabase.from("people").select("id, full_name, grade").eq("role", "student").eq("status", "active"),
+    supabase.from("people").select("id, full_name, grade, auth_user_id").eq("role", "student").eq("status", "active"),
     termHours(),
   ]);
-  return rank(must(people).map(student), hours);
+  return rank(must(people).map((p) => ({ ...student(p), joined: p.auth_user_id != null })), hours);
 }
 
 async function ledger(personId: string): Promise<HoursEntry[]> {

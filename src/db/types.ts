@@ -85,7 +85,8 @@ export type ShiftWithCounts = Shift & { filled: number; waitlist: number; checke
 export type DoorName = { person_id: string; display_name: string };
 
 export type SignupRow = Signup & { student: Student; shift: Shift };
-export type StudentWithHours = Student & { hours: number; rank: number };
+// joined is whether the student has signed in with the join link (a login on their roster row); only the console reads it.
+export type StudentWithHours = Student & { hours: number; rank: number; joined?: boolean };
 
 export type BatchResult = { batch_id: string; applied: number; skipped: { id: string; reason: string }[] };
 

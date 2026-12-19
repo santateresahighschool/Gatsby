@@ -55,6 +55,9 @@ export default function Body() {
           <Item value="view missing check-out" onSelect={run(() => router.push("/teacher/signups?view=missing"))}>
             Missing check-out
           </Item>
+          <Item value="view not joined students" onSelect={run(() => router.push("/teacher/students?view=not-joined"))}>
+            Not joined
+          </Item>
           {behindPace && (
             <Item value="view behind pace" onSelect={run(() => router.push("/teacher/students?view=behind-pace"))}>
               Behind pace
