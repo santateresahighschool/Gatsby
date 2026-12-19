@@ -12,17 +12,42 @@ import { fmtDuration, type CheckInResult, type ErrorAction } from "./check-in-re
 import { fmtHours } from "./fmt";
 import { WordPicker, type WordChoices } from "./word-picker";
 
+// While a shift of mine is live the adviser can put a picture up or rotate it at any moment, and this page sits outside the shell's
+// pull-to-refresh, so it re-reads itself: every 5 s while the tab is visible and online, for at most 10 minutes per visit.
+const POLL_MS = 5_000;
+const POLL_MAX = 120;
+function useLiveRefresh(on: boolean) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!on) return;
+    let n = 0;
+    const tick = () => {
+      if (document.visibilityState !== "visible" || navigator.onLine === false || ++n > POLL_MAX) return;
+      router.refresh();
+    };
+    const id = setInterval(tick, POLL_MS);
+    const back = () => document.visibilityState === "visible" && router.refresh();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [on, router]);
+}
+
 // The result of a scan, read from the student's real session. Success fills the screen in the accent so it reads across a room;
 // "Not checked in" and scan errors stay on white.
 export function CheckInDone({ result, total, goal, word }: { result: CheckInResult; total: number; goal: number; word?: WordChoices }) {
   const ok = result.kind === "in" || result.kind === "out";
   const [leaving, setLeaving] = useState(false);
+  // Checked in (the checkout picture may go up), or not in yet with a shift of mine live (waiting on a picture, or holding stale ones).
+  useLiveRefresh(result.kind === "in" || ((result.kind === "none" || result.kind === "error") && !!result.live));
   useEffect(() => {
     if (ok) buzz();
   }, [ok]);
   return (
     <div className={cn("student flex h-dvh flex-col px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+32px)]", ok ? "bg-accent text-white" : "bg-bg text-ink")}>
-      <div className="mx-auto flex w-full max-w-[382px] flex-1 flex-col justify-center pb-[12dvh]">
+      <div className="mx-auto flex min-h-0 w-full max-w-[382px] flex-1 flex-col overflow-y-auto py-4 before:flex-[2] after:flex-[3] before:content-[''] after:content-['']">
         {ok ? (
           <div className="rise grid size-[72px] place-items-center rounded-full border-2 border-white">
             <Tick size={34} stroke={1.6} />
@@ -38,6 +63,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <p className="mt-2">{result.title}</p>
             <p className="num mt-1 opacity-90">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
             <p className="num mt-4 text-[20px] font-semibold">{fmtHours(total)} of {goal} h</p>
+            <p className="mt-1 opacity-90">This shift&apos;s hours add when you check out.</p>
           </>
         )}
         {result.kind === "out" && (
@@ -45,7 +71,10 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <h1 className="display mt-7 text-[28px] leading-9">Checked out</h1>
             <p className="mt-2">{[result.title, result.room].filter(Boolean).join(" · ")}</p>
             <p className="num mt-4 text-[20px] font-semibold">{fmtDuration(result.minutes)}</p>
-            <p className="num mt-1 opacity-90">{fmtHours(total)} of {goal} h</p>
+            <p className="mt-1 opacity-90">Counts once your adviser checks it.</p>
+            <Link href="/hours" className="num mt-3 flex min-h-11 w-fit items-center underline underline-offset-4 active:opacity-60">
+              {fmtHours(total)} of {goal} h
+            </Link>
           </>
         )}
         {(result.kind === "none" || result.kind === "error") && (
@@ -60,7 +89,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             ) : (
               result.kind === "none" &&
               (result.live ? (
-                <p className="mt-4 text-ink-2">Scan the code at the door with your camera.</p>
+                <p className="mt-4 text-ink-2">Scan the code at the door, or wait here: a picture shows up when your adviser puts one on the screen.</p>
               ) : (
                 <Link href="/shifts" className="mt-6 flex h-11 w-fit items-center rounded-control border border-line px-4 font-medium active:opacity-60">
                   Find a shift

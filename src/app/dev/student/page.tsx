@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { consoleFixture } from "@/features/home/console-fixture";
 import { FlagsProvider } from "@/features/settings/use-flags";
 import StudentError from "@/app/(student)/error";
+import { CheckInDone } from "@/features/student/check-in-done";
 import { HoursView } from "@/features/student/hours-view";
 import { boardsOf } from "@/features/student/board";
 import { LeaderboardView } from "@/features/student/leaderboard-view";
@@ -34,6 +35,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     { id: "h7", label: "Tutoring at church", date: addDays(NOW.date, -6), hours: 1.5, state: "rejected" as const, term: "Fall 2026" },
     { id: "h4", label: "Spring carnival", date: "2026-04-10", hours: 3, state: "credited" as const, term: "Spring 2026" },
   ];
+  // /check-in sits outside the shell: the same screen in each state, with the picker that makes it tallest.
+  if (v?.startsWith("checkin")) {
+    const word = { shiftId: "00000000-0000-4000-8000-000000000000", choices: ["apple", "tree", "boat", "moon"] };
+    const stay = { title: "Library shelving", room: "Room 204", inTime: "15:02" };
+    const result = v === "checkin-in" ? { kind: "in" as const, ...stay } : v === "checkin-out" ? { kind: "out" as const, ...stay, minutes: 45 } : { kind: "none" as const, live: stay.title };
+    return <CheckInDone result={result} total={v === "checkin-out" ? 3 : 0} goal={25} word={v === "checkin-wait" || v === "checkin-out" ? undefined : word} />;
+  }
   const long = v === "long";
   const wide = "Spring semester community garden and greenhouse volunteer day with the Eastside neighborhood association";
   const longShifts = upcoming.slice(0, 4).map((s, i) => (i === 0 ? { ...s, title: wide, location: "Building C, second floor science wing, room 214 beyond the north stairwell" } : s));
