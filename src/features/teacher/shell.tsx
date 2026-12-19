@@ -3,8 +3,8 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { RailBrand, RailRow } from "@/ui/rail";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, Search, Settings, Sun, Users, BookOpen, type LucideIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Calendar, FileScan, Inbox, ListChecks, Ellipsis, Monitor, Search, Settings, Sun, Users, BookOpen, type LucideIcon } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
@@ -187,16 +187,9 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
 function Rail() {
   const t = useTeacher();
   const pathname = usePathname();
-  const view = useSearchParams().get("view");
   const kiosk = useFlag("kiosk");
-  const behindPace = useFlag("behind_pace");
 
-  const is = (path: string, v?: string) => {
-    if (path === "/teacher") return pathname === path;
-    if (!pathname.startsWith(path)) return false;
-    const special = path === "/teacher/signups" ? "missing" : path === "/teacher/students" ? "behind-pace" : null;
-    return v ? view === v : view !== special;
-  };
+  const is = (path: string) => (path === "/teacher" ? pathname === path : pathname.startsWith(path));
 
   return (
     <nav className="mt-2 flex flex-1 flex-col gap-0.5">
@@ -207,10 +200,6 @@ function Rail() {
       <RailRow href="/teacher/students" icon={Users} active={is("/teacher/students")}>Students</RailRow>
       <RailRow href="/teacher/paper" icon={FileScan} active={is("/teacher/paper")}>Paper</RailRow>
       {kiosk && <RailRow href="/kiosk" icon={Monitor}>Kiosk</RailRow>}
-
-      <div className="mt-5 mb-1 px-2 text-[12px] text-ink-3">Views</div>
-      <RailRow href="/teacher/signups?view=missing" icon={ListFilter} active={is("/teacher/signups", "missing")}>Missing check-out</RailRow>
-      {behindPace && <RailRow href="/teacher/students?view=behind-pace" icon={ListFilter} active={is("/teacher/students", "behind-pace")}>Behind pace</RailRow>}
 
       <div className="mt-auto flex flex-col gap-0.5">
         <SyncStatus />
@@ -260,7 +249,6 @@ function TabBar() {
         <div className="flex flex-col">
           <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
           <Link href="/teacher/paper" onClick={close} className={link}><FileScan size={20} strokeWidth={1.5} className="text-ink-3" />Paper</Link>
-          <Link href="/teacher/signups?view=missing" onClick={close} className={link}><ListFilter size={20} strokeWidth={1.5} className="text-ink-3" />Missing check-out</Link>
           <Link href="/teacher/settings" onClick={close} className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
           {kiosk && <Link href="/kiosk" onClick={close} className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
           <a href="/docs" target="_blank" rel="noopener" onClick={close} className={link}><BookOpen size={20} strokeWidth={1.5} className="text-ink-3" />Docs</a>
