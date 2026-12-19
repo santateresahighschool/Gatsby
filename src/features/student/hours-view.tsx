@@ -159,14 +159,17 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
 
         <div className="min-[900px]:pt-8">
         <h2 className="mt-4 mb-1 font-medium text-ink-3">{term}</h2>
-        {current.length === 0 && (
-          <div className="flex min-h-12 items-center justify-between gap-4 py-2">
-            <span className="text-ink-2">No hours yet.</span>
-            <Link href="/shifts" className="flex h-11 items-center rounded-control border border-line px-4 font-medium active:opacity-60 min-[900px]:hover:bg-panel">
-              Find a shift
-            </Link>
-          </div>
-        )}
+        {current.length === 0 &&
+          (next?.mine ? (
+            <p className="flex min-h-12 items-center py-2 text-ink-2">Hours show up after your shift.</p>
+          ) : (
+            <div className="flex min-h-12 items-center justify-between gap-4 py-2">
+              <span className="text-ink-2">No hours yet.</span>
+              <Link href="/shifts" className="flex h-11 items-center rounded-control border border-line px-4 font-medium active:opacity-60 min-[900px]:hover:bg-panel">
+                Find a shift
+              </Link>
+            </div>
+          ))}
         {current.map((it) => (
           <Row key={it.id} it={it} onTap={tap(it)} onAgain={again(it)} />
         ))}
