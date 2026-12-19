@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
-import { Chip, Empty, ViewHeader } from "@/features/teacher/header";
+import type { StaffRow } from "@/db/types";
+import { Chip, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
 import { Empty as Start } from "@/ui/feedback";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
 import { useFlag } from "@/features/settings/use-flags";
 import { useQueryState } from "@/features/teacher/use-query-state";
+import { StaffList } from "./staff-list";
 
 // Phones get narrow number columns on the 20px gutter, and the behind-pace view trades Rank for Gap so the name keeps its room.
 const GRID = "grid items-center gap-3 px-4 max-[899px]:px-5";
@@ -23,15 +25,17 @@ const cols = (behind: boolean) =>
 // One decimal everywhere in the list, so the column lines up.
 const tenth = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
-export function StudentsView() {
+export function StudentsView({ staff = [] }: { staff?: StaffRow[] }) {
   const { students } = useTeacher();
   const router = useRouter();
+  const [tab, setTab] = useQueryState("tab", "students");
   const [view, setView] = useQueryState("view", "");
   const [grade, setGrade] = useQueryState("grade", "");
   const [sort, setSort] = useQueryState("sort", "");
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
+  const onStaff = tab === "staff";
   const paceOn = useFlag("behind_pace");
   const behind = view === "behind-pace" && paceOn;
   const grades = useMemo(() => [...new Set(students.map((s) => s.grade).filter((g) => g != null))].sort((a, b) => a - b), [students]);
@@ -57,10 +61,10 @@ export function StudentsView() {
   return (
     <>
       <ViewHeader
-        crumbs={["Students"]}
-        display={
-          <Button onClick={() => router.push("/teacher/students/import")}>Import roster</Button>
-        }
+        crumbs={["People"]}
+        switcher={<Segmented items={[{ id: "students", label: "Students" }, { id: "staff", label: "Staff" }]} value={onStaff ? "staff" : "students"} onChange={(v) => setTab(v === "students" ? null : v)} />}
+        switcherTop
+        display={onStaff ? <Button onClick={() => router.push("/teacher/students/import?as=staff")}>Import staff</Button> : <Button onClick={() => router.push("/teacher/students/import")}>Import roster</Button>}
         filters={
           <>
             <label className="flex h-7 items-center gap-1.5 rounded-control px-1.5 text-ink-3 max-[899px]:h-11 max-[899px]:basis-full max-[899px]:gap-2 max-[899px]:px-0 focus-within:text-ink focus-within:ring-2 focus-within:ring-accent">
@@ -75,13 +79,13 @@ export function StudentsView() {
                 className="w-32 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 max-[899px]:h-full max-[899px]:min-w-0 max-[899px]:flex-1 max-[899px]:text-[16px]"
               />
             </label>
-            {grades.length > 1 &&
+            {!onStaff && grades.length > 1 &&
               grades.map((g) => (
                 <Chip key={g} active={gradeOn === String(g)} aria-pressed={gradeOn === String(g)} onClick={() => setGrade(gradeOn === String(g) ? null : String(g))}>
                   Grade {g}
                 </Chip>
               ))}
-            {paceOn && (
+            {!onStaff && paceOn && (
               <Chip active={behind} aria-pressed={behind} onClick={() => setView(behind ? null : "behind-pace")} onClear={behind ? () => setView(null) : undefined}>
                 Behind pace
               </Chip>
@@ -89,6 +93,9 @@ export function StudentsView() {
           </>
         }
       />
+      {onStaff ? (
+        <StaffList staff={staff} q={q} />
+      ) : (
       <div className="scroll-y flex-1">
         <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3 max-[899px]:h-11 max-[899px]:text-[15px]")}>
           <span>Name</span>
@@ -129,6 +136,7 @@ export function StudentsView() {
           </Link>
         ))}
       </div>
+      )}
     </>
   );
 }

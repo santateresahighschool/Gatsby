@@ -13,7 +13,7 @@ const PAGES = [
   { label: "Review", href: "/teacher/review", keys: ["G", "R"] },
   { label: "Signups", href: "/teacher/signups", keys: ["G", "S"] },
   { label: "Calendar", href: "/teacher/calendar", keys: ["G", "C"] },
-  { label: "Students", href: "/teacher/students", keys: ["G", "U"] },
+  { label: "People", href: "/teacher/students", keys: ["G", "U"] },
   { label: "Paper", href: "/teacher/paper", keys: ["G", "P"] },
   { label: "Settings", href: "/teacher/settings", keys: ["G", ","] },
   { label: "Switch school", href: "/schools", keys: [] },

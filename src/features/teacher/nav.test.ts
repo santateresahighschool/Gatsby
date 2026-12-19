@@ -36,6 +36,6 @@ test("stack: same URL is a no-op and the trail is capped", () => {
 test("back: history first, else the parent's last place, else its root", () => {
   const fromCal = ["/teacher/calendar", "/teacher/signups?shift=sh-1&view=all"];
   assert.deepEqual(backTarget(fromCal, fromCal[1]), { history: true, url: "/teacher/calendar", label: "Calendar" });
-  assert.deepEqual(backTarget(["/teacher/students/st-1"], "/teacher/students/st-1"), { history: false, url: "/teacher/students", label: "Students" });
+  assert.deepEqual(backTarget(["/teacher/students/st-1"], "/teacher/students/st-1"), { history: false, url: "/teacher/students", label: "People" });
   assert.equal(backTarget(["/teacher/students"], "/teacher/students"), null);
 });

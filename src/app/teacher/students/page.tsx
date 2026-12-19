@@ -1,12 +1,13 @@
 import { Suspense } from "react";
+import { listStaff } from "@/db/people";
 import { StudentsView } from "@/features/students/students-view";
 
-export const metadata = { title: "Students" };
+export const metadata = { title: "People" };
 
-export default function Page() {
+export default async function Page() {
   return (
     <Suspense fallback={null}>
-      <StudentsView />
+      <StudentsView staff={await listStaff()} />
     </Suspense>
   );
 }

@@ -197,7 +197,7 @@ function Rail() {
       <RailRow href="/teacher/review" icon={Inbox} active={is("/teacher/review")} badge={t.reviewCount}>Review</RailRow>
       <RailRow href="/teacher/signups" icon={ListChecks} active={is("/teacher/signups")}>Signups</RailRow>
       <RailRow href="/teacher/calendar" icon={Calendar} active={is("/teacher/calendar")}>Calendar</RailRow>
-      <RailRow href="/teacher/students" icon={Users} active={is("/teacher/students")}>Students</RailRow>
+      <RailRow href="/teacher/students" icon={Users} active={is("/teacher/students")}>People</RailRow>
       <RailRow href="/teacher/paper" icon={FileScan} active={is("/teacher/paper")}>Paper</RailRow>
       {kiosk && <RailRow href="/kiosk" icon={Monitor}>Kiosk</RailRow>}
 
@@ -247,7 +247,7 @@ function TabBar() {
       />
       <Sheet flush open={more} onOpenChange={setMore} title="More">
         <div className="flex flex-col">
-          <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
+          <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />People</Link>
           <Link href="/teacher/paper" onClick={close} className={link}><FileScan size={20} strokeWidth={1.5} className="text-ink-3" />Paper</Link>
           <Link href="/teacher/settings" onClick={close} className={link}><Settings size={20} strokeWidth={1.5} className="text-ink-3" />Settings</Link>
           {kiosk && <Link href="/kiosk" onClick={close} className={link}><Monitor size={20} strokeWidth={1.5} className="text-ink-3" />Kiosk</Link>}
