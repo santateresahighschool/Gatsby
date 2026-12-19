@@ -7,8 +7,8 @@ import type { Result } from "@/lib/write";
 import { CANVAS_COPY, checkCanvas, type CanvasCode } from "./check";
 import { sealToken } from "./seal";
 
-export type ConnectResult = { ok: true; courseName: string } | { ok: false; error: string; field?: "token" | "address" };
-const FIELD: Partial<Record<CanvasCode, "token" | "address">> = { bad_url: "address", wrong_course: "address", not_canvas: "address", no_token: "token", bad_token: "token", no_permission: "token" };
+export type ConnectResult = { ok: true; courseName: string; students: number | null } | { ok: false; error: string; field?: "token" | "address" };
+const FIELD: Partial<Record<CanvasCode, "token" | "address">> = { bad_url: "address", no_course: "address", wrong_course: "address", not_canvas: "address", unreachable: "address", no_token: "token", bad_token: "token", no_permission: "token" };
 const FAILED = "Could not save the connection. Try again.";
 
 // Checks the token against the course (read-only), seals it and saves it. The token never leaves the server again.
@@ -19,7 +19,7 @@ export async function connectCanvas(courseUrl: string, token: string): Promise<C
   const saved = await saveSchoolCanvas(c.baseUrl, c.courseId, c.courseName, sealToken(String(token).trim(), process.env.SUPABASE_SERVICE_ROLE_KEY!));
   if (!saved.ok) return { ok: false, error: FAILED };
   revalidatePath("/teacher");
-  return { ok: true, courseName: c.courseName };
+  return { ok: true, courseName: c.courseName, students: c.students };
 }
 
 // Disconnecting deletes the sealed token with the row, so there is no Undo (it would need the token again).

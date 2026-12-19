@@ -5,14 +5,17 @@ import { write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { connectCanvas, disconnectCanvas } from "@/features/canvas/actions";
+import { settingsHref, studentCount, TOKENS_OFF_MAIL, WHY_TOKEN_HREF } from "@/features/canvas/links";
 
 const STEPS = [
-  "In Canvas, click Account, then Settings.",
-  "Scroll to Approved Integrations and click + New Access Token.",
+  "Click + New Access Token under Approved Integrations.",
   "Type Gatsby as the purpose, and leave Expires blank or set it to the end of the school year.",
   "Click Generate Token and copy it now, because Canvas shows it only once.",
-  "Open your course in Canvas and copy its address from the browser bar.",
 ];
+const NOTHING_WRITTEN = "Gatsby will not write anything to Canvas until you confirm a grade preview.";
+const link = "text-accent underline underline-offset-2";
+const tap = "inline-flex min-h-11 items-center md:min-h-0";
+const openBtn = "inline-flex h-11 items-center self-start rounded-control border border-line bg-bg px-4 text-[15px] text-ink hover:bg-panel md:h-9 md:text-[13px]";
 
 const input = "h-11 w-full rounded-control border border-line bg-bg px-3 text-[16px] text-ink outline-none placeholder:text-ink-3 focus:border-accent aria-[invalid=true]:border-bad md:h-9 md:text-[13px]";
 const label = "text-[13px] text-ink-2";
@@ -25,6 +28,8 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
   const [token, setToken] = useState("");
   const [error, setError] = useState<{ text: string; field?: "token" | "address" } | null>(null);
   const [again, setAgain] = useState(false);
+  const [students, setStudents] = useState<number | null>(null);
+  const settings = settingsHref(address);
   const [pending, start] = useTransition();
 
   function connect(e: React.FormEvent) {
@@ -38,6 +43,7 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
         setToken("");
         setAddress("");
         setAgain(false);
+        setStudents(r.students);
         onChange(r.courseName);
       } catch {
         setError({ text: navigator.onLine ? "Could not connect. Try again." : "You're offline. Connect when you're back online." });
@@ -64,7 +70,8 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
         {courseName && !again ? (
           <>
             <p className="text-[15px] text-ink-2">
-              Gatsby is connected to <span className="font-medium text-ink">{courseName}</span>. Nothing is written to Canvas until you turn on sync.
+              Connected: <span className="font-medium text-ink">{courseName}</span>
+              {studentCount(students)}. {NOTHING_WRITTEN}
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={disconnect} className="max-[899px]:h-11">
@@ -80,30 +87,56 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
           </>
         ) : (
           <>
-            <p className="text-[15px] text-ink-2">Gatsby keeps hours in one Canvas course, in assignments it creates and writes only itself. Nothing is written until you turn on sync.</p>
-            <ol className="flex list-decimal flex-col gap-2 pl-5 text-[15px] marker:text-ink-3">
-              {STEPS.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-            <form onSubmit={connect} className="flex flex-col gap-3" noValidate>
-              <div className="flex flex-col gap-1">
-                <label htmlFor="canvas-token" className={label}>
-                  Access token
-                </label>
-                <input id="canvas-token" type="password" autoComplete="off" spellCheck={false} autoCapitalize="off" value={token} onChange={(e) => setToken(e.target.value)} aria-invalid={error?.field === "token"} aria-describedby={error ? "canvas-error" : undefined} className={input} />
-              </div>
+            <form onSubmit={connect} className="flex flex-col gap-5" noValidate>
               <div className="flex flex-col gap-1">
                 <label htmlFor="canvas-address" className={label}>
-                  Course address
+                  Your Canvas course address
                 </label>
-                <input id="canvas-address" type="url" inputMode="url" autoComplete="off" spellCheck={false} autoCapitalize="off" placeholder="https://school.instructure.com/courses/1" value={address} onChange={(e) => setAddress(e.target.value)} aria-invalid={error?.field === "address"} aria-describedby={error ? "canvas-error" : undefined} className={input} />
+                <input id="canvas-address" type="url" inputMode="url" autoComplete="off" spellCheck={false} autoCapitalize="off" autoFocus placeholder="https://school.instructure.com/courses/1" value={address} onChange={(e) => setAddress(e.target.value)} aria-invalid={error?.field === "address"} aria-describedby={error?.field === "address" ? "canvas-error" : undefined} className={input} />
+              </div>
+              <ol className="flex list-decimal flex-col gap-3 pl-5 text-[15px] marker:text-ink-3">
+                <li className="pl-1">
+                  {settings ? (
+                    <div className="flex flex-col gap-2">
+                      Open your Canvas settings, then scroll to Approved Integrations.
+                      <a href={settings} target="_blank" rel="noopener noreferrer" className={openBtn}>
+                        Open Canvas settings
+                      </a>
+                    </div>
+                  ) : (
+                    "Paste your course address above and a button to your Canvas settings appears here."
+                  )}
+                </li>
+                {STEPS.map((s) => (
+                  <li key={s} className="pl-1">
+                    {s}
+                  </li>
+                ))}
+              </ol>
+              <p className="text-[15px] text-ink-2 md:text-[13px]">
+                No New Access Token button? Your district has turned tokens off.{" "}
+                <a href={TOKENS_OFF_MAIL} className={`${link} py-3 md:py-0`}>
+                  Email us
+                </a>{" "}
+                and we will set up the grade file you upload to Canvas yourself.
+              </p>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <label htmlFor="canvas-token" className={label}>
+                    Access token
+                  </label>
+                  <a href={WHY_TOKEN_HREF} target="_blank" rel="noopener noreferrer" className={`${link} ${tap} text-[15px] md:text-[13px]`}>
+                    Why a token?
+                  </a>
+                </div>
+                <input id="canvas-token" type="password" autoComplete="off" spellCheck={false} autoCapitalize="off" value={token} onChange={(e) => setToken(e.target.value)} aria-invalid={error?.field === "token"} aria-describedby={error?.field !== "address" && error ? "canvas-error" : undefined} className={input} />
               </div>
               {error && (
                 <p id="canvas-error" role="alert" className="text-[15px] text-bad md:text-[13px]">
                   {error.text}
                 </p>
               )}
+              <p className="text-[15px] text-ink-2 md:text-[13px]">{NOTHING_WRITTEN}</p>
               <Button type="submit" variant="ink" size="sheet" pending={pending} disabled={!address.trim() || !token.trim()} className="md:self-end">
                 Connect
               </Button>
