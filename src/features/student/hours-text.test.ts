@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text.ts";
+import { fmtHoursMinutes, goalLines, hoursHint, parseHours, waitingLabel } from "./hours-text.ts";
 
 test("fmtHoursMinutes reads hours as clock time", () => {
   assert.equal(fmtHoursMinutes(12.5), "12 h 30 m");
@@ -32,4 +32,20 @@ test("goalLines says what is left and what booked shifts cover", () => {
   assert.deepEqual(goalLines(26, 25, 3), ["Goal reached"]);
   assert.deepEqual(goalLines(25, 25, 0), ["Goal reached"]);
   assert.deepEqual(goalLines(0, 0, 0), []);
+});
+
+test("waitingLabel names who the row is waiting on", () => {
+  assert.equal(waitingLabel({ asked: true, hours: 2 }), "Sent to your teacher");
+  assert.equal(waitingLabel({ hours: null }), "No check-out");
+  assert.equal(waitingLabel({ hours: 1.25 }), "Being counted");
+});
+
+test("hoursHint reads the amount back or says what to fix", () => {
+  assert.equal(hoursHint(""), null);
+  assert.equal(hoursHint("  "), null);
+  assert.equal(hoursHint("1.5"), "1 h 30 m");
+  assert.equal(hoursHint("1h30"), "1 h 30 m");
+  assert.equal(hoursHint("two"), "Use a number like 1.5, up to 24");
+  assert.equal(hoursHint("25"), "Use a number like 1.5, up to 24");
+  assert.equal(hoursHint("0"), "Use a number like 1.5, up to 24");
 });
