@@ -39,10 +39,13 @@ export function goalLines(total: number, goal: number, booked: number): string[]
   return [`${fmtHoursMinutes(left)} to go`, gap > 0 ? `${fmtHoursMinutes(booked)} booked, ${fmtHoursMinutes(gap)} still to find` : `${fmtHoursMinutes(booked)} booked, enough to reach your goal`];
 }
 
-// Why a row is still Waiting: a request goes to the teacher, a shift with a check-out is being counted, a shift without one has no check-out.
-export function waitingLabel(it: { asked?: boolean; hours: number | null }) {
-  return it.asked ? "Sent to your teacher" : it.hours === null ? "No check-out" : "Being counted";
+// Why a row is still Waiting: a shift in progress is counting, a request goes to the teacher, a shift with a check-out is being counted, a shift without one has no check-out.
+export function waitingLabel(it: { asked?: boolean; live?: boolean; hours: number | null }) {
+  return it.live ? "Checked in, counting" : it.asked ? "Sent to your teacher" : it.hours === null ? "No check-out" : "Being counted";
 }
+
+// Whether Hours offers the next open shift when nothing is booked: any student still short of the goal, or with nothing yet.
+export const wantsNextOpen = (total: number, goal: number) => total === 0 || total < goal;
 
 // What the Hours field says back under it: the amount as understood, or how to fix it. Nothing while it is empty.
 export function hoursHint(text: string) {

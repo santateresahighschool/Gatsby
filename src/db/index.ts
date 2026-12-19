@@ -4,7 +4,7 @@ import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
-import { isOver } from "./hours-outcomes";
+import { inProgress, isOver } from "./hours-outcomes";
 import { SHIFT_COLS, shiftFacts, type ShiftJoin } from "./to-shift";
 import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
@@ -260,7 +260,7 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
   const items: HoursItem[] = [
     ...requestItems(must(requests), must(entries), tz, info.term, termOn),
     ...must(outcomes)
-      .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && isOver(o.ends_at, Date.now()))
+      .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && (isOver(o.ends_at, Date.now()) || inProgress(o.checked_in_at, o.ends_at, Date.now())))
       .map((o): HoursItem => ({
         id: o.signup_id!,
         label: o.title!,
@@ -268,7 +268,8 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
         hours: o.outcome === "absent" ? null : o.checked_out_at ? (new Date(o.checked_out_at).getTime() - new Date(o.checked_in_at!).getTime()) / 3_600_000 : null,
         state: o.outcome === "absent" ? "absent" : "waiting",
         term: termOn(local(o.starts_at!, tz).date),
-        canReport: !!o.can_dispute,
+        canReport: !!o.can_dispute && isOver(o.ends_at, Date.now()),
+        live: !isOver(o.ends_at, Date.now()) && !o.checked_out_at,
         reported: !!o.dispute_id,
         ...reportOf(reports, o.signup_id!),
       })),
