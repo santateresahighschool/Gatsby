@@ -21,6 +21,7 @@ import { SignupBoard } from "./board";
 import { Peek } from "./peek";
 import { COLUMNS, columnOf, type Column } from "./status";
 import { SignupTable, type Cols, type Group } from "./table";
+import { emptyLine } from "./empty-copy";
 
 const TABS = [
   { id: "upcoming", label: "Upcoming" },
@@ -240,9 +241,11 @@ export function SignupsView() {
             </button>
           ))}
         </div>
-        <Button onClick={() => setAssign("1")} className="ml-auto max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px] min-[900px]:ml-auto">
-          Assign
-        </Button>
+        {t.shifts.length > 0 && (
+          <Button onClick={() => setAssign("1")} className="ml-auto max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px] min-[900px]:ml-auto">
+            Assign
+          </Button>
+        )}
         <span className="min-[900px]:hidden">{shiftFilterMenu(true)}</span>
       </div>
 
@@ -251,7 +254,13 @@ export function SignupsView() {
           <div className="scroll-y h-full overflow-x-auto">
             <div className={cn("h-full", board ? "min-[900px]:min-w-[960px]" : "pb-20 min-[900px]:min-w-[680px]")}>
               {rows.length === 0 ? (
-                <Empty action={shiftFilter ? "Assign people" : "New shift"} k={shiftFilter ? "I" : "C"} onAction={() => (shiftFilter ? setAssign("1") : t.openCreate())}>No signups here.</Empty>
+                <Empty
+                  action={shiftFilter ? "Assign people" : view === "all" || t.shifts.length === 0 ? "New shift" : undefined}
+                  k={shiftFilter ? "I" : "C"}
+                  onAction={() => (shiftFilter ? setAssign("1") : t.openCreate())}
+                >
+                  {emptyLine(view, !!shiftFilter)}
+                </Empty>
               ) : board ? (
                 <SignupBoard columns={columns} showShift={!shiftId} current={nav.current} selected={selected} onPick={pick} onCheck={check} />
               ) : (
