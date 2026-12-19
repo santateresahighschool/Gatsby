@@ -8,6 +8,7 @@ import { untypedRpc } from "./untyped-rpc";
 import { landing } from "./claim";
 import { requestHost } from "./host";
 import { addressUrl, cookieDomain } from "@/lib/school-address";
+import { passedChallenge } from "./challenge";
 import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail } from "./email";
 
 export async function signInWithGoogle(next?: string) {
@@ -37,14 +38,15 @@ export async function signOut() {
 
 export type SendResult =
   | { ok: true }
-  | { ok: false; reason: "invalid" | "domain_not_allowed" | "disabled" | "throttled" | "send_failed"; retryAt?: string };
+  | { ok: false; reason: "invalid" | "challenge" | "domain_not_allowed" | "disabled" | "throttled" | "send_failed"; retryAt?: string };
 
 type Check = { status: "ok" | "domain_not_allowed" | "disabled" | "throttled"; retry_at?: string };
 
 // Asks the database whether this address may get a code, then has Supabase email it.
-export async function sendCode(rawEmail: string): Promise<SendResult> {
+export async function sendCode(rawEmail: string, challenge?: string): Promise<SendResult> {
   const email = normalizeEmail(String(rawEmail ?? ""));
   if (!looksLikeEmail(email)) return { ok: false, reason: "invalid" };
+  if (!(await passedChallenge(challenge))) return { ok: false, reason: "challenge" };
 
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip") || "unknown";

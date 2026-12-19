@@ -52,4 +52,5 @@
 - [0053 Public articles for schools, at /guides, labeled Articles](0053-public-articles.md)
 - [0054 Admins edit the school name and time zone in Settings](0054-school-profile-editable.md)
 - [0055 Each school's app lives at its own subdomain, and Daisy is a separate product](0055-per-school-subdomains.md)
+- [0060 Abuse protection is Vercel's firewall plus Cloudflare Turnstile, and DNS stays put](0060-cloudflare-turnstile-and-vercel-firewall.md)
 - [0062 Ops baseline: a health route, mailed errors, an uptime check, mail records and a cron checklist](0062-ops-baseline.md)

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/ui/button";
+import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { sendCode } from "./actions";
 import { looksLikeEmail, normalizeEmail, offShape, suggestEmail } from "./email";
@@ -18,6 +19,8 @@ function words(reason: string, retryAt?: string): string {
   switch (reason) {
     case "domain_not_allowed":
       return "That's a personal address your school hasn't added. Use your school email.";
+    case "challenge":
+      return "Couldn't confirm you're a person. Reload the page and try again.";
     case "disabled":
       return "This account is turned off. Ask your admin.";
     case "throttled":
@@ -48,6 +51,7 @@ export function EmailForm({
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
   const input = useRef<HTMLInputElement>(null);
+  const check = useTurnstile("-mt-3 has-[iframe]:mt-0");
 
   // A returning visitor's last address, read after hydration so server and client markup match.
   useEffect(() => {
@@ -69,11 +73,11 @@ export function EmailForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid || pending) return;
+    if (!valid || pending || !check.ready) return;
     setError("");
     start(async () => {
       try {
-        const res = await sendCode(email);
+        const res = await sendCode(email, check.token);
         if (res.ok) {
           try {
             localStorage.setItem(LAST, email);
@@ -84,7 +88,9 @@ export function EmailForm({
         } else {
           setError(words(res.reason, res.retryAt));
         }
+        if (!res.ok) check.reset();
       } catch {
+        check.reset();
         setError(navigator.onLine ? words("send_failed") : "You're offline.");
       }
     });
@@ -152,11 +158,12 @@ export function EmailForm({
           </button>
         ) : null}
       </div>
+      {check.widget}
       <Button
         type="submit"
         variant="primary"
         size="pill"
-        disabled={!valid || pending}
+        disabled={!valid || pending || !check.ready}
       >
         {busy ? <ThreadArc /> : "Email me a code"}
       </Button>

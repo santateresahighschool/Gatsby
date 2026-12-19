@@ -7,6 +7,7 @@ const COPY: Record<string, string> = {
   slug_taken: "That address is taken. Try another.",
   bad_name: "Enter your school's name, up to 80 letters.",
   too_many_schools: "You have started three schools already. Ask your admin to add you to one.",
+  challenge: "Couldn't confirm you're a person. Reload the page and try again.",
   not_signed_in: "Sign in again to start a school.",
   not_an_admin: "Only an admin can change the school. Ask one of your admins.",
 };

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/ui/button";
+import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { useBusy } from "@/features/auth/use-busy";
 import { isValidSlug, suggestSlug } from "@/lib/school-address";
@@ -22,6 +23,7 @@ export function StartForm({ domain }: { domain: string }) {
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
+  const check = useTurnstile("-mt-4 has-[iframe]:mt-0");
 
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
   const slugOk = isValidSlug(slug) && slugState !== "taken";
@@ -35,13 +37,15 @@ export function StartForm({ domain }: { domain: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !picked || !attest || !slugOk || pending) return;
+    if (!name.trim() || !picked || !attest || !slugOk || pending || !check.ready) return;
     setError("");
     start(async () => {
       try {
-        const res = await startSchool(name, picked, attest, slug);
+        const res = await startSchool(name, picked, attest, slug, check.token);
         if (res) setError(res.error);
+        check.reset();
       } catch {
+        check.reset();
         setError(navigator.onLine ? "Couldn't start the school. Try again." : "You're offline.");
       }
     });
@@ -89,7 +93,8 @@ export function StartForm({ domain }: { domain: string }) {
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || !slugOk || pending}>
+      {check.widget}
+      <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || !slugOk || pending || !check.ready}>
         {busy ? <ThreadArc /> : "Start your school"}
       </Button>
     </form>
