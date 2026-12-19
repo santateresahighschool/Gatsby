@@ -36,7 +36,7 @@ export async function signOut(form?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
   // Signing out lands on the sign-in screen, where picking another account is one tap away (#17).
-  redirect(signInHref(String(form?.get("next") ?? "")));
+  redirect(signInHref(String(form?.get("next") ?? ""), form?.get("notice") === "personal" ? "personal" : undefined));
 }
 
 export type SendResult =

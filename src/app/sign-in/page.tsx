@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sign in" };
 
 type Params = { next?: string; step?: string; email?: string; google?: string; notice?: string };
 
-const NOTICES = ["blocked", "failed", "bad_code", "scan"] as const;
+const NOTICES = ["blocked", "failed", "bad_code", "scan", "personal"] as const;
 const noticeOf = ({ google, notice }: Params) => NOTICES.find((n) => n === (google === "blocked" || google === "failed" ? google : notice)) ?? null;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {

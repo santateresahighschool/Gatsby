@@ -52,4 +52,5 @@ export const NOTICE = {
   failed: "Google didn't sign you in, so sign in with a code.",
   bad_code: "That code didn't work. Scan the screen again.",
   scan: "That scan didn't go through. Scan the screen again.",
+  personal: "That was a personal address. Use your school email, or get a code by email below.",
 } as const;

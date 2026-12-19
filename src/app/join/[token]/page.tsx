@@ -56,6 +56,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
               {personal ? (
                 <form action={signOut} className="flex flex-col gap-4">
                   <input type="hidden" name="next" value={`/join/${token}`} />
+                  <input type="hidden" name="notice" value="personal" />
                   <p role="alert" className="text-center text-[17px] text-balance break-words text-ink-2">
                     {email} is a personal address. Use your school email to join {info.name}.
                   </p>
