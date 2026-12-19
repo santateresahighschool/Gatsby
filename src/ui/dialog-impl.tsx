@@ -35,7 +35,7 @@ export default function DialogImpl({
           <D.Title className="sr-only">{title}</D.Title>
           {children}
           {close && (
-            <D.Close aria-label="Close" className="absolute top-4 right-4 grid size-8 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
+            <D.Close aria-label="Close" className="absolute top-[21px] right-4 grid size-8 place-items-center rounded-control text-ink-3 hover:bg-panel hover:text-ink">
               <X size={16} strokeWidth={1.5} />
             </D.Close>
           )}

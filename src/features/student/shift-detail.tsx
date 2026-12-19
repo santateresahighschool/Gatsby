@@ -44,7 +44,7 @@ export function ShiftDetail(p: Props) {
     <div>
       <div className="flex items-start justify-between gap-4">
         <h2 className="display text-[20px] leading-[26px]">{shift.title}</h2>
-        <button type="button" onClick={() => share(shift)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:mt-0 min-[900px]:mr-8 min-[900px]:h-7">
+        <button type="button" onClick={() => share(shift)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:mt-0 min-[900px]:mr-8 min-[900px]:h-[26px]">
           Share
         </button>
       </div>
@@ -89,7 +89,7 @@ function Actions({
   let button: React.ReactNode;
   if (entry) {
     button = (
-      <Button size="sheet" variant="outline" disabled={pending || !online || !entry.id} onClick={() => onLeave(entry.id, entry.slot)}>
+      <Button size="sheet" variant="quiet" className="text-bad hover:bg-bad/10 hover:text-bad" disabled={pending || !online || !entry.id} onClick={() => onLeave(entry.id, entry.slot)}>
         {spin}
         {!online ? "Offline" : entry.slot === "waitlist" ? "Leave waitlist" : "Drop"}
       </Button>
