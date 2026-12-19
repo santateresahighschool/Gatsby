@@ -47,7 +47,7 @@ export function ViewHeader({
           className="-ml-3 flex h-11 min-w-11 shrink-0 items-center gap-0.5 rounded-control pr-1 text-[17px] text-ink-2 active:bg-black/[0.04] min-[900px]:hidden"
         >
           <ChevronLeft size={24} strokeWidth={1.5} className="shrink-0" />
-          <span className="max-w-[9rem] truncate">{target.label}</span>
+          <span className="max-w-[9rem] truncate max-[359px]:hidden">{target.label}</span>
         </button>
       )}
       <nav
@@ -60,7 +60,7 @@ export function ViewHeader({
         {trail.map((c, i) => {
           const last = i === trail.length - 1;
           return (
-            <span key={c.label + i} className={cn("min-w-0 items-center gap-1", last ? "flex" : "flex max-[899px]:hidden")}>
+            <span key={c.label + i} className={cn("items-center gap-1", last ? "flex min-w-0" : "flex shrink-0 max-[899px]:hidden")}>
               {i > 0 && <ChevronRight size={12} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[899px]:hidden" />}
               {last ? (
                 <span data-view-title tabIndex={-1} aria-current="page" className="truncate font-medium outline-none max-[899px]:font-semibold">
@@ -121,15 +121,15 @@ export function Chip({
   return (
     <span
       className={cn(
-        "inline-flex h-7 shrink-0 items-center rounded-control border border-line text-[12px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:rounded-full max-[899px]:border-0 max-[899px]:bg-panel max-[899px]:px-2 max-[899px]:text-[15px]",
+        "inline-flex h-7 max-w-80 min-w-0 items-center rounded-control border border-line text-[12px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:rounded-full max-[899px]:border-0 max-[899px]:bg-panel max-[899px]:px-2 max-[899px]:text-[15px]",
         active && "bg-panel text-ink",
       )}
     >
-      <button {...rest} className={cn("flex h-full items-center gap-1.5 px-2", onClear && "pr-1")}>
-        {children}
+      <button {...rest} title={typeof children === "string" ? children : undefined} className={cn("flex h-full min-w-0 items-center gap-1.5 px-2", onClear && "pr-1")}>
+        <span className="truncate">{children}</span>
       </button>
       {onClear && (
-        <button aria-label="Clear filter" onClick={onClear} className="mr-1 grid size-5 max-[899px]:size-9 place-items-center rounded-[4px] hover:bg-line">
+        <button aria-label="Clear filter" onClick={onClear} className="mr-1 grid size-5 shrink-0 max-[899px]:size-9 place-items-center rounded-[4px] hover:bg-line">
           <X size={12} strokeWidth={1.5} />
         </button>
       )}

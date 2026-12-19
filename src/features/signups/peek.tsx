@@ -26,7 +26,7 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
       aria-hidden={!open}
       inert={!open}
       className={cn(
-        "shrink-0 overflow-hidden transition-[width] ease-out-expo max-[899px]:fixed max-[899px]:inset-x-0 max-[899px]:bottom-0 max-[899px]:z-40 max-[899px]:w-full max-[899px]:max-h-[85dvh] max-[899px]:overflow-y-auto max-[899px]:rounded-t-[20px] max-[899px]:shadow-[0_-8px_32px_oklch(0_0_0/0.12)]",
+        "shrink-0 overflow-hidden transition-[width] ease-out-expo max-[899px]:fixed max-[899px]:inset-x-0 max-[899px]:mx-auto max-[899px]:max-w-[480px] max-[899px]:bottom-0 max-[899px]:z-40 max-[899px]:w-full max-[899px]:max-h-[85dvh] max-[899px]:overflow-y-auto max-[899px]:rounded-t-[20px] max-[899px]:shadow-[0_-8px_32px_oklch(0_0_0/0.12)]",
         open ? "w-[400px]" : "w-0 max-[899px]:hidden",
       )}
     >
