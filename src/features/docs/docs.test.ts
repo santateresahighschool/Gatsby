@@ -32,8 +32,8 @@ test("every page has a title, a description and sections with words", () => {
   }
 });
 
-test("the nine first topics exist", () => {
-  for (const s of ["getting-started", "connect-canvas", "import-students", "shifts-and-signups", "kiosk-check-in", "hours-and-review", "for-students", "settings", "security-and-privacy"]) assert.ok(slugs.has(s), s);
+test("the nine first topics exist, with the join link and calendar guides beside them", () => {
+  for (const s of ["share-join-link", "calendar", "getting-started", "connect-canvas", "import-students", "shifts-and-signups", "kiosk-check-in", "hours-and-review", "for-students", "settings", "security-and-privacy"]) assert.ok(slugs.has(s), s);
 });
 
 test("inline docs links resolve and no page states a price or names a customer school", () => {
