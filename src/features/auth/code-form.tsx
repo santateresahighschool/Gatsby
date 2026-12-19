@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/ui/button";
+import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { sendCode, verifyCode } from "./actions";
 import { cleanCode } from "./email";
@@ -24,6 +25,7 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
   const input = useRef<HTMLInputElement>(null);
+  const check = useTurnstile();
 
   useEffect(() => {
     input.current?.focus();
@@ -78,15 +80,18 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
   }
 
   function resend() {
+    if (!check.ready) return;
     setResends((n) => n + 1);
     setWait(COOLDOWN);
     setError("");
     setCode("");
     start(async () => {
       try {
-        const res = await sendCode(email);
-        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : "Email isn't sending right now. Ask your admin for a code.");
+        const res = await sendCode(email, check.token);
+        check.reset();
+        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : res.reason === "challenge" ? "Couldn't confirm you're a person. Reload the page and try again." : "Email isn't sending right now. Ask your admin for a code.");
       } catch {
+        check.reset();
         setError(navigator.onLine ? "Email isn't sending right now. Ask your admin for a code." : "You're offline.");
       }
     });
@@ -143,10 +148,11 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
         {resends >= 3 ? (
           <p className="py-3">Ask your admin for a code.</p>
         ) : (
-          <button type="button" onClick={resend} disabled={wait > 0 || pending} className="min-h-11 self-start text-left disabled:text-ink-3">
+          <button type="button" onClick={resend} disabled={wait > 0 || pending || !check.ready} className="min-h-11 self-start text-left disabled:text-ink-3">
             {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
           </button>
         )}
+        {check.widget}
         {slow && <p className="py-2">No email? Check Spam, or ask your admin for a code.</p>}
       </div>
     </div>
