@@ -8,6 +8,9 @@ import { openToken, sealToken } from "./seal.ts";
 const url = "https://school.instructure.com/courses/42/assignments";
 const publicDns = async () => [{ address: "203.0.113.9" }];
 const checkCanvas = (u: string, t: string, f?: typeof fetch) => check(u, t, f, publicDns);
+// Answers the course read with course and the permissions read with perms, the two calls a check makes.
+const canvas = (course: unknown, perms: unknown = { manage_grades: true }, permsStatus = 200) =>
+  (async (u: string) => (u.includes("/permissions?") ? new Response(JSON.stringify(perms), { status: permsStatus }) : new Response(JSON.stringify(course)))) as unknown as typeof fetch;
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as typeof fetch;
 
 test("a course address gives the site and the course number", () => {
@@ -27,8 +30,10 @@ test("each failure has its own code", async () => {
   assert.deepEqual(await checkCanvas(url, "t", reply(401)), { ok: false, code: "bad_token" });
   assert.deepEqual(await checkCanvas(url, "t", reply(404)), { ok: false, code: "wrong_course" });
   assert.deepEqual(await checkCanvas(url, "t", reply(403)), { ok: false, code: "no_permission" });
-  assert.deepEqual(await checkCanvas(url, "t", reply(200, { id: 42, name: "ASB", permissions: { manage_grades: false } })), { ok: false, code: "no_permission" });
-  assert.deepEqual(await checkCanvas(url, "t", reply(200, { id: 42, name: "x" }) /* no permissions */ ), { ok: false, code: "no_permission" });
+  assert.deepEqual(await checkCanvas(url, "t", canvas({ id: 42, name: "ASB" }, { manage_grades: false })), { ok: false, code: "no_permission" });
+  assert.deepEqual(await checkCanvas(url, "t", canvas({ id: 42, name: "x" }, {}) /* permission not reported */), { ok: false, code: "no_permission" });
+  assert.deepEqual(await checkCanvas(url, "t", canvas({ id: 42, name: "x" }, {}, 401)), { ok: false, code: "no_permission" });
+  assert.deepEqual(await checkCanvas(url, "t", canvas({ id: 42, name: "x" }, {}, 429)), { ok: false, code: "busy" });
   assert.deepEqual(await checkCanvas(url, "t", reply(200, { hello: "world" })), { ok: false, code: "not_canvas" });
   assert.deepEqual(await checkCanvas(url, "t", reply(302)), { ok: false, code: "not_canvas" });
   assert.deepEqual(await checkCanvas(url, "t", reply(503)), { ok: false, code: "unreachable" });
@@ -59,22 +64,28 @@ test("a stranger's problems each get their own calm code", async () => {
 });
 
 test("the course comes back with Canvas's own student count, or none when Canvas hides it", async () => {
-  const withCount = reply(200, { id: 42, name: "ASB", total_students: 96, permissions: { manage_grades: true } });
+  const withCount = canvas({ id: 42, name: "ASB", total_students: 96 });
   assert.deepEqual(await checkCanvas(url, "t", withCount), { ok: true, baseUrl: "https://school.instructure.com", courseId: 42, courseName: "ASB", students: 96 });
-  const without = await checkCanvas(url, "t", reply(200, { id: 42, name: "ASB", permissions: { manage_grades: true } }));
+  const without = await checkCanvas(url, "t", canvas({ id: 42, name: "ASB" }));
   assert.equal(without.ok && without.students, null);
 });
 
-test("the course read asks for permissions and the student count and nothing else", async () => {
-  let seen = "";
-  const fetcher = (async (u: string) => ((seen = u), new Response("{}", { status: 404 }))) as unknown as typeof fetch;
+test("the check reads the course with its student count, then asks Canvas's permissions endpoint for manage_grades", async () => {
+  const seen: string[] = [];
+  const route = canvas({ id: 42, name: "ASB" });
+  const fetcher = (async (u: string, i: RequestInit) => (seen.push(u), route(u, i))) as unknown as typeof fetch;
   await checkCanvas(url, "t", fetcher);
-  assert.equal(seen, "https://school.instructure.com/api/v1/courses/42?include[]=permissions&include[]=total_students");
+  assert.deepEqual(seen, ["https://school.instructure.com/api/v1/courses/42?include[]=total_students", "https://school.instructure.com/api/v1/courses/42/permissions?permissions[]=manage_grades"]);
+});
+
+test("a real teacher whose course read reports only discussion rights still connects", async () => {
+  const real = canvas({ id: 42, name: "ASB & LEADERSHIP", total_students: 96, permissions: { create_discussion_topic: true, create_announcement: true } });
+  assert.equal((await checkCanvas(url, "t", real)).ok, true);
 });
 
 test("a good token returns the course and goes out only as a bearer header", async () => {
   let seen: RequestInit | undefined;
-  const fetcher = (async (_u: string, init: RequestInit) => ((seen = init), new Response(JSON.stringify({ id: 42, name: "ASB and Leadership", permissions: { manage_grades: true } })))) as unknown as typeof fetch;
+  const fetcher = (async (_u: string, init: RequestInit) => ((seen = init), new Response(JSON.stringify(_u.includes("/permissions?") ? { manage_grades: true } : { id: 42, name: "ASB and Leadership" })))) as unknown as typeof fetch;
   assert.deepEqual(await checkCanvas(url, " tok ", fetcher), { ok: true, baseUrl: "https://school.instructure.com", courseId: 42, courseName: "ASB and Leadership", students: null });
   assert.equal((seen?.headers as Record<string, string>).Authorization, "Bearer tok");
   assert.equal(seen?.redirect, "manual");

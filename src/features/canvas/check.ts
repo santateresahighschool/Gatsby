@@ -49,7 +49,7 @@ export const CANVAS_COPY: Record<CanvasCode, string> = {
   not_canvas: "That address did not answer like Canvas. Paste the course address from your browser.",
 };
 
-type CourseJson = { id?: number; name?: string; total_students?: number; permissions?: { manage_grades?: boolean } };
+type CourseJson = { id?: number; name?: string; total_students?: number };
 
 // A course address that is a real Canvas site but names no course (the dashboard, a profile page) gets its own sentence.
 function urlProblem(raw: string): CanvasCode {
@@ -75,6 +75,8 @@ async function unauthorized(res: Response): Promise<CanvasCode> {
 
 // Reads one course with the token, the same call Gatsby will use for hours (ADR 0012): the token must be accepted, the
 // course must exist and the token's owner must be allowed to write grades in it. Read-only; nothing is changed in Canvas.
+// The grade check asks the course permissions endpoint, because the course read's include[]=permissions only reports
+// discussion and announcement rights and never manage_grades, which turned every real teacher away.
 export async function checkCanvas(courseUrl: string, token: string, fetcher: typeof fetch = fetch, resolve: Lookup = resolveAll): Promise<CanvasCheck> {
   const ref = parseCourseUrl(courseUrl);
   if (!ref) return { ok: false, code: urlProblem(courseUrl) };
@@ -85,20 +87,24 @@ export async function checkCanvas(courseUrl: string, token: string, fetcher: typ
     // A public name can still point inside a network; refuse any address that is not public before the token leaves.
     const addrs = await resolve(new URL(ref.baseUrl).hostname);
     if (!addrs.length || addrs.some((a) => privateAddress(a.address))) return { ok: false, code: "not_canvas" };
-    res = await fetcher(`${ref.baseUrl}/api/v1/courses/${ref.courseId}?include[]=permissions&include[]=total_students`, {
-      headers: { Authorization: `Bearer ${bearer}`, Accept: "application/json" },
-      redirect: "manual",
-      signal: AbortSignal.timeout(8000),
-    });
+    res = await get(fetcher, `${ref.baseUrl}/api/v1/courses/${ref.courseId}?include[]=total_students`, bearer);
   } catch (e) {
     return { ok: false, code: (e as Error)?.name === "TimeoutError" ? "timeout" : "unreachable" };
   }
   try {
-    return await judge(res, ref);
+    const course = await judge(res, ref);
+    if (!course.ok) return course;
+    const perms = await get(fetcher, `${ref.baseUrl}/api/v1/courses/${ref.courseId}/permissions?permissions[]=manage_grades`, bearer);
+    if (!perms.ok) return { ok: false, code: perms.status === 429 ? "busy" : perms.status >= 500 ? "unreachable" : "no_permission" };
+    const granted = ((await perms.json().catch(keepTimeout)) as { manage_grades?: boolean } | null)?.manage_grades === true;
+    return granted ? course : { ok: false, code: "no_permission" };
   } catch (e) {
     return { ok: false, code: (e as Error)?.name === "TimeoutError" ? "timeout" : "unreachable" };
   }
 }
+
+const get = (fetcher: typeof fetch, url: string, bearer: string) =>
+  fetcher(url, { headers: { Authorization: `Bearer ${bearer}`, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
 
 async function judge(res: Response, ref: CourseRef): Promise<CanvasCheck> {
   if (res.status === 401) return { ok: false, code: await unauthorized(res) };
@@ -108,6 +114,5 @@ async function judge(res: Response, ref: CourseRef): Promise<CanvasCheck> {
   if (!res.ok) return { ok: false, code: res.status >= 500 ? "unreachable" : "not_canvas" };
   const course = (await res.json().catch(keepTimeout)) as CourseJson | null;
   if (!course || typeof course.id !== "number" || typeof course.name !== "string") return { ok: false, code: "not_canvas" };
-  if (course.permissions?.manage_grades !== true) return { ok: false, code: "no_permission" };
   return { ok: true, ...ref, courseName: course.name, students: typeof course.total_students === "number" ? course.total_students : null };
 }
