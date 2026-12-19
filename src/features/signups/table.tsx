@@ -124,7 +124,7 @@ function Rest({ rows, onRest }: { rows: SignupRow[]; onRest: (ids: string[]) => 
   const open = rows.filter((r) => r.slot === "confirmed" && r.attendance === "signed_up").map((r) => r.id);
   if (!open.length) return null;
   return (
-    <div className="flex h-8 items-center px-4">
+    <div className="flex h-8 items-center px-4 max-[899px]:px-5">
       <button onClick={() => onRest(open)} className="-ml-2 h-7 rounded-control px-2 text-[12px] text-ink-2 hover:bg-panel hover:text-ink">
         Mark rest absent <span className="num text-ink-3">{open.length}</span>
       </button>
@@ -142,7 +142,7 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
       onClick={() => onPick(r.id)}
       style={{ "--cols": grid } as React.CSSProperties}
       className={cn(
-        "group/row relative grid h-8 cursor-default items-center gap-3 border-b border-line/70 px-4 min-[900px]:[grid-template-columns:var(--cols)]",
+        "group/row relative grid h-8 cursor-default items-center gap-3 border-b border-line/70 px-4 max-[899px]:px-5 min-[900px]:[grid-template-columns:var(--cols)]",
         "max-[899px]:h-auto max-[899px]:min-h-16 max-[899px]:grid-cols-[28px_minmax(0,1fr)_auto] max-[899px]:gap-x-3 max-[899px]:gap-y-0.5 max-[899px]:py-2 max-[899px]:text-[16px]",
         on ? "bg-wash" : "hover:bg-panel",
       )}
@@ -160,8 +160,12 @@ function Row({ r, grid, cols, current, selected, onPick, onCheck }: RowProps & {
           ) : (
             <>
               {r.checkedIn ? <Arrival at={r.checkedIn} start={r.shift.start} /> : <span className="text-ink-3">—</span>}
-              <span className="px-1 text-ink-3">–</span>
-              {r.checkedOut ? clock(r.checkedOut) : <span className="text-ink-3">—</span>}
+              {r.checkedOut && (
+                <>
+                  <span className="px-1 text-ink-3">–</span>
+                  {clock(r.checkedOut)}
+                </>
+              )}
             </>
           )}
         </span>
