@@ -2,6 +2,20 @@
 
 Every screen is built from this file. If a token you need is missing, add it here in the same PR instead of inventing a one-off. The Linear-derived principles and tokens are explained in ADR 0010, and the Canon below, distilled from three design books, is explained in ADR 0018; where the two ever disagree the Canon wins, because it is about people and the Linear rules are about pixels.
 
+## Index
+
+Read only the section your task needs; `sed -n '/^## Review gate/,/^## Taste log/p' DESIGN.md` pulls one.
+
+- [Principles](#principles-taken-from-how-linear-works): what is loud and what is quiet.
+- [Tokens](#tokens): color, type, spacing, radius and motion scales.
+- [Brand](#brand): the mark and wordmark.
+- [Layout](#layout): teacher desktop and phone shells.
+- [Keyboard](#keyboard-teacher): teacher shortcuts.
+- [Copy](#copy): write states, toasts, Undo and error wording.
+- [Canon](#canon): the three-book UI, UX and philosophy checks.
+- [Review gate](#review-gate): the reviewer's checklist for any screen.
+- [Taste log](#taste-log): Josh's dated corrections.
+
 ## Principles, taken from how Linear works
 
 - The work wins. Shifts, hours and the signups table are loud; navigation, headers and chrome sit a few notches quieter.
@@ -116,7 +130,7 @@ A reviewer runs every item on screenshots at 390x844 and 1280x800 plus a short c
 2. Trunk test: with no context a reviewer can name the app, the screen, the first tap and the way back, and every phone screen has a tab bar or a back button with the parent's name.
 3. Nothing explains itself twice: no tagline, helper line, secondary label or tooltip repeats what the value or layout already says, and every chart names the action it leads to or is removed.
 4. Optimistic: every write on the screen shows its result within 100ms in a throttled trace, before the network returns.
-5. Undo: every write that has an inverse RPC toasts with Undo (a write with no inverse shows a done toast only, per AGENTS.md rule 4), and both Undo and `⌘Z` return the screen and the database to the prior state, checked by refreshing.
+5. Undo: every write that has an inverse RPC toasts with Undo (a write with no inverse shows a done toast only, per rule 4 in `docs/agents/code-taste.md`), and both Undo and `⌘Z` return the screen and the database to the prior state, checked by refreshing.
 6. Failure: with the server forced to refuse, the change reverts, the toast names the reason and offers Retry, and typed input is still there.
 7. Offline: in airplane mode the screen follows its write class, so Class A buttons say Offline, Class B shows "N waiting", and nothing claims "Saved".
 8. Refused in place: wrong inputs (a duplicate signup, a past date, over capacity, 0 hours, an unknown student) are blocked or explained at the control before any request goes out.

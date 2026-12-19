@@ -1,0 +1,10 @@
+# Run locally
+
+Every worktree's `.env.local` is a copy of the one in `~/gatsby` and points at the production database, so `npm run dev` with it reads and writes real student data. Never run the app, a script or a test against it. Local runs use the gatsby-staging cloud project instead (ADR 0071), and nothing here needs Docker.
+
+1. `bash supabase/staging.sh` brings staging up to your checkout's migrations; it needs `GATSBY_STAGING_DB_URL` from `~/.zshenv` and refuses any database not marked `gatsby-staging`. A run that stops on a version clash means two migration files share a timestamp; rename yours to the next free one in its range.
+2. `bash supabase/tests/run-sql.sh [files]` runs the SQL tests (all of them by default) against staging after step 1. Each test rolls back or deletes what it made, and a new test must do the same.
+3. For a database-backed walk, write a `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set from `GATSBY_STAGING_SUPABASE_URL`, `GATSBY_STAGING_ANON_KEY` and `GATSBY_STAGING_SERVICE_ROLE_KEY` in `~/.zshenv`, and leave out `SUPABASE_DB_PASSWORD`, `TEXTBELT_KEY`, `CANVAS_TOKEN` and `RESEND_API_KEY`, so no text, grade or email can leave staging. Then `npm run dev -- -p <port>`.
+4. Sign in without email by asking the auth admin API for a code: `auth.admin.generateLink({ type: 'magiclink', email })` with the staging service key returns `properties.email_otp`, which the six-digit sign-in screen accepts. Staging's own mailer is never used.
+5. The seeded school accepts `students.sths.example` and `students.esuhsd.org` for students and `sths.example` and `esuhsd.org` for staff, so a roster email from the seed signs in as its role. Use only made-up addresses at those domains.
+6. Staging is shared: build your own fixtures with unique addresses, never truncate, and leave `bash supabase/staging.sh --reset` (which rebuilds everything from the checkout it runs in, the lead's on main, plus the seed) to the lead.

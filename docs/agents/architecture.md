@@ -1,0 +1,13 @@
+# Architecture
+
+Moved from AGENTS.md; the decision is ADR 0033.
+
+The target shape, decided in ADR 0033, is one door for data, one path for writes and Postgres as the only judge of what is true. Imports point down only: `app` may use `features`, `db`, `ui` and `lib`; `features` use `db` from server files only, plus `ui` and `lib`; `ui` uses only `lib`; `lib` uses nothing above it; a client component imports nothing from `@/db` except `@/db/types`; and `@/lib/supabase/*` is imported only by `src/db` and `src/features/auth`.
+
+- The door is `src/db`: one `core.ts` with `ctx()`, `call()` for RPCs returning `Result` (`{ ok: true, data } | { ok: false, code, error }`), `rows()` for selects that throws when a result reaches the row cap, and `service()` for kiosk and cron paths, then one file per CONTEXT noun exporting reads (`getX`, `listX`) and commands named after the RPC (`sign_up` becomes `signUp`). Error copy for every SQL code lives once in `src/lib/errors.ts`.
+- Reads are scoped: every list read takes a date window, an id, or a cursor with a limit of at most 200 in its signature, so loading everything cannot be written. Each route loads only its own window behind a `loading.tsx`, and the teacher layout loads only the viewer, school, settings and nav counts.
+- There is one write path, in four pieces each in exactly one place: a SECURITY DEFINER RPC that checks `can()`, enforces the invariant, raises a named code and has an inverse; a one-line command in `src/db/<noun>.ts`; a server action in `src/features/<d>/actions.ts` that calls it, revalidates narrow tags and returns the `Result`; and the view calling `write({ label, key, apply, revert, commit, undoCommit, class })` from `src/lib/write.ts`, which owns toasts, Undo, `⌘Z`, retry and the offline rules by write class in DESIGN.md. There is no second optimistic engine, so `useOptimistic` and `useWriter` move onto `write()`.
+- SQL owns invariants: anything that protects a count, credit, permission, order or state transition, or decides which rows a list or count includes, is a constraint, RPC or view, and TypeScript only formats, sorts for display and guesses optimistically. Permissions are enforced by RLS and `can()`; the UI reads a `viewer` with capabilities and asks `useCan()` only to hide or disable.
+- No local sync engine: the client keeps a small normalized entity cache (`src/lib/cache.ts`) seeded by each route, refreshes on focus and reconnect, and spends live push only on the kiosk counter and the Today "here" list.
+
+Where a rail named here (`core.ts`, `cache.ts`, `errors.ts`, `write.ts`) has not landed yet, build to its intent and leave a TODO naming its foundation step below, and never write a local copy of it.
