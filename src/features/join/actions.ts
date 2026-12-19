@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { approveMember, declineMember, joinWithLink as join, requeueMember, rotateJoinLink } from "@/db/join";
+import { approveMember, declineMember, joinWithLink as join, requeueMember, rotateJoinLink, setMyProfile } from "@/db/join";
 import type { JoinKind } from "@/db/types";
 import { homeFor } from "@/features/auth/session";
 import type { Result } from "@/lib/write";
@@ -24,3 +24,8 @@ export async function rotateLink(kind: JoinKind): Promise<Result & { token?: str
 export const approve = async (id: string): Promise<Result> => res(await approveMember(id));
 export const decline = async (id: string): Promise<Result> => res(await declineMember(id));
 export const requeue = async (id: string): Promise<Result> => res(await requeueMember(id));
+
+// A student who joined before names were asked for gives theirs on the next open; it only ever replaces an email.
+export async function saveMyName(name: string): Promise<Result> {
+  return res(await setMyProfile({ name: String(name ?? "") }));
+}
