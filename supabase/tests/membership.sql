@@ -226,6 +226,7 @@ select pg_temp.eq('M33 an unknown slug reads nothing', $q$select count(*)::text 
 select pg_temp.errs('M34 the unscoped version is gone', $q$select * from public.front_page_shifts(null::text, 1)$q$,
   'function public.front_page_shifts(text, integer) does not exist');
 select pg_temp.eq('M35 the sign-in form reads the domains, students first', $q$select (array_agg(kind))[1] from public.sign_in_domains()$q$, 'student');
+set local role service_role;
 select pg_temp.eq('M36 a twin email passes the sign-in precheck', $q$select public.sign_in_check('twin@kids.ab-dist.invalid', 'h') ->> 'status'$q$, 'ok');
 
 -- ===================================================================== summary

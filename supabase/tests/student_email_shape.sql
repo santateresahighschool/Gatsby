@@ -34,6 +34,7 @@ select pg_temp.eq('S1 a student domain publishes its shape', $q$select shape fro
 select pg_temp.eq('S2 a school with no shape publishes none', $q$select coalesce(shape, 'none') from public.sign_in_domains() where domain = 'kids.shape-b.invalid'$q$, 'none');
 select pg_temp.eq('S3 staff domains never carry a shape', $q$select coalesce(shape, 'none') from public.sign_in_domains() where domain = 'staff.shape-a.invalid'$q$, 'none');
 select pg_temp.eq('S4 students still sort first', $q$select (array_agg(kind))[1] from public.sign_in_domains()$q$, 'student');
+set local role service_role;
 select pg_temp.eq('S5 a shape never blocks the precheck', $q$select public.sign_in_check('jsmith@kids.shape-a.invalid', 'h') ->> 'status'$q$, 'ok');
 reset role;
 
