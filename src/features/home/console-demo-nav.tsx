@@ -55,9 +55,9 @@ export function DemoNav({ clubName, tab, pending, onTab }: { clubName: string; t
       {MAIN.map(([label, Icon, id]) =>
         id ? (
           // token-ok: rail rows are plain buttons in a preview, not a feature screen
-          <button key={label} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => onTab(id)} className={cn(row, "h-11 flex-1 justify-center transition-colors hover:bg-black/[0.04] md:flex-none md:justify-start", tab === id && "bg-black/[0.06] font-medium text-ink hover:bg-black/[0.06]")}>
-            <Icon size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-            <span className="truncate text-left md:flex-1">{label}</span>
+          <button key={label} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => onTab(id)} className={cn(row, "h-11 min-w-0 shrink flex-1 justify-center px-1.5 min-[360px]:px-2 transition-colors hover:bg-black/[0.04] md:flex-none md:justify-start", tab === id && "bg-black/[0.06] font-medium text-ink hover:bg-black/[0.06]")}>
+            <Icon size={15} strokeWidth={1.5} className="shrink-0 text-ink-3 max-[399px]:hidden md:inline" />
+            <span className="text-left md:flex-1 md:truncate">{label}</span>
             {id === "review" && pending > 0 && <span className="num rounded-full bg-black/[0.06] px-1.5 text-[11px] leading-4 text-ink-2">{pending}</span>}
           </button>
         ) : (

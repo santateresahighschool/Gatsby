@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { inkPill, pill, SiteFooter, SiteHeader, softPill, TalkLink } from "./site-chrome";
 
-const display = "text-[56px] leading-none font-medium tracking-[-0.04em] lg:text-[64px]"; // token-ok: page display type, between the scale's 56 and the hero's 112
+const display = "text-[40px] leading-none font-medium tracking-[-0.04em] sm:text-[56px] lg:text-[64px]"; // token-ok: page display type, between the scale's 56 and the hero's 112
 const price = "text-[40px] leading-none font-medium tracking-[-0.035em]";
 const card = "flex flex-col rounded-[16px] p-8";
 const column = "mx-auto max-w-[1120px] px-6 pt-24 pb-32 lg:px-10 lg:pt-32"; // token-ok: the public pages' 40px gutter, same as the header
@@ -45,7 +45,7 @@ export function Pricing() {
             </Foot>
           </section>
 
-          <section aria-labelledby="schools" className={cn(card, "bg-ink text-bg")}>
+          <section aria-labelledby="schools" className={cn(card, "border border-ink bg-ink text-bg")}>
             <h2 id="schools" className="text-[17px] font-medium">
               Limited beta
             </h2>
@@ -64,7 +64,7 @@ export function Pricing() {
               District
             </h2>
             <p className={cn(price, "mt-6")}>Contact us</p>
-            <p className="mt-2 text-ink-2">Every school in your district on Gatsby.</p>
+            <p className="mt-2 text-pretty text-ink-2">Every school in your district on Gatsby.</p>
             <Foot>
               <TalkLink className={cn(pill, inkPill, cta)} />
             </Foot>

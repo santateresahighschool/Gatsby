@@ -11,7 +11,7 @@ export default function NotFound() {
     <div className="flex min-h-dvh flex-col text-base">
       <SiteHeader />
       <main className={column}>
-        <h1 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">That page doesn&apos;t exist.</h1>
+        <h1 className="text-[40px] leading-[1.1] font-medium tracking-[-0.035em] text-ink">That page doesn&apos;t exist.</h1>
         <Link href="/" className={`${pill} ${inkPill} h-11 px-6`}>
           Go home
         </Link>

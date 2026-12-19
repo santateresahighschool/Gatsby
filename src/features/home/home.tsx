@@ -37,7 +37,7 @@ export function Home() {
               <span className={words.word}>school staff</span>
             </span>
           </h1>
-          <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-ink-2 lg:mt-8 lg:max-w-[44rem] lg:text-[22px] lg:leading-8">Sign-ups, QR check-in, volunteer hours and Canvas grades, in one place.</p>
+          <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">Sign-ups, QR check-in, volunteer hours and Canvas grades, in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
             <Link href="/start" className={cn(pill, inkPill, "h-11 px-6")}>
               Get started
@@ -98,8 +98,10 @@ function FeatureSection({ f, flip }: { f: Feature; flip: boolean }) {
           </Link>
         )}
       </div>
-      <div className={cn("grid place-items-center overflow-hidden rounded-[16px] border border-line bg-panel", f.id === "texts" ? "h-[600px]" : "h-[320px] lg:h-[440px]")}>
-        <Art />
+      <div className={cn("grid grid-cols-1 place-items-center overflow-hidden rounded-[16px] border border-line bg-panel", f.id === "texts" ? "h-[600px]" : "h-[320px] lg:h-[440px]")}>
+        <div className="flex w-full origin-center justify-center [&>*]:shrink-0 max-[359px]:scale-[0.76] max-[399px]:scale-[0.85]">
+          <Art />
+        </div>
       </div>
     </section>
   );
