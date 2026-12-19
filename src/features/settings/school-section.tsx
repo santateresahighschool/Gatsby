@@ -10,8 +10,11 @@ import { saveSchoolProfile } from "./actions";
 
 type Saved = { name: string; timezone: string };
 
-const row = "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-1 text-[15px] md:min-h-9 md:text-[13px]";
-const input = "h-11 w-full rounded-control border border-line bg-bg px-2 text-[16px] text-ink outline-none focus:border-accent md:h-8 md:text-[13px]";
+const row = "flex min-h-11 items-center justify-between gap-3 rounded-control px-2 py-1 text-[15px] min-[900px]:min-h-9 min-[900px]:text-[13px]";
+// Below 768 the editable rows stack, label over a full-width field, so a long school name never clips.
+const stack = "max-md:flex-col max-md:items-stretch max-md:gap-1 max-md:py-3";
+const field = "w-full md:w-64 md:shrink-0";
+const input = "h-11 w-full rounded-control border border-line bg-bg px-2 text-[16px] text-ink outline-none focus:border-accent min-[900px]:h-8 min-[900px]:text-[13px]";
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
 // The school's own facts (ADR 0054): name and time zone save through update_school_profile with Undo; the email
@@ -51,15 +54,20 @@ export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boo
     save({ ...saved, name: next });
   }
 
-  const domains = (list: string[]) => <span className="min-w-0 truncate text-ink-2">{list.length ? list.join(", ") : "None"}</span>;
+  // One domain per line, under the label on a phone, so a long one reads whole instead of trailing off.
+  const domains = (list: string[]) => (
+    <span className="flex min-w-0 flex-col text-ink-2 [overflow-wrap:anywhere] md:items-end md:text-right">
+      {list.length ? list.map((d) => <span key={d}>{d}</span>) : "None"}
+    </span>
+  );
 
   return (
     <section className="mb-8">
-      <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">School</h2>
+      <h2 className="mb-1 px-2 text-[13px] text-ink-3 min-[900px]:text-[12px]">School</h2>
       <div className="divide-y divide-line">
-        <div className={row}>
+        <div className={cn(row, stack)}>
           <label htmlFor="school-name">Name</label>
-          <div className="w-64 max-w-[60%] shrink-0">
+          <div className={field}>
             <input
               id="school-name"
               value={name}
@@ -80,18 +88,18 @@ export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boo
           data-setting-row="school.timezone"
           data-section="School"
           tabIndex={0}
-          className={cn(row, "transition-colors hover:bg-panel focus:bg-panel", lit && "bg-wash hover:bg-wash focus:bg-wash")}
+          className={cn(row, stack, "transition-colors hover:bg-panel focus:bg-panel", lit && "bg-wash hover:bg-wash focus:bg-wash")}
         >
           <label htmlFor="school-timezone">Time zone</label>
-          <div className="flex w-64 max-w-[60%] shrink-0 flex-col gap-2">
+          <div className={cn(field, "flex flex-col gap-2")}>
             <TimezoneField id="school-timezone" value={saved.timezone} onChange={(tz) => save({ ...saved, timezone: tz })} className={input} />
           </div>
         </div>
-        <div className={row}>
+        <div className={cn(row, stack)}>
           <span className="shrink-0">Staff emails</span>
           {domains(school.staffDomains)}
         </div>
-        <div className={row}>
+        <div className={cn(row, stack)}>
           <span className="shrink-0">Student emails</span>
           {domains(school.studentDomains)}
         </div>

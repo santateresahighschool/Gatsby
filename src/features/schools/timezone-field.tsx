@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 export const field = "h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
 
@@ -12,6 +14,16 @@ const COMMON: [string, string][] = (
 const OTHER = "other";
 
 const isCommon = (z: string) => COMMON.some(([c]) => c === z);
+
+// A select drawn like the inputs around it: no native chrome, one quiet chevron.
+function Select({ className, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative block">
+      <select {...rest} className={cn(className, "appearance-none pr-8")} />
+      <ChevronDown size={16} strokeWidth={1.5} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-3" />
+    </span>
+  );
+}
 
 // A short US list, then "Other" opens every zone the browser knows. `value` is an IANA name; an empty value is
 // replaced by the browser's own zone once mounted.
@@ -47,7 +59,7 @@ export function TimezoneField({ id, value, onChange, className = field }: { id: 
   const choice = other ? OTHER : value;
   return (
     <>
-      <select
+      <Select
         id={id}
         name="timezone"
         value={choice}
@@ -65,15 +77,15 @@ export function TimezoneField({ id, value, onChange, className = field }: { id: 
           </option>
         ))}
         <option value={OTHER}>Other</option>
-      </select>
+      </Select>
       {other && (
-        <select name="timezone-other" aria-label="Other timezone" value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+        <Select name="timezone-other" aria-label="Other timezone" value={value} onChange={(e) => onChange(e.target.value)} className={className}>
           {zones.map((z) => (
             <option key={z} value={z}>
               {z.replaceAll("_", " ")}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </>
   );

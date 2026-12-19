@@ -10,7 +10,7 @@ const ROWS: { kind: JoinKind; label: string }[] = [
   { kind: "student", label: "Students" },
   { kind: "staff", label: "Staff" },
 ];
-const row = "flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] md:min-h-9 md:text-[13px]";
+const row = "flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] min-[900px]:min-h-9 min-[900px]:text-[13px]";
 
 function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: string; token: string | undefined; onToken: (t: string) => void }) {
   const [sure, setSure] = useState(false);
@@ -43,17 +43,17 @@ function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: strin
       <div className="flex items-center gap-1">
         {sure ? (
           <>
-            <Button variant="ink" pending={busy} onClick={() => void rotate()}>
+            <Button variant="ink" size="row" pending={busy} onClick={() => void rotate()}>
               Replace
             </Button>
-            <Button onClick={() => setSure(false)}>Cancel</Button>
+            <Button size="row" onClick={() => setSure(false)}>Cancel</Button>
           </>
         ) : (
           <>
-            <Button disabled={!token} onClick={() => void copy()}>
+            <Button size="row" disabled={!token} onClick={() => void copy()}>
               Copy
             </Button>
-            <Button disabled={!token} onClick={() => setSure(true)}>
+            <Button size="row" disabled={!token} onClick={() => setSure(true)}>
               Rotate
             </Button>
           </>
@@ -76,14 +76,14 @@ function Waiting({ person, onGone, onBack }: { person: PendingMember; onGone: ()
     });
   }
   return (
-    <div className={row}>
-      <span className="min-w-0 truncate">
-        {person.name}
-        <span className="ml-2 text-[12px] text-ink-3">{person.role === "student" ? `Grade ${person.grade ?? "?"}` : "Staff"}</span>
+    <div className={`${row} py-1`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="mr-2">{person.name}</span>
+        <span className="whitespace-nowrap text-[13px] text-ink-3 min-[900px]:text-[12px]">{person.role === "staff" ? "Staff" : person.grade != null ? `Grade ${person.grade}` : "Student"}</span>
       </span>
       <div className="flex shrink-0 items-center gap-1">
-        <Button onClick={() => answer("Declined", decline)}>Decline</Button>
-        <Button variant="ink" onClick={() => answer("Approved", approve)}>
+        <Button size="row" onClick={() => answer("Declined", decline)}>Decline</Button>
+        <Button variant="primary" size="row" onClick={() => answer("Approved", approve)}>
           Approve
         </Button>
       </div>
@@ -105,13 +105,13 @@ export function InviteSection({ links, pending }: { links: JoinLink[]; pending: 
 
   return (
     <section id="invite" className="mb-8 scroll-mt-8">
-      <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">Invite</h2>
+      <h2 className="mb-1 px-2 text-[13px] text-ink-3 min-[900px]:text-[12px]">Invite</h2>
       <div className="divide-y divide-line">
         {ROWS.map((r) => (
           <LinkRow key={r.kind} {...r} token={tokens[r.kind]} onToken={(t) => setTokens((s) => ({ ...s, [r.kind]: t }))} />
         ))}
       </div>
-      <h2 className="mt-5 mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">Waiting for approval</h2>
+      <h2 className="mt-5 mb-1 px-2 text-[13px] text-ink-3 min-[900px]:text-[12px]">Waiting for approval</h2>
       {shown.length ? (
         <div className="divide-y divide-line">
           {shown.map((p) => (
