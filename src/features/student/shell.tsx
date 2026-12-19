@@ -36,7 +36,7 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
     <div className="student flex h-dvh bg-panel max-[899px]:mx-auto max-[899px]:max-w-[430px] max-[899px]:bg-bg">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
         <Link href="/shifts" className="flex flex-col gap-2 px-2 pt-3 pb-2">
-          <Mark className="h-7 text-ink" />
+          <Mark className="h-7 self-start text-ink" />
           <span className="truncate text-[13px] text-ink-2">{school}</span>
         </Link>
         <nav aria-label="Sections" className="mt-2 flex flex-col gap-0.5">

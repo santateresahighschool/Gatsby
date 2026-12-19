@@ -209,7 +209,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
                           <Glyph state="mine" size={13} />
                         </span>
                       )}
-                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden"> · Join waitlist</span></> : "Full") : `${left} left`}
+                      {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden">&nbsp;· Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>
                 );
