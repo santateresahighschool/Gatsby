@@ -77,10 +77,11 @@ export default function Page() {
                 "Canvas data: for students, the ID of your Canvas account and how it was matched to you, and the grade score computed from your confirmed hours.",
                 "For staff, the stipend hours your school or organization records for events you supervise, and a record of the access its admins grant to other staff and officers.",
                 "Sign-in attempts: the email address typed, a one-way scrambled form of the network address and the time, kept for no more than a day to stop abuse. The scrambled value cannot be turned back into an address.",
+                "Paper In: when an adviser photographs a paper sign-up sheet to add the names on it, the photo is passed through Gatsby's server to an AI model to be read, and the rows it reads are shown to the adviser to confirm. The photo can show names that students wrote down. Gatsby's server relays the photo and does not save a copy anywhere. It keeps only a record that a scan happened, who ran it, for which shift and which model read it, deleted after 1 year.",
                 "Records from earlier sign-up sheets such as SignUpGenius, including names, emails, signups and hours, which a school or organization may import so past hours are not lost.",
               ]}
             />,
-            "Gatsby does not collect Social Security numbers, home addresses, precise location, photos, health data or payment details, and students are never asked to post anything publicly.",
+            "Gatsby does not collect Social Security numbers, home addresses, precise location, health data or payment details, and apart from the sheet photo in Paper In, which is not saved, no photos, and students are never asked to post anything publicly.",
           ],
         },
         {
@@ -98,8 +99,11 @@ export default function Page() {
               items={[
                 "Supabase hosts the database and the sign-in system, which hold everything listed above.",
                 "Vercel hosts the website and app, and handles the web requests you make to it. Like Supabase, it keeps standard server logs, which include network addresses.",
-                "Resend emails your six-digit sign-in code to your email address.",
+                "Resend emails your six-digit sign-in code to your email address, so it receives that address and the message. It also carries the alerts our servers email to the operator when something breaks, which can quote an error message with email addresses masked.",
                 "Textbelt sends text reminders to the phone numbers of people who opted in and passes back replies. It receives the phone number and the text of each message, which names the shift, its time and place.",
+                "OpenRouter receives the photo of the sheet when Paper In is used and passes it to the model that reads it, currently Google's Gemma or Mistral's nano model. Gatsby asks OpenRouter to route each photo only to providers that keep no data and never train on it, and OpenRouter's own rules let that include a provider that keeps a request only to prevent abuse. The request carries the photo and a fixed instruction, and no account details.",
+                "Cloudflare runs Turnstile, the check that keeps bots out of the sign-in and start-a-school forms. It receives your browser's request to load the check, and it can see network address and browser details as part of that. Our server also sends Cloudflare the check's result token and your network address to confirm it.",
+                "The push service built into your browser, run by a company such as Apple, Google, Microsoft or Mozilla, delivers a push reminder, but only if you turn notifications on. It receives the notification address and keys your browser gave us and the text of the reminder.",
                 "Canvas, the learning management system of a school that connects it, supplies the student list and receives each student's grade score, so it can be posted in the school's own course.",
                 "Google provides the Continue with Google option and receives only what a sign-in request involves.",
               ]}
