@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useSchoolClock } from "@/lib/school-clock";
 import { clock, dayShort, hours, range } from "@/lib/time";
 import { Kbd } from "@/ui/kbd";
+import { useDeviceChoice, useMod } from "@/lib/device";
+import { guideFor, keysFor } from "./help-guides";
 import { useRailFocus } from "./rail-focus";
 import { useTeacher } from "./store";
 
@@ -81,25 +83,24 @@ export function LivePanel() {
   );
 }
 
-const KEYS: Record<string, [string, string][]> = {
-  "/teacher/review": [["D or →", "Present"], ["A or ←", "Absent"], ["W or ↑", "More"], ["Z", "Undo"]],
-  "/teacher/signups": [["J K", "Move"], ["X", "Select"], ["Space", "Peek"], ["A", "Mark present"], ["N", "Mark absent"]],
-  "/teacher/students": [["J K", "Move"], ["Enter", "Open"], ["/", "Search"]],
-  "/teacher/calendar": [["C", "New shift"], ["Q E", "Step a week"]],
-};
-
 // Candidate 3: help that follows the screen. The keys that work here, a pointer to every shortcut, and the guides.
 export function HelpPanel() {
   const t = useTeacher();
   const path = usePathname();
-  const keys = Object.entries(KEYS).find(([p]) => path.startsWith(p))?.[1] ?? [["C", "New shift"], ["G then T", "Go to Today"]];
+  const mod = useMod();
+  const [view] = useDeviceChoice("review-view", "list", ["list", "deck", "grid"] as const);
+  const keys = keysFor(path, mod, view);
+  const guide = guideFor(path);
   return (
     <>
       <Label>On this screen</Label>
       {keys.map(([k, what]) => <Line key={k} end={<Kbd>{k}</Kbd>}>{what}</Line>)}
       <button onClick={() => t.setHelpOpen(true)} className="mt-3 text-ink-2 underline underline-offset-2 hover:text-ink">All shortcuts</button>
       <Label>Guides</Label>
-      <a href="/docs" target="_blank" rel="noopener" className="text-ink-2 underline underline-offset-2 hover:text-ink">Open the docs</a>
+      {guide && (
+        <a href={`/docs/${guide.slug}`} target="_blank" rel="noopener" className="block text-ink-2 underline underline-offset-2 hover:text-ink">Guide: {guide.title}</a>
+      )}
+      <a href="/docs" target="_blank" rel="noopener" className="mt-1 block text-ink-2 underline underline-offset-2 hover:text-ink">{guide ? "All guides" : "Open the docs"}</a>
     </>
   );
 }
