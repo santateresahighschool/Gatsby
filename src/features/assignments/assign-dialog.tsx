@@ -55,6 +55,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const [q, setQ] = useState("");
   const [grade, setGrade] = useState<number | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [sure, setSure] = useState(false);
 
   const refresh = useCallback(async () => {
     const r = await loadRoster(shift.id);
@@ -78,14 +79,20 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const free = rows.filter((p) => !asked.has(p.personId));
   const allPicked = free.length > 0 && free.every((p) => picked.has(p.personId));
 
-  const toggle = (id: string) => setPicked((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])));
+  const choose = (next: Set<string>) => {
+    setPicked(next);
+    setSure(false);
+  };
+  const toggle = (id: string) => choose(picked.has(id) ? new Set([...picked].filter((x) => x !== id)) : new Set([...picked, id]));
 
   function send() {
     const who = people.filter((p) => picked.has(p.personId));
     if (!who.length) return;
+    // Texting more than 20 people asks once, inline (DESIGN.md sensibility checks).
+    if (who.length > 20 && !sure) return setSure(true);
     const ids = who.map((p) => p.personId);
     let made: string[] = [];
-    setPicked(new Set());
+    choose(new Set());
     void write({
       label: `Asked ${who.length === 1 ? who[0].name : `${who.length} people`} to take ${shift.title}`,
       key: `assign:${shift.id}`,
@@ -151,7 +158,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
               {g ?? "All"}
             </button>
           ))}
-          <button disabled={!free.length} onClick={() => setPicked(allPicked ? new Set() : new Set(free.map((p) => p.personId)))} className="num ml-auto h-7 shrink-0 rounded-control px-3 text-[13px] text-accent hover:bg-panel disabled:opacity-40 max-[899px]:h-11 max-[899px]:text-[15px]">
+          <button disabled={!free.length} onClick={() => choose(allPicked ? new Set() : new Set(free.map((p) => p.personId)))} className="num ml-auto h-7 shrink-0 rounded-control px-3 text-[13px] text-accent hover:bg-panel disabled:opacity-40 max-[899px]:h-11 max-[899px]:text-[15px]">
             {allPicked ? "Clear" : `Pick all ${free.length}`}
           </button>
         </div>
@@ -183,12 +190,17 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
           );
         })}
       </div>
+      {sure && (
+        <p role="status" className="px-4 pb-1 text-ink-2 max-[899px]:px-5 max-[899px]:text-[15px]">
+          This asks {picked.size} people, and texts the ones who opted in.
+        </p>
+      )}
       <div className="flex items-center justify-end gap-3 p-3 max-[899px]:p-5">
         <Button variant="quiet" size="sheet" onClick={onClose} className="max-[899px]:w-auto">
           Done
         </Button>
         <Button variant="primary" size="sheet" disabled={picked.size === 0} onClick={send}>
-          {picked.size ? `Ask ${picked.size}` : "Ask"}
+          {picked.size ? `${sure ? "Yes, ask" : "Ask"} ${picked.size}` : "Ask"}
         </Button>
       </div>
     </div>

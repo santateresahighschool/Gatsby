@@ -1,9 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseLeaveTime } from "@/features/texts/parse-time";
+import { parseAnswer } from "@/features/texts/answer";
 import { verifyReply } from "@/features/texts/verify";
 
 const CONTROL = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|start|yes|unstop|help)\s*[.!]*\s*$/i;
+// STOP and HELP keep their meaning inside an assignment thread; a bare Yes there is an answer, not an opt-in.
+const ALWAYS = /^\s*(stop|stopall|unsubscribe|cancel|end|quit|help)\s*[.!]*\s*$/i;
+const ASSIGN_KINDS = new Set(["assigned", "assign_remind", "assign_start"]);
 const fmt = (at: Date, tz: string) => new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(at);
 
 type Ctx = { message_id: string; kind: string; checked_in_at: string | null; ends_at: string | null; timezone: string; title: string | null };
@@ -30,6 +34,18 @@ export async function POST(req: Request) {
   const text = String(p.text ?? "");
   const { data } = await db.rpc("texts_context", { p_data: p.data ?? "", p_text_id: String(p.textId ?? "") });
   const ctx = ((data ?? []) as Ctx[])[0];
+
+  if (ctx && ASSIGN_KINDS.has(ctx.kind) && !ALWAYS.test(text)) {
+    const answer = parseAnswer(text);
+    if (!answer) {
+      await db.rpc("texts_reply", { p_message_id: ctx.message_id, p_body: "Gatsby: reply Yes, No or Maybe." });
+      return Response.json({ handled: "unparsed" });
+    }
+    const { data: r } = await db.rpc("assignment_text_answer", { p_message_id: ctx.message_id, p_from: p.fromNumber ?? "", p_answer: answer });
+    const out = r as { ok: boolean; reply: string | null } | null;
+    if (out?.reply) await db.rpc("texts_reply", { p_message_id: ctx.message_id, p_body: out.reply });
+    return Response.json({ handled: out?.ok ? `assignment_${answer}` : "assignment_refused" });
+  }
 
   if (CONTROL.test(text)) {
     const { data: verb } = await db.rpc("sms_inbound", { p_phone: p.fromNumber ?? "", p_body: text });
