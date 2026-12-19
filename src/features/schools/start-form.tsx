@@ -6,7 +6,7 @@ import { Button } from "@/ui/button";
 import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { useBusy } from "@/features/auth/use-busy";
-import { isValidSlug, suggestSlug } from "@/lib/school-address";
+import { isValidSlug, slugAlternatives, suggestSlug } from "@/lib/school-address";
 import { checkSlug, startSchool } from "./actions";
 import { TimezoneField, field } from "./timezone-field";
 
@@ -19,6 +19,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
   const [slugTouched, setSlugTouched] = useState(false);
   const [editing, setEditing] = useState(false);
   const [slugState, setSlugState] = useState("");
+  const [alt, setAlt] = useState<{ for: string; slug: string } | null>(null);
   const [picked, setPicked] = useState("");
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +38,26 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
     const t = setTimeout(() => checkSlug(slug).then(setSlugState, () => setSlugState("")), 350);
     return () => clearTimeout(t);
   }, [slug]);
+
+  // A taken address comes with the first free alternative, so the adviser taps it instead of inventing one.
+  useEffect(() => {
+    if (slugState !== "taken") return;
+    let live = true;
+    void (async () => {
+      for (const next of slugAlternatives(slug, name)) {
+        // A failed check only means no offer for this guess; the taken message above still stands.
+        const state = await checkSlug(next).catch(() => "");
+        if (!live) return;
+        if (state === "free") return setAlt({ for: slug, slug: next });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // The name only seeds the guesses; a keystroke there must not re-ask.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, slugState]);
+  const offer = slugState === "taken" && alt?.for === slug ? alt.slug : "";
 
   function gap(id: string, text: string) {
     setError(text);
@@ -89,7 +110,15 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
             </div>
             {(slugState === "taken" || slugState === "bad") && (
               <p role="alert" className="px-4 text-base text-bad">
-                {slugState === "taken" ? "That address is taken. Try another." : "Use 2 to 20 letters, numbers or single hyphens."}
+                {slugState === "taken" ? "That address is taken." : "Use 2 to 20 letters, numbers or single hyphens."}
+                {slugState === "taken" && offer && (
+                  <>
+                    {" "}
+                    <button type="button" onClick={() => (setSlugTouched(true), setSlug(offer))} className="text-ink underline underline-offset-2">
+                      Use {offer}
+                    </button>
+                  </>
+                )}
               </p>
             )}
           </>

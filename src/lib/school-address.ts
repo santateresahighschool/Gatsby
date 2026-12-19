@@ -26,6 +26,15 @@ export function suggestSlug(name: string): string {
   return base;
 }
 
+// Other addresses worth trying when this one is taken: the name's first word when it is long enough to mean something, then
+// the address with a number. Each is a valid slug; the form asks the database which of them is free.
+export function slugAlternatives(slug: string, name = ""): string[] {
+  const first = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g)?.[0] ?? "";
+  const base = slug.replace(/\d+$/, "");
+  const numbered = [2, 3, 4, 5].map((n) => base.slice(0, 20 - String(n).length).replace(/-$/, "") + n);
+  return [...new Set([first.length >= 4 ? first.slice(0, 20) : "", ...numbered])].filter((s) => s !== slug && isValidSlug(s));
+}
+
 const KINDS: Record<string, string> = { hs: "High School", ms: "Middle School", es: "Elementary School", jhs: "Junior High School" };
 
 // A placeholder guess at a school's name from its email domain: lincolnhs.org is "Lincoln High School", lincoln.k12.ca.us

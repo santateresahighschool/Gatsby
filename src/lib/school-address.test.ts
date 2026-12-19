@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { RESERVED_SLUGS, addressUrl, appLabel, cookieDomain, guessSchoolName, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
+import { RESERVED_SLUGS, addressUrl, appLabel, cookieDomain, guessSchoolName, isValidSlug, parseHost, slugAlternatives, suggestSlug } from "./school-address.ts";
 
 test("a slug is 2 to 20 lowercase letters, digits and single inner hyphens", () => {
   for (const ok of ["sths", "lhs", "ab", "a1", "santa-teresa", "a".repeat(20), "mv-2"]) assert.equal(isValidSlug(ok), true, ok);
@@ -86,4 +86,13 @@ test("a Home Screen label keeps a short school name and shortens a long one to i
   assert.equal(appLabel("Lincoln High School", "lhs"), "LHS");
   assert.equal(appLabel("  ", "lhs"), "LHS");
   assert.equal(appLabel(null, "lhs"), "LHS");
+});
+
+test("a taken address offers the name's first word, then numbered versions, all valid", () => {
+  assert.deepEqual(slugAlternatives("lhs", "Lincoln High School"), ["lincoln", "lhs2", "lhs3", "lhs4", "lhs5"]);
+  assert.deepEqual(slugAlternatives("th", "The Hills"), ["th2", "th3", "th4", "th5"]);
+  assert.deepEqual(slugAlternatives("lhs2", "Lincoln High School"), ["lincoln", "lhs3", "lhs4", "lhs5"]);
+  assert.ok(slugAlternatives("a".repeat(20), "").every((s) => isValidSlug(s) && s.length <= 20));
+  assert.deepEqual(slugAlternatives("www", ""), ["www2", "www3", "www4", "www5"]);
+  assert.deepEqual(slugAlternatives("lincoln", "Lincoln High School").slice(0, 2), ["lincoln2", "lincoln3"]);
 });
