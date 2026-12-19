@@ -38,6 +38,14 @@ export function fallbackUrl(outcome: GoogleOutcome, email?: string, next?: strin
   return s ? `/sign-in?${s}` : "/sign-in";
 }
 
+// A failed scan is the whole message, so the sign-in page opens on it instead of under a "Sign in" headline.
+export function scanFailure(notice: string | null | undefined): { title: string; body: string } | null {
+  const body = "Point your camera at the screen and scan again.";
+  if (notice === "bad_code") return { title: "That code didn't work", body };
+  if (notice === "scan") return { title: "That scan didn't go through", body };
+  return null;
+}
+
 // Notices the sign-in page can open with: Google's outcomes, and a kiosk scan that failed before anyone was signed in.
 export const NOTICE = {
   blocked: "Google blocked this for your school account, so sign in with a code.",

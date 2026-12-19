@@ -102,6 +102,8 @@ test("the sign-in heading follows where the person was headed", () => {
   assert.equal(signInHeading("/join/abc").title, "Sign in to join your school");
   assert.equal(signInHeading("/c/123456").title, "Sign in to check in");
   assert.equal(signInHeading("/kiosk").title, "Sign in to check in");
+  assert.equal(signInHeading("/check-in/ticket").title, "Sign in to finish checking in"); // a scan waiting in a cookie
+  assert.match(signInHeading("/check-in/ticket").sub, /10 minutes/);
   assert.equal(signInHeading("/start").title, "Start your school");
   assert.equal(signInHeading("").title, "Sign in to Gatsby");
 });
