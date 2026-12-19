@@ -14,6 +14,7 @@
     "shots": "node scripts/screenshots.mjs",
     "sizes": "node scripts/route-sizes.mjs",
     "perf": "node scripts/perf.mjs",
+    "load:join": "node scripts/load-join.mjs",
     "e2e:shifts": "node scripts/e2e-shifts.mjs"
   },
   "dependencies": {
