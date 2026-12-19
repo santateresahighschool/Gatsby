@@ -1,15 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
 import { ScanLine } from "lucide-react";
 import { useEffect, ViewTransition } from "react";
 import { signOut } from "@/features/auth/actions";
 import { isFeatureOn } from "@/features/settings/registry";
 import { useSetting } from "@/features/settings/use-flags";
 import { cn } from "@/lib/cn";
-import { RailRow } from "@/ui/rail";
-import { Mark } from "@/ui/wordmark";
+import { RailBrand, RailRow } from "@/ui/rail";
 import { TabBar, tabs } from "./tab-bar";
 
 // A phone app sits in the background for hours, so spots left and hours are fetched again when it comes back after a minute away.
@@ -35,10 +33,7 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
   return (
     <div className="student flex h-dvh bg-panel max-[899px]:mx-auto max-[899px]:max-w-[430px] max-[899px]:bg-bg">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
-        <Link href="/shifts" className="flex flex-col gap-2 px-2 pt-3 pb-2">
-          <Mark className="h-7 self-start text-ink" />
-          <span className="truncate text-[13px] text-ink-2">{school}</span>
-        </Link>
+        <RailBrand name={school} href="/shifts" />
         <nav aria-label="Sections" className="mt-2 flex flex-col gap-0.5">
           {tabs.filter((n) => board || loading || n.href !== "/leaderboard").map(({ href, label, Icon }) => (
             <div key={href} className={cn(loading && href === "/leaderboard" && "invisible")}>

@@ -11,12 +11,15 @@ export function Tip({
   k,
   children,
   align = "center",
+  side = "below",
   className,
 }: {
   label: string;
   k?: string;
   children: React.ReactNode;
   align?: "center" | "end";
+  /** "right" opens beside the control, for a sidebar row. */
+  side?: "below" | "right";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -44,9 +47,9 @@ export function Tip({
       <span
         role="tooltip"
         className={cn(
-          "pointer-events-none absolute top-full z-50 mt-1.5 flex h-6 items-center gap-1.5 rounded-[5px] bg-ink px-2 text-[12px] whitespace-nowrap text-bg transition-opacity",
+          "pointer-events-none absolute z-50 flex h-6 items-center gap-1.5 rounded-[5px] bg-ink px-2 text-[12px] whitespace-nowrap text-bg transition-opacity",
           open ? "opacity-100" : "opacity-0",
-          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
+          side === "right" ? "top-1/2 left-full ml-2 -translate-y-1/2" : cn("top-full mt-1.5", align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"),
         )}
       >
         {label}

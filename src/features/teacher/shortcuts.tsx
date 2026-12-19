@@ -13,6 +13,7 @@ const sections = (mod: string): { title: string; rows: [string, string[]][] }[] 
       ["Go to Today, Review, Signups", ["G", "T / R / S"]],
       ["Go to Calendar, Students, Paper", ["G", "C / U / P"]],
       ["Go to Settings", ["G", ","]],
+      ["Hide or show the sidebar", ["["]],
       ["Shortcuts", ["?"]],
       ["Back one layer", ["Esc"]],
     ],
