@@ -386,7 +386,7 @@ export const CHECKIN: Guide[] = [
       },
     ],
     fits: [
-      "Gatsby's review uses the W, A, S and D keys, with D for present, A for absent, and W and S to move between cards. Shift with D approves the rest of the shift at once, and Z undoes. A clean card commits on one key, while a flagged card opens the credit choice first.",
+      "Gatsby's review deck uses the W, A, S and D keys, with D for present, A for absent, W to open more such as the credit choice, S to go back a card, and Z to undo. On a desktop, List and Grid let you mark a whole shift and confirm it together.",
       "A held key does not sweep through the queue, and a short pause after each new card stops a double tap from deciding a card the teacher has not seen. Cmd-K opens a palette that finds any page, setting or action by name, so a teacher never has to remember where something lives.",
     ],
     faq: [

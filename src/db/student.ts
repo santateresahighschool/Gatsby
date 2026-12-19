@@ -82,8 +82,8 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
 export type Sent = { ok: true; id: string; createdAt: string } | { ok: false; message: string };
 
 // "Request hours": hours earned outside a shift, waiting for a teacher. Postgres decides who may ask.
-export async function requestHours(description: string, hours: number): Promise<Sent> {
-  const { data, error } = await (await createClient()).rpc("request_hours", { p_description: description, p_hours: hours });
+export async function requestHours(description: string, hours: number, requestId: string): Promise<Sent> {
+  const { data, error } = await (await createClient()).rpc("request_hours", { p_description: description, p_hours: hours, p_request_id: requestId });
   return error || !data ? { ok: false, message: error?.message ?? "error" } : { ok: true, id: data.id, createdAt: data.created_at };
 }
 

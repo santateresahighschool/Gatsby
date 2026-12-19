@@ -25,6 +25,11 @@ export type Shift = {
   location: string;
   creditRule: CreditRule;
   qr: boolean;
+  /** Grades the shift is limited to; absent means everyone. */
+  grades?: number[];
+  description?: string;
+  /** Hours a fixed-rule shift earns. */
+  fixedHours?: number;
 };
 
 export type Signup = {

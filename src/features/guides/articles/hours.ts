@@ -180,7 +180,7 @@ export const HOURS: Guide[] = [
   {
     slug: "service-hours-canvas-grade",
     title: "How do you turn service hours into a Canvas grade?",
-    description: "How Gatsby turns confirmed service hours into a score in a Canvas course, with a preview, a teacher's confirmation and an undo.",
+    description: "What to do to turn confirmed service hours into a Canvas grade, and what Gatsby does today: connect a course and pull the roster, with grade writing still to come.",
     answer:
       "To turn service hours into a Canvas grade, compute a score from each student's confirmed hours, preview what would change in the gradebook, and write the scores only after the teacher confirms, so a grade is never posted by surprise. A way to undo the batch makes the whole process safe to try.",
     sections: [
@@ -210,13 +210,13 @@ export const HOURS: Guide[] = [
       },
     ],
     fits: [
-      "Gatsby connects to a school's Canvas course this way, writing only to hours assignments it created itself and only after the teacher confirms the batch. The score is built from hours a teacher has approved for that term.",
-      "Before anything is sent, Gatsby compares what Canvas holds with what it would send, sorts each student into new, up, down or unchanged, and flags a student whose Canvas score was changed by hand since Gatsby last wrote it. A hand-edited score is left alone by default, Gatsby writes the score itself rather than adding to it so a retry leaves the same grade, and an undo puts back exactly what Canvas held before the batch, blanks included.",
+      "Today Gatsby connects to a school's Canvas course with a teacher's own access token, checks it read-only and shows the course name and student count, and can pull the course's students into the roster from the importer. Hours are counted from teacher-approved check-ins, so the number a grade would be built from is already settled in Review.",
+      "Writing scores to Canvas is not live yet, so Gatsby sends nothing to the gradebook and changes no assignment. Coming: hours kept in assignments Gatsby creates itself and writes only to, a preview of each score that the teacher confirms before anything is sent, a hand-edited score left alone by default, and an undo that puts back what Canvas held before a batch. Until then the hours total is one number a teacher can read off the student's page or the roster.",
     ],
     faq: [
       {
-        q: "Will Gatsby change my other Canvas assignments?",
-        a: "No. It only writes to the hours assignments it created in the course the school connects, and never edits any other assignment.",
+        q: "Will Gatsby change my Canvas gradebook?",
+        a: "Not today. Connecting Canvas only reads the course, and nothing is written to it. When grade writing ships it will only touch the hours assignments Gatsby creates itself, after a preview you confirm, and never any other assignment.",
       },
     ],
     related: ["verify-student-volunteer-hours", "track-volunteer-hours-high-school", "correct-volunteer-hours"],

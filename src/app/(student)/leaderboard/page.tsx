@@ -11,6 +11,6 @@ export default async function Page() {
   const board = getLeaderboard();
   board.catch(() => {});
   if (!isFeatureOn((await getMyFlags())["feature.leaderboard"])) redirect("/shifts");
-  const { rows, viewerId } = await board;
-  return <LeaderboardView rows={rows} viewerId={viewerId} />;
+  const { rows, viewerId, goal, term } = await board;
+  return <LeaderboardView rows={rows} viewerId={viewerId} goal={goal} term={term} />;
 }
