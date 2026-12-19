@@ -39,6 +39,7 @@ type Store = {
   addLedger: (studentId: string, delta: number, reason: string) => void;
   creating: { open: boolean; prefill: Partial<Draft> };
   openCreate: (prefill?: Partial<Draft>) => void;
+  setCreateDate: (date: string | null) => void;
   closeCreate: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (v: boolean) => void;
@@ -87,6 +88,7 @@ export function TeacherProvider({
   const [hasRowActions, setHasRowActions] = useState(false);
   const rowActions = useRef<RowActions | null>(null);
   const counter = useRef(0);
+  const createDate = useRef<string | null>(null); // the day New shift opens on while the calendar is showing a week
 
   const shifts = useMemo<ShiftWithCounts[]>(() => {
     const have = new Set(baseShifts.map((s) => s.id));
@@ -169,7 +171,10 @@ export function TeacherProvider({
 
   const addLedger = useCallback((studentId: string, delta: number, reason: string) => addHours([studentId], delta, reason), [addHours]);
 
-  const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill }), []);
+  const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill: createDate.current ? { date: createDate.current, ...prefill } : prefill }), []);
+  const setCreateDate = useCallback((date: string | null) => {
+    createDate.current = date;
+  }, []);
   const closeCreate = useCallback(() => setCreating((c) => ({ ...c, open: false })), []);
   const setRowActions = useCallback((a: RowActions | null) => {
     rowActions.current = a;
@@ -199,6 +204,7 @@ export function TeacherProvider({
     addLedger,
     creating,
     openCreate,
+    setCreateDate,
     closeCreate,
     paletteOpen,
     setPaletteOpen,

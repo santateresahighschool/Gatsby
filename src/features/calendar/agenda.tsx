@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
@@ -34,7 +35,7 @@ function useWeekSwipe(step: (n: 1 | -1) => void) {
 }
 
 // Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit. Swipe left for next week, right for last.
-export function Agenda({ weekKey, days, byDay, step }: { weekKey: string; days: string[]; byDay: Placed[][]; step: (n: 1 | -1) => void }) {
+export function Agenda({ weekKey, days, byDay, step, onNew }: { weekKey: string; days: string[]; byDay: Placed[][]; step: (n: 1 | -1) => void; onNew: () => void }) {
   const sc = useSchoolClock();
   const { signups } = useTeacher();
   const today = sc.now().date;
@@ -64,7 +65,14 @@ export function Agenda({ weekKey, days, byDay, step }: { weekKey: string; days: 
   return (
     <div ref={scroller} {...swipe} className="scroll-y relative min-h-0 flex-1 pb-6 min-[900px]:hidden">
       <div key={weekKey} className="enter-fade min-h-full">
-        {empty && <p className="px-4 py-6 text-[16px] text-ink-3">No shifts this week.</p>}
+        {empty && (
+          <div className="flex flex-col items-start gap-4 px-4 py-6">
+            <p className="text-[16px] text-ink-3">No shifts this week.</p>
+            <Button variant="primary" size="pill" onClick={onNew} className="w-auto">
+              New shift
+            </Button>
+          </div>
+        )}
         {days.map((d, i) =>
           byDay[i].length === 0 ? null : (
             <section key={d} ref={d === today ? todayRef : undefined}>
