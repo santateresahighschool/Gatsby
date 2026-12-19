@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { dueKind, reminderText, reminderUrl } from "@/features/reminders/due";
+import { dueKind, isQuietHour, reminderText, reminderUrl } from "@/features/reminders/due";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const due = (signups ?? [])
     .filter((s) => !s.shifts.events.archived_at)
     .map((s) => ({ s, kind: dueKind(new Date(s.shifts.starts_at), new Date(s.created_at), now) }))
-    .filter((x) => x.kind !== null);
+    .filter((x) => x.kind !== null && !isQuietHour(now, x.s.shifts.events.schools.timezone));
   if (due.length === 0) return Response.json({ due: 0, sent: 0 });
 
   type Sub = { id: string; person_id: string; endpoint: string; p256dh: string; auth: string };
