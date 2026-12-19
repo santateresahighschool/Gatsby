@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
-import { useTeacher } from "@/features/teacher/store";
 import type { Placed } from "./layout";
+import type { Tally } from "./tally";
 
 const SWIPE = 56;
 
@@ -35,26 +35,13 @@ function useWeekSwipe(step: (n: 1 | -1) => void) {
 }
 
 // Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit. Swipe left for next week, right for last.
-export function Agenda({ weekKey, days, byDay, step, onNew }: { weekKey: string; days: string[]; byDay: Placed[][]; step: (n: 1 | -1) => void; onNew: () => void }) {
+export function Agenda({ weekKey, days, byDay, tally, step, onNew }: { weekKey: string; days: string[]; byDay: Placed[][]; tally: Map<string, Tally>; step: (n: 1 | -1) => void; onNew: () => void }) {
   const sc = useSchoolClock();
-  const { signups } = useTeacher();
   const today = sc.now().date;
   const empty = byDay.every((d) => d.length === 0);
   const swipe = useWeekSwipe(step);
   const todayRef = useRef<HTMLElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  // Per shift: how many were marked present, and how many still wait for Review.
-  const tally = useMemo(() => {
-    const t = new Map<string, { done: number; review: number }>();
-    for (const s of signups) {
-      const v = t.get(s.shiftId) ?? { done: 0, review: 0 };
-      if (s.attendance === "present") v.done++;
-      else if (s.attendance === "review" || s.attendance === "missing_checkout") v.review++;
-      t.set(s.shiftId, v);
-    }
-    return t;
-  }, [signups]);
-
   // Landing on a week that holds today puts today's day at the top, so the live shift is never below the fold.
   useEffect(() => {
     const el = todayRef.current;

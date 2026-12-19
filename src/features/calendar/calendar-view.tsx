@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import type { ShiftWithCounts } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
@@ -11,9 +11,11 @@ import { addDays, dayOfMonth, dayShort, minutes, range, weekStart, weekdayShort 
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
+import { useQueryState } from "@/features/teacher/use-query-state";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
 import { layout } from "./layout";
+import { tallyByShift, type Tally } from "./tally";
 import { firstSchoolDay } from "./week-default";
 
 // The grid shows 7 AM to 9 PM and grows to take in any shift outside that window, so an early or late shift is never clipped.
@@ -40,9 +42,12 @@ function weekLabel(start: string) {
 }
 
 export function CalendarView() {
-  const { shifts, openCreate, setCreateDate } = useTeacher();
+  const { shifts, signups, openCreate, setCreateDate } = useTeacher();
   const sc = useSchoolClock();
-  const [start, setStart] = useState(() => weekStart(sc.now().date));
+  // The week lives in ?week= so opening a shift and coming back lands on the same week; this week is the bare URL.
+  const [weekParam, setWeek] = useQueryState("week", weekStart(sc.now().date));
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? weekStart(weekParam) : weekStart(sc.now().date);
+  const tally = useMemo(() => tallyByShift(signups), [signups]);
   const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const byDay = useMemo(
@@ -65,7 +70,11 @@ export function CalendarView() {
   const grid = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const thisWeek = start === weekStart(now.date);
-  const step = (n: 1 | -1) => setStart((s) => addDays(s, n * 7));
+  // Reads the URL, not the render, so two quick presses before a repaint still move two weeks.
+  const step = (n: 1 | -1) => {
+    const cur = new URLSearchParams(window.location.search).get("week");
+    setWeek(addDays(cur && /^\d{4}-\d{2}-\d{2}$/.test(cur) ? weekStart(cur) : weekStart(now.date), n * 7));
+  };
   // New shift (the plus, C, the palette) opens on the week being looked at, not on today.
   const newDate = firstSchoolDay(start, now.date);
   useEffect(() => {
@@ -103,7 +112,7 @@ export function CalendarView() {
             </Tip>
             {!thisWeek && (
               <Tip label="This week">
-                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
+                <Button onClick={() => setWeek(null)} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
               </Tip>
             )}
             <Tip label="Next week" k="E">
@@ -172,7 +181,7 @@ export function CalendarView() {
                 />
               )}
               {byDay[i].map(({ shift, lane, lanes }) => (
-                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} nowMin={nowMin} />
+                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} nowMin={nowMin} tally={tally.get(shift.id)} />
               ))}
               {d === now.date && nowMin >= TOP && nowMin <= BOTTOM && (
                 // The line runs under the blocks, and the live block draws its own behind its text, so no title reads as struck through.
@@ -185,12 +194,12 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <Agenda weekKey={start} days={days} byDay={byDay} step={step} onNew={() => openCreate({ date: newDate })} />
+      <Agenda weekKey={start} days={days} byDay={byDay} tally={tally} step={step} onNew={() => openCreate({ date: newDate })} />
     </>
   );
 }
 
-function Block({ shift, lane, lanes, span, nowMin }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span; nowMin: number }) {
+function Block({ shift, lane, lanes, span, nowMin, tally }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span; nowMin: number; tally?: Tally }) {
   const sc = useSchoolClock();
   const top = px(minutes(shift.start), span);
   const bottom = px(endMin(shift), span);
@@ -199,11 +208,28 @@ function Block({ shift, lane, lanes, span, nowMin }: { shift: ShiftWithCounts; l
   const done = sc.isPast(shift.date, shift.end);
   const nowAt = live ? px(nowMin, span) - top : -1;
   const behind = live && "-mx-2 bg-wash px-2";
+  // Three or more side by side leave a sliver: the title stacks and wraps, and the time moves to the hover text.
+  const narrow = lanes >= 3;
+  const review = done ? (tally?.review ?? 0) : 0;
+  const status = !done ? `${shift.filled}/${shift.capacity}` : review > 0 ? `${review} to review` : `${tally?.done ?? 0} done`;
+  const label = `${shift.title}, ${range(shift.start, shift.end)}, ${status}`;
+  const count = !done ? (
+    <>
+      {shift.filled}/{shift.capacity}
+    </>
+  ) : review > 0 ? (
+    <span className="font-medium text-accent">{narrow ? review : `${review} to review`}</span>
+  ) : (
+    <Check size={12} strokeWidth={1.5} aria-hidden className="mt-0.5" />
+  );
   return (
     <Link
-      href={`/teacher/signups?shift=${shift.id}&view=all`}
+      href={`/teacher/signups?shift=${shift.id}&view=${review > 0 ? "attention" : "all"}`}
+      title={label}
+      aria-label={label}
       className={cn(
-        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg px-2 py-1 text-[12px] leading-4 transition-colors",
+        "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg py-1 text-[12px] leading-4 transition-colors",
+        narrow ? "px-1" : "px-2",
         live ? "bg-wash" : done ? "border border-line bg-bg text-ink-2 hover:bg-hover" : "bg-panel hover:bg-hover",
       )}
       style={{
@@ -214,13 +240,11 @@ function Block({ shift, lane, lanes, span, nowMin }: { shift: ShiftWithCounts; l
       }}
     >
       {nowAt >= 0 && nowAt < height && <span aria-hidden className="absolute inset-x-0 h-px bg-accent" style={{ top: nowAt }} />}
-      <span className={cn("relative flex items-start justify-between gap-1.5", behind)}>
-        <span className={cn("font-medium", height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent")}>{shift.title}</span>
-        <span className="num shrink-0 text-ink-3">
-          {shift.filled}/{shift.capacity}
-        </span>
+      <span className={cn("relative flex justify-between gap-1.5", narrow ? "flex-col" : "items-start", behind)}>
+        <span className={cn("min-w-0 font-medium", narrow ? "line-clamp-3 break-words" : height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent")}>{shift.title}</span>
+        <span className="num flex shrink-0 items-center gap-1 text-ink-3">{count}</span>
       </span>
-      <span className={cn("num relative truncate text-ink-3", behind)}>{range(shift.start, shift.end)}</span>
+      {!narrow && <span className={cn("num relative truncate text-ink-3", behind)}>{range(shift.start, shift.end)}</span>}
     </Link>
   );
 }
