@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { setPin as savePin } from "./actions";
 import { PinField, pinRefused } from "./kiosk-name";
@@ -10,9 +11,11 @@ import { PinField, pinRefused } from "./kiosk-name";
 export function KioskPinSetup() {
   const router = useRouter();
   const [pin, setPin] = useState("");
+  const [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = () => {
+    if (again !== pin) return setError("The two PINs don't match.");
     setBusy(true);
     savePin(pin).then((r) => {
       setBusy(false);
@@ -24,8 +27,18 @@ export function KioskPinSetup() {
     <div className="flex min-h-dvh flex-col items-center justify-center px-5 text-center">
       <h1 className="display text-[22px] font-semibold">Pick a kiosk PIN</h1>
       <div className="w-[min(320px,100%)]">
-        <PinField pin={pin} setPin={setPin} error={error} busy={busy} label="Save PIN" onSubmit={save} />
+        <PinField
+          pin={pin}
+          setPin={(v) => (setPin(v), setError(null))}
+          again={{ value: again, set: (v) => (setAgain(v), setError(null)) }}
+          hint="4 to 6 digits. It unlocks exit, new codes and typed names."
+          error={error}
+          busy={busy}
+          label="Save PIN"
+          onSubmit={save}
+        />
       </div>
+      <Link href="/teacher" className="text-[15px] text-ink-2 underline">Back to console</Link>
     </div>
   );
 }
