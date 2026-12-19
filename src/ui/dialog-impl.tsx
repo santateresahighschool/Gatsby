@@ -2,7 +2,6 @@
 
 import * as D from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useRef } from "react";
 import { cn } from "@/lib/cn";
 import { useKeyboardInset } from "@/lib/keyboard-inset";
 import type { DialogProps } from "./dialog";
@@ -19,33 +18,12 @@ export default function DialogImpl({
   close,
 }: DialogProps) {
   useKeyboardInset(open && !!sheet);
-  const box = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
         <D.Overlay className={cn("overlay fixed inset-0 z-40", !instant && "data-[state=open]:animate-[rise_160ms_var(--ease)_both]")} />
         <D.Content
-          ref={box}
           aria-describedby={undefined}
-          // Open on the button marked data-autofocus when there is one, and remember who had focus so it can go back there.
-          onOpenAutoFocus={(e) => {
-            const was = document.activeElement;
-            opener.current = was instanceof HTMLElement && was !== document.body ? was : null;
-            const first = box.current?.querySelector<HTMLElement>("[data-autofocus]:not(:disabled)");
-            if (first) {
-              e.preventDefault();
-              first.focus();
-            }
-          }}
-          onCloseAutoFocus={(e) => {
-            const back = opener.current;
-            opener.current = null;
-            if (back?.isConnected) {
-              e.preventDefault();
-              back.focus();
-            }
-          }}
           style={{ top }}
           className={cn(
             "fixed left-1/2 z-50 w-[min(560px,calc(100vw-32px))] -translate-x-1/2 rounded-sheet border border-line bg-bg shadow-[0_16px_48px_oklch(0_0_0/0.12)] outline-none",

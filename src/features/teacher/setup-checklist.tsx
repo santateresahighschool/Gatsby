@@ -14,7 +14,6 @@ import { clipFor } from "@/features/onboarding/clips";
 import { CanvasPanel } from "@/features/onboarding/canvas-panel";
 import { inviteMessage, shareLabel } from "@/features/join/invite-link";
 import { useSchoolName } from "./school-identity";
-import { PosterActions } from "@/features/join/qr-poster";
 import { useTeacher } from "./store";
 import { setupDone, setupProgress, stillArriving, type Setup } from "./setup-steps";
 
@@ -77,7 +76,6 @@ export function QrDialog({ token, kind = "Student", onClose }: { token: string; 
     <Dialog open onOpenChange={(o) => !o && onClose()} title={`${kind} link`} sheet>
       <div className="flex flex-col items-center gap-5 p-8">
         <div role="img" aria-label={`${kind} link QR`} className="size-56 text-ink [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
-        {kind === "Student" && <PosterActions token={token} />}
         <p className="text-center text-[13px] text-ink-2">{kind === "Student" ? "Students" : "Staff"} scan this with their phone camera.</p>
         <Button variant="ink" onClick={() => void copy(token, school, kind === "Staff" ? "staff" : "student", canShare)} className={btn}>
           {canShare ? "Share link" : "Copy link"}
