@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Assignable, Assigned, ShiftWithCounts } from "@/db/types";
 import { touchFirst } from "@/lib/keyboard-inset";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,7 @@ import { GradeChip } from "@/ui/grade-chip";
 import { useTeacher } from "@/features/teacher/store";
 import { assign, loadRoster, unassign } from "./actions";
 import { AnswerChip } from "./answer-chip";
+import { seats } from "@/features/signups/capacity";
 import { tally } from "./tally";
 
 const field = "h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-3 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent";
@@ -49,7 +50,7 @@ function ShiftList({ shifts, onPick, onNew }: { shifts: ShiftWithCounts[]; onPic
         <button key={s.id} onClick={() => onPick(s.id)} className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]">
           <span className="truncate">{s.title}</span>
           <span className="num shrink-0 text-ink-3">
-            {dayShort(s.date)} {range(s.start, s.end)}
+            {dayShort(s.date)} {range(s.start, s.end)} · <span className={s.capacity > 0 && s.filled >= s.capacity ? "text-bad" : ""}>{seats(s)}</span>
           </span>
         </button>
       ))}
@@ -68,6 +69,9 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const [previous, setPrevious] = useState<{ date: string; ids: string[] } | null>(null);
   const [cur, setCur] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
+  const { signups } = useTeacher();
+  // People already signed up (a seat or the waitlist) are on the shift: asking them again would only text someone who said yes.
+  const onShift = useMemo(() => new Set(signups.filter((r) => r.shiftId === shift.id).map((r) => r.studentId)), [signups, shift.id]);
 
   const refresh = useCallback(async () => {
     const r = await loadRoster(shift.id);
@@ -87,13 +91,14 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const rows = useMemo(() => {
     const n = q.trim().toLowerCase();
     const list = people.filter((p) => (!n || p.name.toLowerCase().includes(n)) && (!grade || p.grade === grade));
-    return [...list.filter((p) => asked.has(p.personId)), ...list.filter((p) => !asked.has(p.personId))];
-  }, [people, q, grade, asked]);
-  const free = rows.filter((p) => !asked.has(p.personId));
+    const open = (p: Assignable) => !asked.has(p.personId) && !onShift.has(p.personId);
+    return [...list.filter((p) => asked.has(p.personId)), ...list.filter(open), ...list.filter((p) => !asked.has(p.personId) && onShift.has(p.personId))];
+  }, [people, q, grade, asked, onShift]);
+  const free = rows.filter((p) => !asked.has(p.personId) && !onShift.has(p.personId));
   const allPicked = free.length > 0 && free.every((p) => picked.has(p.personId));
 
   // "Same as last time": the people from the last shift of this event who can still be asked here.
-  const again = useMemo(() => (previous ? people.filter((p) => previous.ids.includes(p.personId) && !asked.has(p.personId)) : []), [previous, people, asked]);
+  const again = useMemo(() => (previous ? people.filter((p) => previous.ids.includes(p.personId) && !asked.has(p.personId) && !onShift.has(p.personId)) : []), [previous, people, asked, onShift]);
   const againAll = again.length > 0 && again.every((p) => picked.has(p.personId));
 
   // W and S (or J and K, or the arrows) walk the list, Space picks: the whole roster without the mouse.
@@ -174,7 +179,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
           e.preventDefault();
           if (typing) listRef.current?.focus();
           move(-1);
-        } else if (!typing && (k === " " || k.toLowerCase() === "x") && cur >= 0 && rows[cur] && !asked.has(rows[cur].personId)) {
+        } else if (!typing && (k === " " || k.toLowerCase() === "x") && cur >= 0 && rows[cur] && !asked.has(rows[cur].personId) && !onShift.has(rows[cur].personId)) {
           e.preventDefault();
           toggle(rows[cur].personId);
         }
@@ -183,7 +188,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
       <div className="px-4 pt-4 max-[899px]:px-5 max-[899px]:pt-5">
         <h2 className="display truncate text-[17px] leading-6">{shift.title}</h2>
         <p className="num text-ink-3 max-[899px]:text-[15px]">
-          {dayShort(shift.date)} {range(shift.start, shift.end)}
+          {dayShort(shift.date)} {range(shift.start, shift.end)} · {seats(shift)}
           {assigned && assigned.length > 0 && <> · {tally(assigned)}</>}
         </p>
       </div>
@@ -223,7 +228,20 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
         {rows.map((p, i) => {
           const a = asked.get(p.personId);
           const here = i === cur ? "bg-panel" : "";
-          return a ? (
+          const on = !a && onShift.has(p.personId);
+          const firstOn = on && !(i > 0 && !asked.has(rows[i - 1].personId) && onShift.has(rows[i - 1].personId));
+          return on ? (
+            <Fragment key={p.personId}>
+              {firstOn && <p className="px-2 pt-2 pb-1 text-[13px] text-ink-3 max-[899px]:text-[15px]">On this shift</p>}
+              <div data-row={i} className={cn("flex min-h-8 items-center gap-3 rounded-control px-2 text-[13px] text-ink-3 max-[899px]:min-h-11 max-[899px]:text-[16px]", here)}>
+                <span className="size-4 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">
+                  {p.name} <GradeChip grade={p.grade} />
+                </span>
+                <span>Signed up</span>
+              </div>
+            </Fragment>
+          ) : a ? (
             <div key={p.personId} data-row={i} className={cn("flex min-h-8 items-center gap-2 rounded-control px-2 text-[13px] max-[899px]:min-h-11 max-[899px]:text-[16px]", here)}>
               <span className="min-w-0 flex-1 truncate">
                 {p.name} <GradeChip grade={p.grade} />

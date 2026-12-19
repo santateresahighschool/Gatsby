@@ -8,6 +8,7 @@ import { useSchoolClock } from "@/lib/school-clock";
 import { clock as clockText, duration } from "@/lib/time";
 import { toast } from "@/ui/toast";
 import { wordsFor } from "@/features/signups/words";
+import { addedLabel } from "@/features/signups/capacity";
 import { write } from "@/lib/write";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -126,7 +127,7 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, gr
       const ours = new Set(who);
       const mineOnScreen = (r: SignupRow) => r.shiftId === shiftId && ours.has(r.studentId);
       void write({
-        label: `Added ${fresh.length === 1 ? fresh[0].student.name : `${fresh.length} students`} to ${shift.title}`,
+        label: addedLabel(fresh.map((r) => r.student.name), shift.title, fresh.filter((r) => r.slot === "waitlist").length),
         key: "signups",
         fail: `Could not add to ${shift.title}`,
         apply: () => setSignups((cur) => [...cur.filter((r) => !mineOnScreen(r)), ...mine]),
