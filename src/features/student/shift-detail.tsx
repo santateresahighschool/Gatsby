@@ -9,6 +9,7 @@ import { useSchoolClock } from "@/lib/school-clock";
 import { range } from "@/lib/time";
 import { ordinal, say, type Reason } from "./errors";
 import { lengthLabel, whenDay } from "./fmt";
+import { earnsLine } from "./shift-facts";
 
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
 export type Failure = { shiftId: string; reason: Reason; retry?: () => void };
@@ -64,8 +65,9 @@ export function ShiftDetail(p: Props) {
             `${left} of ${shift.capacity} left`
           )}
         </p>
-        <p className="text-ink-3">{shift.creditRule === "actual" ? "Hours count from your scan" : "Everyone gets the same hours"}</p>
+        <p className="text-ink-3">{earnsLine(shift.creditRule, shift.fixedHours)}</p>
       </div>
+      {shift.description && <p className="mb-6 line-clamp-3 break-words text-ink-2">{shift.description}</p>}
       <Actions {...p} />
     </div>
   );

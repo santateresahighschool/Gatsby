@@ -35,11 +35,12 @@ type ShiftJoin = {
   qr_enabled: boolean;
   confirmed_count: number;
   waitlist_count: number;
-  events: { title: string; location: string; credit_rule: string; fixed_hours: number };
+  grades: number[] | null;
+  events: { title: string; description: string; location: string; credit_rule: string; fixed_hours: number | string };
   // PostgREST's embedded count: one number per shift instead of one row per check-in.
   sessions: { count: number }[];
 };
-const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, events(title, location, credit_rule, fixed_hours)";
+const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, grades, events(title, description, location, credit_rule, fixed_hours)";
 
 function toShift(s: ShiftJoin, tz: string): Shift {
   const a = local(s.starts_at, tz);
@@ -55,6 +56,9 @@ function toShift(s: ShiftJoin, tz: string): Shift {
     location: s.events.location,
     creditRule: s.events.credit_rule as CreditRule,
     qr: s.qr_enabled,
+    ...(s.grades?.length ? { grades: s.grades } : {}),
+    ...(s.events.description?.trim() ? { description: s.events.description.trim() } : {}),
+    fixedHours: Number(s.events.fixed_hours) || undefined,
   };
 }
 
