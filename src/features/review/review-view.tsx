@@ -21,7 +21,7 @@ const MODES = [
 ];
 
 // stage: deciding. confirm and saving: the sheet is up. leaving and dissolve: the sheet slides off, then what is left behind it
-// cross-dissolves in place and the empty state arrives where the cards were (ADR 0059).
+// fades and rises away in place and the done state settles in where the cards were (ADR 0059, 0065).
 type Phase = "stage" | "confirm" | "saving" | "leaving" | "dissolve";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -35,6 +35,7 @@ export function ReviewView() {
   const [enter, setEnter] = useState<{ id: string; dir: 1 | -1 }>();
   const [phase, setPhase] = useState<Phase>("stage");
   const [error, setError] = useState<string>();
+  const [done, setDone] = useState<{ present: number; absent: number }>();
   const fling = useRef<CardHandle>(null);
   const finish = useRef<(() => void) | null>(null);
   const alive = useRef(true);
@@ -43,6 +44,8 @@ export function ReviewView() {
     () => store.signups.filter((r) => r.attendance === "review" || r.attendance === "missing_checkout"),
     [store.signups],
   );
+  // A done state belongs to the confirm that emptied the queue, not to a later empty one.
+  if (queue.length && done) setDone(undefined);
   const grid = mode === "grid";
   const pick = useCallback((r: SignupRow) => staged[r.id] ?? (grid ? fallback(r) : undefined), [staged, grid]);
   const rest = queue.filter((r) => !staged[r.id]);
@@ -51,6 +54,7 @@ export function ReviewView() {
 
   const decide = (to: Decision) => {
     if (!front) return;
+    setDone(undefined);
     setStaged((s) => ({ ...s, [front.id]: to }));
     setTrail((t) => [...t, front.id]);
     setEnter(undefined);
@@ -98,6 +102,7 @@ export function ReviewView() {
         const left = new Set(r.skipped);
         const settle = () => {
           const keep = (l: string[]) => l.filter((i) => !left.has(i));
+          setDone({ present: keep(yes).length, absent: keep(no).length });
           if (yes.length) store.mark(keep(yes), "present", true);
           if (no.length) store.mark(keep(no), "absent", true);
           setStaged({});
@@ -154,10 +159,10 @@ export function ReviewView() {
 
   return (
     <>
-      <ViewHeader crumbs={["Review"]} switcher={phase === "stage" ? <Segmented items={MODES} value={grid ? "grid" : "deck"} onChange={switchTo} /> : undefined} />
+      <ViewHeader crumbs={["Review"]} switcherTop switcher={phase === "stage" ? <Segmented items={MODES} value={grid ? "grid" : "deck"} onChange={switchTo} /> : undefined} />
       <div className="dissolve relative flex min-h-0 flex-1 flex-col" data-s={phase === "dissolve" ? "gone" : undefined}>
         {!queue.length ? (
-          <div className="flex flex-1"><Caught /></div>
+          <div className="flex flex-1"><Caught done={done} /></div>
         ) : grid ? (
           <Grid
             queue={queue}
@@ -192,7 +197,6 @@ export function ReviewView() {
           onBack={grid ? () => setPhase("stage") : back}
         />
       )}
-      {phase === "dissolve" && <div aria-hidden className="wash pointer-events-none fixed inset-x-0 bottom-0 z-30 h-2/3 bg-gradient-to-t from-accent/10 to-transparent" />}
     </>
   );
 }

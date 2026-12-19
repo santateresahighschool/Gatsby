@@ -20,9 +20,12 @@ export function ViewHeader({
   filters,
   display,
   switcher,
+  switcherTop,
   desktopOnly,
 }: {
   desktopOnly?: boolean;
+  /** On a phone the switcher sits on the title row, at the right, instead of on a row of its own. */
+  switcherTop?: boolean;
   crumbs: Crumb[];
   filters?: React.ReactNode;
   display?: React.ReactNode;
@@ -80,7 +83,7 @@ export function ViewHeader({
           <SyncStatus phone />
         </span>
         <span className="contents max-[899px]:hidden">{display}</span>
-        {switcher && <span className="flex max-[899px]:order-5">{switcher}</span>}
+        {switcher && <span className={cn("flex", switcherTop ? "max-[899px]:order-2" : "max-[899px]:order-5")}>{switcher}</span>}
         <span className={cn("max-[899px]:order-3", !showCreate && "max-[899px]:hidden")}>
           {showCreate && (
             <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
@@ -97,7 +100,7 @@ export function ViewHeader({
             <Plus size={22} strokeWidth={1.75} />
           </button>
         </span>
-        {(switcher || (filters && !desktopOnly)) && <span aria-hidden className="hidden max-[899px]:order-4 max-[899px]:block max-[899px]:basis-full" />}
+        {((switcher && !switcherTop) || (filters && !desktopOnly)) && <span aria-hidden className="hidden max-[899px]:order-4 max-[899px]:block max-[899px]:basis-full" />}
       </div>
     </header>
   );

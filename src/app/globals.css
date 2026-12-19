@@ -346,8 +346,9 @@ html[data-splashed] .splash:not(.splash-out) {
   }
 }
 
-/* Review confirm (ADR 0059): the sheet rises 300ms on a phone and fades in 200ms on a desktop, then what is left behind it
-   cross-dissolves in place while a violet wash passes, and the empty state arrives. Only transform and opacity move. */
+/* Review confirm (ADR 0059, 0065): the sheet rises 300ms on a phone and fades in 200ms on a desktop, then what is left behind it
+   fades and rises away while the done state settles in: the check, the words, the counts and the button, each 40ms behind the
+   one before. Only transform and opacity move. */
 .confirm-panel,
 .confirm-scrim {
   transition:
@@ -365,21 +366,28 @@ html[data-splashed] .splash:not(.splash-out) {
 }
 .dissolve[data-s="gone"] {
   opacity: 0;
-  transition: opacity calc(var(--dur-3) * 1.5) ease-out;
+  transform: translateY(-12px);
+  transition:
+    opacity calc(var(--dur-3) * 1.5) ease-out,
+    transform calc(var(--dur-3) * 1.5) ease-out;
 }
-@keyframes wash {
+@keyframes settle {
   from {
     opacity: 0;
-  }
-  40% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
+    transform: translateY(12px);
   }
 }
-.wash {
-  animation: wash calc(var(--dur-3) * 2.25) ease-out both;
+.settle {
+  animation: settle calc(var(--dur-3) * 1.75) var(--ease) both;
+}
+.settle-2 {
+  animation-delay: 40ms;
+}
+.settle-3 {
+  animation-delay: 80ms;
+}
+.settle-4 {
+  animation-delay: 120ms;
 }
 .arrive {
   animation: fade calc(var(--dur-3) * 2) var(--ease) both;
@@ -407,9 +415,12 @@ html[data-splashed] .splash:not(.splash-out) {
     opacity: 0;
   }
   .dissolve[data-s="gone"] {
+    transform: none;
     transition-duration: var(--dur-1);
   }
-  .wash {
-    display: none;
+  .settle {
+    animation-name: fade;
+    animation-duration: var(--dur-1);
+    animation-delay: 0ms;
   }
 }

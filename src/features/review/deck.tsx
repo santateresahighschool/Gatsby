@@ -2,20 +2,32 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Check, Undo2 } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { Kbd } from "@/ui/kbd";
+import { cn } from "@/lib/cn";
 import { Card, Face, type CardHandle } from "./review-card";
 import type { Decision } from "./stage";
 
-// The empty state arrives where the cards were: text first, the button a beat behind.
-export function Caught() {
+// The empty state arrives where the cards were. After a confirm the check settles first, then the words rise under it, the
+// counts a beat later and the button last, each 40ms behind the one before (ADR 0065).
+export function Caught({ done }: { done?: { present: number; absent: number } }) {
   const router = useRouter();
   return (
-    <div className="m-auto flex flex-col items-center gap-3 text-[13px] text-ink-3 max-[899px]:text-[15px]">
-      <p className="arrive">All caught up.</p>
-      <Button variant="outline" onClick={() => router.push("/teacher")} className="arrive arrive-late max-[899px]:h-11 max-[899px]:px-4">
+    <div className="m-auto flex flex-col items-center gap-2 text-[13px] text-ink-3 max-[899px]:text-[15px]">
+      {done && (
+        <span className="settle mb-2 grid size-14 place-items-center rounded-full bg-ok/10 text-ok">
+          <Check size={28} strokeWidth={1.5} />
+        </span>
+      )}
+      <p className={cn("display text-[20px] leading-7 text-ink", done ? "settle settle-2" : "arrive")}>All caught up</p>
+      {done && (
+        <p className="num settle settle-3">
+          {done.present} present, {done.absent} absent
+        </p>
+      )}
+      <Button variant="outline" onClick={() => router.push("/teacher")} className={cn("mt-4 max-[899px]:h-11 max-[899px]:px-4", done ? "settle settle-4" : "arrive arrive-late")}>
         Today
       </Button>
     </div>
@@ -52,21 +64,8 @@ export function Deck({
   const shown = front ?? ghost;
   if (!shown) return null;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden px-4 max-[899px]:gap-6 max-[899px]:px-5 max-[899px]:pb-12">
-      <div className="grid w-full max-w-[420px] grid-cols-[1fr_auto_1fr] items-center">
-        <div>
-          {onBack && (
-            <Button variant="quiet" onClick={onBack} className="-ml-2 h-9 px-2 max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">
-              Back <Kbd className="max-[899px]:hidden">W</Kbd>
-            </Button>
-          )}
-        </div>
-        <span className="num text-[13px] text-ink-3 max-[899px]:text-[15px]">
-          {position} of {total}
-        </span>
-        <div />
-      </div>
-      <div className="relative w-full max-w-[420px]">
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-hidden px-5 pt-1 pb-24 min-[900px]:justify-center min-[900px]:gap-4 min-[900px]:px-4 min-[900px]:pb-4">
+      <div className="relative w-full max-w-[420px] min-h-0 flex-1 min-[900px]:h-[360px] min-[900px]:flex-none">
         {front && peek && (
           <div
             key={peek.id}
@@ -85,20 +84,28 @@ export function Deck({
             key={front.id}
             ref={handle}
             row={front}
+            className="h-full"
             from={enter?.id === front.id ? enter.dir : undefined}
             onLeave={() => setLifted(front.id)}
             onDecide={onDecide}
           />
         ) : (
-          <Face row={shown} aria-hidden />
+          <Face row={shown} className="h-full" aria-hidden />
         )}
       </div>
-      <div aria-hidden className="flex w-full max-w-[420px] justify-between px-1 text-[15px] text-ink-3 min-[900px]:hidden">
-        <span className="flex items-center gap-1.5">
-          <ArrowLeft size={20} strokeWidth={1.5} /> Absent
-        </span>
-        <span className="flex items-center gap-1.5">
-          Present <ArrowRight size={20} strokeWidth={1.5} />
+      <div className="flex w-full max-w-[420px] items-center justify-between">
+        <Button
+          variant="quiet"
+          onClick={onBack}
+          disabled={!onBack}
+          aria-label="Undo the last mark"
+          className={cn("-ml-2 h-9 gap-1 px-2 text-ink-3 max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", !onBack && "invisible")}
+        >
+          <Undo2 size={15} strokeWidth={1.5} className="max-[899px]:size-5" />
+          Undo <Kbd className="max-[899px]:hidden">W</Kbd>
+        </Button>
+        <span className="num text-[13px] text-ink-3 max-[899px]:text-[15px]">
+          {position} of {total}
         </span>
       </div>
       <div className="hidden max-[899px]:contents">

@@ -23,9 +23,11 @@ export function Card({
   row,
   ref,
   from,
+  className,
   onLeave,
   onDecide,
 }: {
+  className?: string;
   row: SignupRow;
   ref?: React.Ref<CardHandle>;
   from?: 1 | -1;
@@ -123,7 +125,7 @@ export function Card({
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      className="cursor-grab touch-pan-y active:cursor-grabbing"
+      className={cn("cursor-grab touch-pan-y active:cursor-grabbing", className)}
     >
       <Verdict ref={yes} tone="ok" icon={<Check size={28} strokeWidth={2} />} label="Present" />
       <Verdict ref={no} tone="bad" icon={<X size={28} strokeWidth={2} />} label="Absent" />
@@ -144,27 +146,25 @@ export function Face({
     <div
       ref={ref}
       {...rest}
-      className={cn("relative flex flex-col gap-6 rounded-sheet bg-bg p-6 shadow-[0_8px_32px_oklch(0_0_0/0.08)] select-none", className)}
+      className={cn("relative flex flex-col gap-1 rounded-sheet bg-bg p-6 shadow-[0_8px_32px_oklch(0_0_0/0.08)] select-none", className)}
     >
       {children}
-      <div className="relative flex min-w-0 flex-col gap-1 pr-12">
+      <div className="relative flex min-w-0 items-start justify-between gap-4">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="display truncate text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{row.student.name}</h2>
           <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>
         </div>
-        <p className="truncate text-[13px] text-ink-2 max-[899px]:text-[15px]">
-          {row.shift.title} <span className="text-ink-3">{dayShort(row.shift.date)}</span>
-        </p>
-      </div>
-      <div className="relative flex min-w-0 items-end justify-between gap-4">
-        <p className={cn("num min-w-0 truncate text-[13px] max-[899px]:text-[15px]", row.flag ? "text-warn" : "text-ink-2")}>
-          {clock(row.checkedIn ?? row.shift.start, true)} – {row.flag ? FLAG[row.flag] : lost || !row.checkedOut ? "no check-out" : clock(row.checkedOut, true)}
-        </p>
         <p className="num shrink-0 text-[28px] leading-8 font-semibold">
           {lost ? "—" : hours(credit(row))}
           {!lost && <span className="ml-0.5 text-[17px] font-normal text-ink-3">h</span>}
         </p>
       </div>
+      <p className="relative truncate text-[13px] text-ink-2 max-[899px]:text-[15px]">
+        {row.shift.title} <span className="text-ink-3">{dayShort(row.shift.date)}</span>
+      </p>
+      <p className={cn("num relative truncate text-[13px] max-[899px]:text-[15px]", row.flag ? "text-warn" : "text-ink-3")}>
+        {clock(row.checkedIn ?? row.shift.start, true)} – {row.flag ? FLAG[row.flag] : lost || !row.checkedOut ? "no check-out" : clock(row.checkedOut, true)}
+      </p>
     </div>
   );
 }
@@ -175,7 +175,7 @@ function Verdict({ ref, tone, icon, label }: { ref: React.Ref<HTMLDivElement>; t
       ref={ref}
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-0 flex justify-end rounded-sheet p-5 opacity-0",
+        "pointer-events-none absolute inset-0 flex items-end justify-end rounded-sheet p-5 opacity-0",
         tone === "ok" ? "text-ok" : "text-bad",
       )}
       style={{ background: `color-mix(in oklch, var(--${tone}) 12%, transparent)` }}
