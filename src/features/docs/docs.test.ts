@@ -82,3 +82,10 @@ test("error screens retry the load instead of resetting the boundary", () => {
     assert.doesNotMatch(read(f), /reset/, f);
   }
 });
+
+test("the student account sheet signs out only from the confirming button, and the Home Screen line floats", () => {
+  const h = read("../student/header.tsx");
+  assert.equal(h.match(/action=\{signOut\}/g)?.length, 1);
+  assert.match(h, /onClick=\{\(\) => setAsk\(true\)\}/);
+  assert.match(read("../student/install-hint.tsx"), /fixed inset-x-0 bottom-\[calc\(env\(safe-area-inset-bottom\)\+84px\)\]/);
+});
