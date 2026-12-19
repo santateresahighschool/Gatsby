@@ -44,7 +44,9 @@ export function Deck({
   total,
   enter,
   handle,
+  was,
   onBack,
+  onMore,
   onDecide,
 }: {
   front?: SignupRow;
@@ -54,7 +56,9 @@ export function Deck({
   total: number;
   enter?: { id: string; dir: 1 | -1 };
   handle: React.RefObject<CardHandle | null>;
+  was?: number;
   onBack?: () => void;
+  onMore?: () => void;
   onDecide: (to: Decision) => void;
 }) {
   const [lifted, setLifted] = useState<string>();
@@ -86,6 +90,8 @@ export function Deck({
             row={front}
             className="h-full"
             from={enter?.id === front.id ? enter.dir : undefined}
+            was={was}
+            onMore={onMore}
             onLeave={() => setLifted(front.id)}
             onDecide={onDecide}
           />
@@ -102,9 +108,12 @@ export function Deck({
           className={cn("-ml-2 justify-self-start h-9 gap-1 px-2 text-ink-3 max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", !onBack && "invisible")}
         >
           <Undo2 size={15} strokeWidth={1.5} className="max-[899px]:size-5" />
-          Undo <Kbd className="max-[899px]:hidden">W</Kbd>
+          Undo <Kbd className="max-[899px]:hidden">S</Kbd>
         </Button>
         <div className="flex items-center gap-2 max-[899px]:hidden">
+          <Button variant="quiet" size="md" disabled={!front} onClick={onMore}>
+            More <Kbd>W</Kbd>
+          </Button>
           <Button variant="outline" size="md" disabled={!front} onClick={() => send("absent")}>
             Absent <Kbd>A</Kbd>
           </Button>
@@ -112,6 +121,9 @@ export function Deck({
             Present <Kbd className="border-white/30 bg-transparent text-white/80">D</Kbd>
           </Button>
         </div>
+        <Button variant="quiet" disabled={!front} onClick={onMore} className="h-11 px-3 text-[15px] text-ink-2 min-[900px]:hidden">
+          Set hours
+        </Button>
         <span className="num text-[13px] text-ink-3 justify-self-end max-[899px]:text-[15px]">
           {position} of {total}
         </span>

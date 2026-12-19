@@ -24,20 +24,24 @@ export function Card({
   ref,
   from,
   className,
+  was,
   onLeave,
+  onMore,
   onDecide,
 }: {
   className?: string;
   row: SignupRow;
   ref?: React.Ref<CardHandle>;
   from?: 1 | -1;
+  was?: number;
+  onMore?: () => void;
   onLeave?: () => void;
   onDecide: (to: Decision) => void;
 }) {
   const card = useRef<HTMLDivElement>(null);
   const yes = useRef<HTMLDivElement>(null);
   const no = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; dx: number; t: number; v: number; armed: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; dy: number; t: number; v: number; armed: boolean; axis?: "x" | "y" } | null>(null);
   const busy = useRef(false);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -83,12 +87,20 @@ export function Card({
     if (busy.current || drag.current || e.button) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (card.current) card.current.style.transition = "none";
-    drag.current = { x: e.clientX, dx: 0, t: e.timeStamp, v: 0, armed: false };
+    drag.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: e.timeStamp, v: 0, armed: false };
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
     const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    d.dy = dy;
+    if (!d.axis && Math.hypot(dx, dy) > 12) d.axis = Math.abs(dy) > Math.abs(dx) * 1.2 ? "y" : "x";
+    // An upward pull is the More sheet: the card rises a little, damped, and never decides anything.
+    if (d.axis === "y") {
+      if (card.current) card.current.style.transform = `translateY(${Math.min(0, dy) * 0.5}px)`;
+      return;
+    }
     const dt = e.timeStamp - d.t;
     if (dt > 0) d.v = (dx - d.dx) / dt;
     d.dx = dx;
@@ -105,6 +117,12 @@ export function Card({
     drag.current = null;
     const c = card.current;
     if (!d || !c) return;
+    if (d.axis === "y") {
+      c.style.transition = "transform var(--dur-2) var(--ease)";
+      c.style.transform = "";
+      if (e.type !== "pointercancel" && d.dy < -70) onMore?.();
+      return;
+    }
     const v = e.timeStamp - d.t > 80 ? 0 : d.v;
     const flick = Math.abs(d.dx) > 40 && Math.abs(v) > 0.6 && Math.sign(v) === Math.sign(d.dx);
     if (e.type !== "pointercancel" && (Math.abs(d.dx) > COMMIT || flick)) {
@@ -120,12 +138,13 @@ export function Card({
     <Face
       ref={card}
       row={row}
+      was={was}
       data-no-swipe
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
-      className={cn("cursor-grab touch-pan-y active:cursor-grabbing", className)}
+      className={cn("cursor-grab touch-none active:cursor-grabbing", className)}
     >
       <Verdict ref={yes} tone="ok" icon={<Check size={28} strokeWidth={2} />} label="Present" />
       <Verdict ref={no} tone="bad" icon={<X size={28} strokeWidth={2} />} label="Absent" />
@@ -139,8 +158,9 @@ export function Face({
   ref,
   className,
   children,
+  was,
   ...rest
-}: { row: SignupRow; ref?: React.Ref<HTMLDivElement> } & React.HTMLAttributes<HTMLDivElement>) {
+}: { row: SignupRow; was?: number; ref?: React.Ref<HTMLDivElement> } & React.HTMLAttributes<HTMLDivElement>) {
   const lost = missing(row);
   return (
     <div
@@ -154,9 +174,10 @@ export function Face({
           <h2 className="display truncate text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{row.student.name}</h2>
           {row.student.grade && <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>}
         </div>
-        <p className="num shrink-0 text-[28px] leading-8 font-semibold">
+        <p className="num shrink-0 text-right text-[28px] leading-8 font-semibold">
           {lost ? "—" : hours(credit(row))}
           {!lost && <span className="ml-0.5 text-[17px] font-normal text-ink-3">h</span>}
+          {was !== undefined && <span className="block text-[13px] leading-4 font-normal text-ink-3 max-[899px]:text-[15px]">was {hours(was)}h</span>}
         </p>
       </div>
       <p className="relative truncate text-[13px] text-ink-2 max-[899px]:text-[15px]">
