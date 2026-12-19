@@ -11,10 +11,11 @@ export type Prepared = {
   opensAt: number;
   startsAt: number;
   endsAt: number;
+  paused: boolean;
   codes: { code: string; from: number; until: number }[];
 };
 
-export type Phase = "early" | "open" | "ended";
+export type Phase = "early" | "open" | "paused" | "ended";
 
 // The round trip is split evenly, so a slow network moves the guess by half its delay at most.
 export function prepare(c: KioskCodes, sentAt: number, receivedAt: number): Prepared {
@@ -24,6 +25,7 @@ export function prepare(c: KioskCodes, sentAt: number, receivedAt: number): Prep
     opensAt: Date.parse(c.opensAt),
     startsAt: Date.parse(c.startsAt),
     endsAt: Date.parse(c.endsAt),
+    paused: c.paused === true,
     codes: c.codes.map((x) => ({ code: x.code, from: Date.parse(x.from), until: Date.parse(x.until) })),
   };
 }
@@ -42,7 +44,8 @@ export const needsSync = (p: Prepared, now: number) => (currentCode(p, now)?.ahe
 
 export function phase(p: Prepared, now: number): Phase {
   if (now < p.opensAt) return "early";
-  return now > p.endsAt ? "ended" : "open";
+  if (now > p.endsAt) return "ended";
+  return p.paused ? "paused" : "open";
 }
 
 // "4:07" or "1:04:07". Negative input reads as zero. A countdown rounds up so it never shows 0:00 before it

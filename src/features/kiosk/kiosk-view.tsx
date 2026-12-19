@@ -7,7 +7,7 @@ import { renderSVG } from "uqr";
 import { Dialog } from "@/ui/dialog";
 import { write } from "@/lib/write";
 import type { DoorName, KioskLive } from "@/db/types";
-import { checkInByName, findNames, newCode } from "./actions";
+import { checkInByName, findNames, newCode, setCheckinPaused } from "./actions";
 import { currentCode, phase, shiftTimer, stopwatch } from "./clock";
 import { KioskMenu, openKioskWindow, type MenuAction } from "./kiosk-menu";
 import { NameDialog, PinField, pinRefused } from "./kiosk-name";
@@ -24,7 +24,7 @@ const REFUSED: Record<string, string> = {
   waitlisted_cannot_attend: "You're on the waitlist. Ask a teacher.",
 };
 
-const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code now", name: "Unlock" };
+const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code now", name: "Unlock", pause: "Unlock" };
 
 // The screen at the door: the shift, the code, a thin bar for its 30 seconds, the shift timer and the counts.
 // Everything else sits behind one quiet control (ADR 0057).
@@ -43,8 +43,10 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
   const check = useRef(0); // bumped whenever the PIN dialog opens or closes, so a late answer to a cancelled check does nothing
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const code = currentCode(prep, now);
-  const at = phase(prep, now);
+  const [heldOpen, setHeldOpen] = useState<boolean | null>(null); // the pause the teacher just chose, until the next poll confirms it
+  const livePrep = heldOpen === null ? prep : { ...prep, paused: heldOpen };
+  const code = currentCode(livePrep, now);
+  const at = phase(livePrep, now);
   const timer = shiftTimer(prep, now);
   const feed = [...arrived, ...counts.recent.filter((n) => !arrived.includes(n))].slice(0, 3);
 
@@ -74,11 +76,24 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
     write({ label: "New code", key: `kiosk:${shiftId}:code`, quiet: true, apply: () => {}, revert: () => {}, commit: () => newCode(shiftId), fail: "Could not make a new code" }).then(() => sync(true));
   };
 
-  // One PIN check, then the action it was asked for: exit, a new code, or the typed-name check-in.
+  const setPaused = (paused: boolean) => {
+    if (!live) return setHeldOpen(paused);
+    write({
+      label: paused ? "Check-in paused" : "Check-in resumed",
+      key: `kiosk:${shiftId}:pause`,
+      quiet: true,
+      apply: () => setHeldOpen(paused),
+      revert: () => setHeldOpen(null),
+      commit: () => setCheckinPaused(shiftId, paused),
+      fail: paused ? "Could not pause check-in" : "Could not resume check-in",
+    }).then(() => sync(true)).then(() => setHeldOpen(null));
+  };
+
+  // One PIN check, then the action it was asked for: exit, a new code, pause or resume, or the typed-name check-in.
   const unlock = () => {
     const a = gate;
     const typed = pin;
-    const run = () => (closeGate(), a === "exit" ? leave() : a === "code" ? rotate() : setNamePin(typed));
+    const run = () => (closeGate(), a === "exit" ? leave() : a === "code" ? rotate() : a === "pause" ? setPaused(at !== "paused") : setNamePin(typed));
     if (!live) return run();
     const mine = ++check.current;
     setExiting(true);
@@ -92,7 +107,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
   };
 
   const pick = (a: MenuAction) => {
-    if (a === "name" || a === "code" || a === "exit") return ask(a);
+    if (a === "name" || a === "code" || a === "pause" || a === "exit") return ask(a);
     if (a === "window") openKioskWindow(shiftId);
     if (a === "full") document.documentElement.requestFullscreen?.().catch(() => setNotice("Full screen isn't available here."));
   };
@@ -142,6 +157,8 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
             </div>
             <p role="status" className="text-[16px] text-ink-2 sm:text-[20px]">{dim ? "Reconnecting" : "Scan to check in or out"}</p>
           </>
+        ) : at === "paused" ? (
+          <p role="status" className="display text-[28px] text-ink-2 text-balance sm:text-[40px]">Check-in is paused</p>
         ) : (
           <p className="display text-[28px] text-ink-2 sm:text-[40px]">
             {at === "early" ? `Check-in opens in ${stopwatch(prep.opensAt - now, true)}` : "This shift has ended"}
@@ -164,7 +181,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
         </div>
       </div>
 
-      <KioskMenu open={menu} onClose={() => setMenu(false)} onPick={pick} hide={popup ? ["window"] : []} />
+      <KioskMenu open={menu} onClose={() => setMenu(false)} onPick={pick} hide={popup ? ["window"] : []} paused={at === "paused"} />
       <NameDialog open={namePin !== null} onClose={() => setNamePin(null)} shiftId={shiftId} live={live} pin={namePin ?? ""} onPick={arrive} />
       <Dialog open={gate !== null} onOpenChange={(v) => !v && closeGate()} title="Teacher PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
         <PinField pin={pin} setPin={setPin} error={exitError} busy={exiting} label={GATE_LABEL[gate ?? "exit"] ?? "Unlock"} onSubmit={unlock} />

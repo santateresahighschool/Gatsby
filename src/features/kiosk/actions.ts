@@ -1,6 +1,6 @@
 "use server";
 
-import { rotateKioskCode } from "@/db";
+import { rotateKioskCode, setKioskPaused } from "@/db";
 import { doorCheckInName, doorTypeName, kioskPinIsSet, setKioskPin } from "@/db/kiosk";
 import type { DoorName } from "@/db/types";
 import { requireTeacher } from "@/features/auth/session";
@@ -22,6 +22,17 @@ export async function newCode(shiftId: string): Promise<{ ok: true } | Refused> 
   await requireTeacher();
   try {
     await rotateKioskCode(shiftId);
+    return { ok: true };
+  } catch (e) {
+    return refused(e);
+  }
+}
+
+// Stop or restart check-in for the shift. Pausing also kills every code shown so far, so nobody can scan from a photo of the screen.
+export async function setCheckinPaused(shiftId: string, paused: boolean): Promise<{ ok: true } | Refused> {
+  await requireTeacher();
+  try {
+    await setKioskPaused(shiftId, paused);
     return { ok: true };
   } catch (e) {
     return refused(e);

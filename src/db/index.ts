@@ -287,9 +287,9 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
   return { total: hours.get(id) ?? 0, goal: info.hoursGoal, term: info.term, items };
 }
 
-type CodesRow = { server_now: string; window_seconds: number; opens_at: string; starts_at: string; ends_at: string; codes: KioskCodes["codes"] };
+type CodesRow = { server_now: string; window_seconds: number; opens_at: string; starts_at: string; ends_at: string; paused?: boolean; codes: KioskCodes["codes"] };
 const toCodes = (r: CodesRow): KioskCodes => ({
-  serverNow: r.server_now, windowSeconds: r.window_seconds, opensAt: r.opens_at, startsAt: r.starts_at, endsAt: r.ends_at, codes: r.codes,
+  serverNow: r.server_now, windowSeconds: r.window_seconds, opensAt: r.opens_at, startsAt: r.starts_at, endsAt: r.ends_at, paused: r.paused === true, codes: r.codes,
 });
 
 // The server owns the codes. The screen gets this window's and the next two and shows each on the server's clock.
@@ -302,6 +302,12 @@ export async function getKioskCodes(shiftId: string): Promise<KioskCodes> {
 export async function rotateKioskCode(shiftId: string): Promise<KioskCodes> {
   const { supabase } = await ctx();
   return toCodes(must(await supabase.rpc("rotate_kiosk_code", { p_shift_id: shiftId })) as unknown as CodesRow);
+}
+
+// Stop or restart check-in at the door: pausing kills every code shown so far and the screen gets none until it resumes.
+export async function setKioskPaused(shiftId: string, paused: boolean): Promise<KioskCodes> {
+  const { supabase } = await ctx();
+  return toCodes(must(await supabase.rpc("set_kiosk_paused", { p_shift_id: shiftId, p_paused: paused })) as unknown as CodesRow);
 }
 
 export * from "./roles";
