@@ -41,7 +41,7 @@ beforeEach(() => {
   isOnline = true;
 });
 
-test("a success toast with Undo lasts 6s", async () => {
+test("a success toast with Undo lasts 12s", async () => {
   mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const r = row();
   await r.mark(true);
@@ -49,6 +49,15 @@ test("a success toast with Undo lasts 6s", async () => {
   const [t] = getToasts();
   assert.equal(t.text, "Marked present");
   assert.equal(t.action?.label, "Undo");
+  mock.timers.tick(11999);
+  assert.equal(getToasts().length, 1);
+  mock.timers.tick(1);
+  assert.equal(getToasts().length, 0);
+});
+
+test("a toast without a button still lasts 6s", () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  toast("Saved");
   mock.timers.tick(5999);
   assert.equal(getToasts().length, 1);
   mock.timers.tick(1);
@@ -57,7 +66,7 @@ test("a success toast with Undo lasts 6s", async () => {
 
 test("hover pauses a toast and leaving resumes the time it had left", () => {
   mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const id = toast("Saved", () => {});
+  const id = toast("Saved");
   mock.timers.tick(5000);
   pause(id);
   mock.timers.tick(60000);
