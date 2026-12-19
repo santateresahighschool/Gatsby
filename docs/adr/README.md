@@ -72,3 +72,4 @@
 - [0073 One door may say "Get started", Gatsby speaks for itself in public, and the articles are Guides](0073-one-door-labels-and-public-voice.md)
 - [0074 The onb3 run: Mr. Pham end to end, and the decisions that shape it](0074-onb3-grill-decisions.md)
 - [0078 Canvas is read from one server module, and the roster pull is the zero-typing path into students](0078-canvas-one-module-and-roster-pull.md)
+- [0079 The teacher who pasted the Canvas token holds the connection, picks the assignment and decides who sends grades](0079-canvas-token-holder.md)

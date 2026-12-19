@@ -62,3 +62,18 @@ export async function pullCanvasRoster(schoolId: string) {
     return { ok: true as const, ...pullStudents(users.data as CanvasUser[], sections.ok ? (sections.data as CanvasSection[]) : []) };
   });
 }
+
+export type CanvasAssignment = { id: number; name: string; points: number | null };
+
+// The course's assignments, for the holder to pick where grades go. Only what the picker shows.
+export async function listCanvasAssignments(schoolId: string) {
+  return withCourse(schoolId, async (base, course, token) => {
+    const r = await readAll(base, token, `/api/v1/courses/${course}/assignments?per_page=100`);
+    if (!r.ok) return r;
+    const list = (r.data as { id?: number; name?: string; points_possible?: number | null }[])
+      .filter((a): a is { id: number; name: string; points_possible?: number | null } => typeof a.id === "number" && typeof a.name === "string")
+      .map((a) => ({ id: a.id, name: a.name, points: typeof a.points_possible === "number" ? a.points_possible : null }))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    return { ok: true as const, assignments: list as CanvasAssignment[] };
+  });
+}

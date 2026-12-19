@@ -100,6 +100,7 @@ begin
   insert into public.pass_seeds (person_id, seed) values (s, 'seed-s-' || p_slug);
   insert into public.school_canvas (school_id, base_url, course_id, course_name, token_sealed, connected_by)
   values (sc, 'https://canvas.invalid', 1, 'Course ' || p_slug, repeat('x', 24), t);
+  insert into public.school_canvas_senders (school_id, person_id, granted_by) values (sc, t2, t);
 
   -- events, shifts, signups (capacity 1: s is confirmed, o waits)
   insert into public.groups (school_id, name) values (sc, 'Club ' || p_slug) returning id into grp;
@@ -314,7 +315,7 @@ begin
     if n = 0 and r.tbl || '.' || r.col not in ('people.school_id') then v_missing := v_missing || r.tbl || '.' || r.col || ' '; end if;
   end loop;
   -- tables whose people column is school-level or whose rows need a state the fixture does not reach
-  v_missing := regexp_replace(v_missing, '(canvas_links|canvas_overrides|memberships)\.school_id ', '', 'g');
+  v_missing := regexp_replace(v_missing, '(canvas_links|canvas_overrides|memberships|school_canvas_senders)\.school_id ', '', 'g');
   perform pg_temp.ck(v_missing = '', 'fixture leaves foreign keys to people unexercised: ' || v_missing);
 end $$;
 

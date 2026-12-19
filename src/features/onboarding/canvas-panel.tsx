@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
-import { connectCanvas, disconnectCanvas } from "@/features/canvas/actions";
+import { canvasAccess, connectCanvas, disconnectCanvas } from "@/features/canvas/actions";
+import type { CanvasAccess } from "@/db/school-canvas";
+import { CanvasConnected } from "./canvas-connected";
 import { settingsHref, studentCount, TOKENS_OFF_MAIL, WHY_TOKEN_HREF } from "@/features/canvas/links";
 
 const STEPS = [
@@ -29,8 +31,14 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
   const [error, setError] = useState<{ text: string; field?: "token" | "address" } | null>(null);
   const [again, setAgain] = useState(false);
   const [students, setStudents] = useState<number | null>(null);
+  // Who holds the connection decides what this panel shows (ADR 0079); null until the server answers.
+  const [access, setAccess] = useState<CanvasAccess | null>(null);
+  const refresh = useCallback(() => void canvasAccess().then((a) => setAccess(a ?? { connected: false })).catch(() => setAccess({ connected: false })), []);
+  useEffect(refresh, [refresh]);
   const settings = settingsHref(address);
   const [pending, start] = useTransition();
+
+  const shown = access?.connected ? access : null;
 
   function connect(e: React.FormEvent) {
     e.preventDefault();
@@ -45,6 +53,7 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
         setAgain(false);
         setStudents(r.students);
         onChange(r.courseName);
+        refresh();
       } catch {
         setError({ text: navigator.onLine ? "Could not connect. Try again." : "You're offline. Connect when you're back online." });
       }
@@ -57,8 +66,8 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
       label: "Disconnected Canvas",
       key: "school:canvas",
       fail: "Could not disconnect Canvas",
-      apply: () => onChange(null),
-      revert: () => onChange(old),
+      apply: () => (onChange(null), setAccess({ connected: false })),
+      revert: () => (onChange(old), refresh()),
       commit: () => disconnectCanvas(),
     });
   }
@@ -66,25 +75,11 @@ export function CanvasPanel({ courseName, onClose, onChange }: { courseName: str
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Connect Canvas" sheet>
       <div className="flex flex-col gap-5 p-6 max-[899px]:p-5">
-        <h2 className="display text-[20px] leading-7">{courseName && !again ? "Canvas is connected" : "Connect Canvas"}</h2>
-        {courseName && !again ? (
-          <>
-            <p className="text-[15px] text-ink-2">
-              Connected: <span className="font-medium text-ink">{courseName}</span>
-              {studentCount(students)}. {NOTHING_WRITTEN}
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={disconnect} className="max-[899px]:h-11">
-                Disconnect
-              </Button>
-              <Button variant="outline" onClick={() => setAgain(true)} className="max-[899px]:h-11">
-                Reconnect
-              </Button>
-              <Button variant="ink" onClick={onClose} className="max-[899px]:h-11">
-                Done
-              </Button>
-            </div>
-          </>
+        <h2 className="display text-[20px] leading-7">{shown && !again ? "Canvas is connected" : "Connect Canvas"}</h2>
+        {access === null ? (
+          <p className="text-[15px] text-ink-3">Checking your Canvas connection.</p>
+        ) : shown && !again ? (
+          <CanvasConnected access={shown} students={studentCount(students)} onAgain={() => setAgain(true)} onDisconnect={disconnect} onClose={onClose} onChanged={refresh} />
         ) : (
           <>
             <form onSubmit={connect} className="flex flex-col gap-5" noValidate>

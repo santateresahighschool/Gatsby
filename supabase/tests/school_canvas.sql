@@ -79,6 +79,7 @@ end $$;
 
 select pg_temp.login('ada', 'ada@lakeside.invalid');
 select pg_temp.login('ben', 'ben@lakeside.invalid');
+select pg_temp.login('cy', 'cy@lakeside.invalid');
 select pg_temp.login('other', 'other@far.invalid');
 
 insert into public.schools (slug, name, timezone, student_domains, staff_domains)
@@ -89,6 +90,7 @@ select pg_temp.put('FAR', (select id from public.schools where slug = 'far-away'
 insert into public.people (school_id, auth_user_id, email, full_name, role, is_admin, status) values
   (pg_temp.f('LAKE'), pg_temp.f('a_ada'), 'ada@lakeside.invalid', 'Ada', 'staff', true, 'active'),
   (pg_temp.f('LAKE'), pg_temp.f('a_ben'), 'ben@lakeside.invalid', 'Ben', 'staff', false, 'active'),
+  (pg_temp.f('LAKE'), pg_temp.f('a_cy'), 'cy@lakeside.invalid', 'Cy', 'staff', true, 'active'),
   (pg_temp.f('FAR'), pg_temp.f('a_other'), 'other@far.invalid', 'Other', 'staff', true, 'active');
 
 -- ===================================================================== save and read
@@ -137,6 +139,56 @@ select pg_temp.as_('ada');
 select pg_temp.eq('C17 remove deletes the row and its token', $q$select public.remove_school_canvas()::text$q$, '');
 select pg_temp.back();
 select pg_temp.eq('C18 gone', $q$select count(*)::text from public.school_canvas where school_id = {LAKE}$q$, '0');
+
+
+-- ===================================================================== the holder, the target and who may send grades (ADR 0079)
+
+select pg_temp.as_('ada');
+select pg_temp.eq('H1 ada connects and holds it', $q$select public.save_school_canvas('https://lakeside.instructure.com', 77, 'Leadership', 'v1.aaaaaaaaaaaa.bbbbbbbbbbbb.cccccccccccc')::text$q$, '');
+select pg_temp.eq('H2 she is the holder and can send', $q$select (public.canvas_access() ->> 'holder') || (public.canvas_access() ->> 'can_send')$q$, 'truetrue');
+select pg_temp.eq('H3 the holder sees the other admin, not herself, not staff', $q$select jsonb_array_length(public.canvas_access() -> 'admins')::text || (public.canvas_access() -> 'admins' -> 0 ->> 'name')$q$, '1Cy');
+select pg_temp.eq('H4 she picks the target', $q$select public.set_canvas_target(555, 'Service hours')::text$q$, '');
+select pg_temp.eq('H5 and it reads back', $q$select public.canvas_access() -> 'target' ->> 'name'$q$, 'Service hours');
+select pg_temp.errs('H6 a target needs a name', $q$select public.set_canvas_target(556, ' ')$q$, 'bad_assignment');
+select pg_temp.back();
+
+select pg_temp.as_('cy');
+select pg_temp.eq('H7 another admin is not the holder and cannot send yet', $q$select (public.canvas_access() ->> 'holder') || (public.canvas_access() ->> 'can_send') || (public.canvas_access() ->> 'holder_name')$q$, 'falsefalseAda');
+select pg_temp.eq('H7b the other admin sees no admin list', $q$select jsonb_array_length(public.canvas_access() -> 'admins')::text$q$, '0');
+select pg_temp.eq('H7c can_send_canvas_grades is false', $q$select public.can_send_canvas_grades()::text$q$, 'false');
+select pg_temp.errs('H8 cannot replace the token', $q$select public.save_school_canvas('https://lakeside.instructure.com', 77, 'Leadership', 'v1.xxxxxxxxxxxx.yyyyyyyyyyyy.zzzzzzzzzzzz')$q$, 'not_token_holder');
+select pg_temp.errs('H9 cannot disconnect', $q$select public.remove_school_canvas()$q$, 'not_token_holder');
+select pg_temp.errs('H10 cannot change the target', $q$select public.set_canvas_target(1, 'Mine')$q$, 'not_token_holder');
+select pg_temp.errs('H11 cannot grant themselves', $q$select public.set_canvas_sender(pg_temp.f('PCY'), true)$q$, 'not_token_holder');
+select pg_temp.back();
+
+select pg_temp.as_('ada');
+select pg_temp.put('PCY', (select id from public.people where email = 'cy@lakeside.invalid'));
+select pg_temp.put('PADA', (select id from public.people where email = 'ada@lakeside.invalid'));
+select pg_temp.put('PBEN', (select id from public.people where email = 'ben@lakeside.invalid'));
+select pg_temp.eq('H12 ada lets cy send grades', $q$select public.set_canvas_sender({PCY}, true)::text$q$, '');
+select pg_temp.errs('H13 never herself', $q$select public.set_canvas_sender({PADA}, true)$q$, 'bad_sender');
+select pg_temp.errs('H14 never someone who is not an admin', $q$select public.set_canvas_sender({PBEN}, true)$q$, 'bad_sender');
+select pg_temp.back();
+
+select pg_temp.as_('cy');
+select pg_temp.eq('H15 cy can now send, and still is not the holder', $q$select (public.canvas_access() ->> 'holder') || (public.canvas_access() ->> 'can_send') || public.can_send_canvas_grades()::text$q$, 'falsetruetrue');
+select pg_temp.errs('H16 and still cannot read the token', $q$select token_sealed from public.school_canvas$q$, 'permission denied for table school_canvas');
+select pg_temp.errs('H16b or the grants table', $q$select count(*) from public.school_canvas_senders$q$, 'permission denied for table school_canvas_senders');
+select pg_temp.back();
+
+select pg_temp.as_('ada');
+select pg_temp.eq('H17 she takes it back', $q$select public.set_canvas_sender({PCY}, false)::text$q$, '');
+select pg_temp.eq('H18 a new course clears the target', $q$select public.save_school_canvas('https://lakeside.instructure.com', 78, 'Other', 'v1.aaaaaaaaaaaa.bbbbbbbbbbbb.cccccccccccc')::text$q$, '');
+select pg_temp.eq('H18b it is gone', $q$select coalesce(public.canvas_access() -> 'target' ->> 'name', 'none')$q$, 'none');
+select pg_temp.eq('H19 disconnecting clears everything', $q$select public.remove_school_canvas()::text$q$, '');
+select pg_temp.eq('H20 not connected reads as such', $q$select public.canvas_access() ->> 'connected'$q$, 'false');
+select pg_temp.errs('H21 no target without a connection', $q$select public.set_canvas_target(1, 'x')$q$, 'not_connected');
+select pg_temp.back();
+
+select pg_temp.as_('ben');
+select pg_temp.errs('H22 staff without admin power cannot read access', $q$select public.canvas_access()$q$, 'not_an_admin');
+select pg_temp.back();
 
 -- ===================================================================== the article a school came from
 
