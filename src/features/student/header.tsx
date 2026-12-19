@@ -68,6 +68,7 @@ export function Pills<T extends string>({
           key={i.id}
           role="tab"
           aria-selected={value === i.id}
+          aria-label={i.count ? `${i.label}, ${i.count}` : undefined}
           tabIndex={value === i.id ? 0 : -1}
           onClick={() => onChange(i.id)}
           onKeyDown={(e) => step(e, n)}
@@ -77,7 +78,7 @@ export function Pills<T extends string>({
           )}
         >
           {i.label}
-          {!!i.count && <span className="num ml-1.5 text-ink-3">{i.count}</span>}
+          {!!i.count && <span aria-hidden className="num ml-1.5 text-ink-3">{i.count}</span>}
         </button>
       ))}
     </div>
