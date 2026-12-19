@@ -7,6 +7,12 @@ import { SIGNUPS } from "./articles/signups.ts";
 import { HOURS } from "./articles/hours.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { CHECKIN } from "./articles/checkin.ts";
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { DOC_FOR, DEFAULT_DOC } from "./docs-links.ts";
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { SETUP } from "../docs/content-setup.ts";
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { RUNNING } from "../docs/content-running.ts";
 import type { Guide } from "./types";
 
 const ALL: Guide[] = [...SIGNUPS, ...HOURS, ...CHECKIN];
@@ -65,4 +71,14 @@ test("the index lists every article and the sitemap lists the index and every ar
 test("the articles route is public and labeled Guides", () => {
   assert.match(read("../../proxy.ts"), /pathname === "\/guides" \|\| pathname\.startsWith\("\/guides\/"\)/);
   assert.match(read("../../app/guides/page.tsx"), /title: "Guides"/);
+});
+
+test("every guide points at a docs how-to that exists", () => {
+  const docSlugs = new Set([...SETUP, ...RUNNING].map((d: { slug: string }) => d.slug));
+  assert.ok(docSlugs.has(DEFAULT_DOC));
+  for (const [guide, doc] of Object.entries(DOC_FOR)) {
+    assert.ok(slugs.has(guide), `docs-links names unknown guide ${guide}`);
+    assert.ok(docSlugs.has(doc as string), `${guide} points at unknown doc ${doc}`);
+  }
+  for (const g of ALL) assert.ok(DOC_FOR[g.slug], `${g.slug} has no docs link`);
 });

@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, SignInLink, EmailUs, inkPill, pill } from "@/features/home/site-chrome";
+import { bySlug as docBySlug } from "@/features/docs/docs";
 import { bySlug } from "./guides";
+import { DEFAULT_DOC, DOC_FOR } from "./docs-links";
 import { Toc } from "./toc";
 import { SITE, UPDATED, type Guide } from "./types";
 
@@ -81,6 +83,7 @@ const words = (g: Guide) => [g.answer, ...g.sections.flatMap((s) => s.body), ...
 
 export function GuidePage({ guide: g }: { guide: Guide }) {
   const related = g.related.map(bySlug).filter((r): r is Guide => !!r);
+  const setup = docBySlug(DOC_FOR[g.slug] ?? DEFAULT_DOC);
   const toc = [
     ...g.sections.map((s, i) => ({ id: `step-${i + 1}`, text: `Step ${i + 1}: ${s.heading}` })),
     ...(g.fits.length ? [{ id: "fits", text: "Where Gatsby fits" }] : []),
@@ -134,6 +137,11 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
                   <Rich text={p} />
                 </p>
               ))}
+              {setup && (
+                <p className={prose}>
+                  The click-by-click version is <Rich text={`[${setup.title}](/docs/${setup.slug})`} />.
+                </p>
+              )}
             </section>
           )}
           {g.faq.length > 0 && (
@@ -155,6 +163,11 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
             <p className={prose}>Gatsby is free for students forever and free for schools during the limited beta.</p>
             <div className="flex flex-wrap items-center gap-2">
               <SignInLink className={`${pill} ${inkPill} h-11 px-6`} />
+              {setup && (
+                <Link href={`/docs/${setup.slug}`} className={`${pill} h-11 px-6`}>
+                  See the setup steps
+                </Link>
+              )}
             </div>
             <EmailUs className={`${linkClass} inline-flex min-h-11 items-center`} />
           </section>
