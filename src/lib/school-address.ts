@@ -15,7 +15,7 @@ export function isValidSlug(slug: string): boolean {
   return /^[a-z0-9][a-z0-9-]{0,18}[a-z0-9]$/.test(slug) && !slug.includes("--") && !RESERVED_SLUGS.includes(slug);
 }
 
-// Initials of the words in a name, so "Evergreen Valley High School" is evhs. One word falls back to its first four
+// Initials of the words in a name, so "Lincoln High School" is lhs. One word falls back to its first four
 // letters. The database makes the final pick unique; this is what the start form fills in.
 export function suggestSlug(name: string): string {
   const words = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]+/g) ?? [];

@@ -1,7 +1,7 @@
 -- Per-school subdomains (ADR 0055): a school's app lives at <slug>.<root domain>. The slug column already existed
 -- (unique, never shown); it is now the subdomain, so it gets a shape (lowercase letters, digits and single hyphens,
 -- 2 to 20 characters, not starting or ending with a hyphen) and a reserved list. Existing rows that do not fit
--- are rewritten to initials of their name ("Evergreen Valley High School" becomes evhs); sths already fits.
+-- are rewritten to initials of their name ("Lincoln High School" becomes lhs); sths already fits.
 
 create or replace function public.reserved_school_slug(p text) returns boolean
 language sql immutable set search_path = '' as $$
@@ -19,7 +19,7 @@ language sql immutable set search_path = '' as $$
   select coalesce(p ~ '^[a-z0-9][a-z0-9-]{0,18}[a-z0-9]$' and p !~ '--' and not public.reserved_school_slug(p), false)
 $$;
 
--- Initials of the words in a name: "Evergreen Valley High School" is evhs. A name with one word, or none that fit,
+-- Initials of the words in a name: "Lincoln High School" is lhs. A name with one word, or none that fit,
 -- falls back to the word's first letters, and a clash or reserved word gets the next free number on the end.
 create or replace function public.suggest_school_slug(p_name text) returns text
 language plpgsql stable security definer set search_path = '' as $$

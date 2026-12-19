@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { RESERVED_SLUGS, addressUrl, cookieDomain, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
 
 test("a slug is 2 to 20 lowercase letters, digits and single inner hyphens", () => {
-  for (const ok of ["sths", "evhs", "ab", "a1", "santa-teresa", "a".repeat(20), "mv-2"]) assert.equal(isValidSlug(ok), true, ok);
+  for (const ok of ["sths", "lhs", "ab", "a1", "santa-teresa", "a".repeat(20), "mv-2"]) assert.equal(isValidSlug(ok), true, ok);
   for (const bad of ["", "a", "a".repeat(21), "Sths", "-sths", "sths-", "a--b", "a.b", "a b", "sths_", "école"]) assert.equal(isValidSlug(bad), false, bad);
 });
 
@@ -20,7 +20,7 @@ test("the reserved list matches the database's", () => {
 });
 
 test("a suggestion is the initials of the name", () => {
-  assert.equal(suggestSlug("Evergreen Valley High School"), "evhs");
+  assert.equal(suggestSlug("Lincoln High School"), "lhs");
   assert.equal(suggestSlug("Santa Teresa High School"), "sths");
   assert.equal(suggestSlug("  Lincoln   High "), "lh");
   assert.equal(suggestSlug("Lincoln"), "linc");
@@ -34,7 +34,7 @@ test("the host decides apex, school, unknown or neither", () => {
   assert.deepEqual(parseHost("ourgatsby.com", "ourgatsby.com"), { kind: "apex" });
   assert.deepEqual(parseHost("www.ourgatsby.com", "ourgatsby.com"), { kind: "apex" });
   assert.deepEqual(parseHost("SthS.ourgatsby.com", "ourgatsby.com"), { kind: "school", slug: "sths" });
-  assert.deepEqual(parseHost("evhs.ourgatsby.com:443", "ourgatsby.com"), { kind: "school", slug: "evhs" });
+  assert.deepEqual(parseHost("lhs.ourgatsby.com:443", "ourgatsby.com"), { kind: "school", slug: "lhs" });
   assert.deepEqual(parseHost("admin.ourgatsby.com", "ourgatsby.com"), { kind: "unknown" });
   assert.deepEqual(parseHost("a.b.ourgatsby.com", "ourgatsby.com"), { kind: "unknown" });
   assert.deepEqual(parseHost("x.ourgatsby.com.evil.test", "ourgatsby.com"), { kind: "other" });
@@ -43,7 +43,7 @@ test("the host decides apex, school, unknown or neither", () => {
 });
 
 test("local dev reads the slug off <slug>.localhost and keeps the port", () => {
-  assert.deepEqual(parseHost("evhs.localhost:3108", "localhost"), { kind: "school", slug: "evhs" });
+  assert.deepEqual(parseHost("lhs.localhost:3108", "localhost"), { kind: "school", slug: "lhs" });
   assert.deepEqual(parseHost("localhost:3108", "localhost"), { kind: "apex" });
   assert.equal(addressUrl("localhost:3108", "localhost", "sths", "/teacher"), "http://sths.localhost:3108/teacher");
 });
@@ -54,8 +54,8 @@ test("with no root domain the app is one site", () => {
 });
 
 test("addresses are built on the current protocol and port", () => {
-  assert.equal(addressUrl("ourgatsby.com", "ourgatsby.com", "evhs", "/shifts"), "https://evhs.ourgatsby.com/shifts");
-  assert.equal(addressUrl("evhs.ourgatsby.com", "ourgatsby.com", null, "/sign-in", "https"), "https://ourgatsby.com/sign-in");
+  assert.equal(addressUrl("ourgatsby.com", "ourgatsby.com", "lhs", "/shifts"), "https://lhs.ourgatsby.com/shifts");
+  assert.equal(addressUrl("lhs.ourgatsby.com", "ourgatsby.com", null, "/sign-in", "https"), "https://ourgatsby.com/sign-in");
 });
 
 test("production cookies span subdomains and local ones do not", () => {
