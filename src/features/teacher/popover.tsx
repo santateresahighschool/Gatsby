@@ -9,7 +9,9 @@ export function Popover({
   align = "start",
   className,
   rootClassName,
+  above,
 }: {
+  above?: boolean; // for a trigger pinned to the bottom of the screen: always open upward, since the tab bar hides what opens below
   rootClassName?: string;
   trigger: (open: boolean, toggle: () => void) => React.ReactNode;
   children: (close: () => void) => React.ReactNode;
@@ -60,7 +62,7 @@ export function Popover({
           ref={menu}
           className={cn(
             "rise absolute z-40 min-w-48 max-h-[60dvh] overflow-y-auto rounded-menu border border-line bg-bg p-1 shadow-[0_8px_24px_oklch(0_0_0/0.1)]",
-            up ? "bottom-full mb-1" : "top-full mt-1",
+            up || above ? "bottom-full mb-1" : "top-full mt-1",
             align === "end" ? "right-0" : "left-0",
             className,
           )}
