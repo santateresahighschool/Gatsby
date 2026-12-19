@@ -70,3 +70,4 @@
 - [0071 Builders test against a cloud staging project, not Docker](0071-staging-not-docker.md)
 - [0072 One door: every public call to action is "Sign in"](0072-one-door.md) (labels amended by 0073)
 - [0073 One door may say "Get started", Gatsby speaks for itself in public, and the articles are Guides](0073-one-door-labels-and-public-voice.md)
+- [0074 The onb3 run: Mr. Pham end to end, and the decisions that shape it](0074-onb3-grill-decisions.md)
