@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getMyFlags } from "@/db/settings";
 import { disputeSignup, requestHours, type Sent } from "@/db/student";
 import { isFeatureOn } from "@/features/settings/registry";
+import { untypedRpc } from "@/features/auth/untyped-rpc";
 import { createClient } from "@/lib/supabase/server";
 import { reasonOf, type Reason } from "./errors";
 
@@ -89,4 +90,17 @@ export async function reportWrong(signupId: string, note: string): Promise<Hours
   if (typeof signupId !== "string" || typeof note !== "string" || !UUID.test(signupId)) return { ok: false, reason: "signup_not_found" };
   if (!note.trim()) return { ok: false, reason: "error" };
   return sent(() => disputeSignup(signupId, note.trim().slice(0, 200)));
+}
+
+// Hide or show my row on the Leaderboard. Hidden, other students read "Someone" and I keep my place in the ranks.
+export async function setBoardHidden(hidden: boolean): Promise<{ ok: boolean }> {
+  if (typeof hidden !== "boolean") return { ok: false };
+  try {
+    const { error } = await untypedRpc<boolean>((await createClient()) as never, "set_my_board_hidden", { p_hidden: hidden });
+    if (error) return { ok: false };
+    revalidatePath("/leaderboard");
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
 }

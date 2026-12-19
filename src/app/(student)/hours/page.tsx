@@ -1,7 +1,7 @@
 import { getMyHours, getMySignups, getTimezone, getUpcomingShifts } from "@/db";
 import { HoursView } from "@/features/student/hours-view";
 import { dayHeading } from "@/features/student/fmt";
-import { clock, isPast } from "@/lib/time";
+import { clock, isPast, minutes } from "@/lib/time";
 
 export const metadata = { title: "Hours" };
 
@@ -12,5 +12,7 @@ export default async function Page() {
   // The next shift they are in, else (for a student with no hours yet) the next one with a spot.
   const pick = upcoming.find((s) => taken.get(s.id) === "confirmed") ?? (mine.total === 0 ? upcoming.find((s) => !taken.has(s.id) && s.capacity - s.filled > 0) : undefined);
   const next = pick && { id: pick.id, title: pick.title, when: `${dayHeading(pick.date, tz)} ${clock(pick.start, true)}`, mine: taken.get(pick.id) === "confirmed" };
-  return <HoursView {...mine} next={next ?? null} />;
+  // Length of the shifts they are confirmed for, to show how much of the goal is already booked.
+  const booked = upcoming.reduce((n, s) => n + (taken.get(s.id) === "confirmed" ? (minutes(s.end) - minutes(s.start)) / 60 : 0), 0);
+  return <HoursView {...mine} next={next ?? null} booked={booked} />;
 }

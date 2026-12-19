@@ -4,6 +4,7 @@ import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
+import { isOver } from "./hours-outcomes";
 import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
@@ -268,7 +269,7 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
   const items: HoursItem[] = [
     ...requestItems(must(requests), must(entries), tz, info.term, termOn),
     ...must(outcomes)
-      .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && new Date(o.starts_at!).getTime() <= Date.now())
+      .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && isOver(o.ends_at, Date.now()))
       .map((o): HoursItem => ({
         id: o.signup_id!,
         label: o.title!,

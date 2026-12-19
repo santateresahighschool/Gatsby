@@ -34,3 +34,8 @@ test("only network-shaped failures offer a retry", () => {
 test("ordinals read the way people say them", () => {
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal), ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "111th"]);
 });
+
+test("hours errors talk plainly about what counts", () => {
+  assert.equal(say("already_credited"), "These hours already count.");
+  assert.equal(say("waitlisted_cannot_attend"), "You were on the waitlist, so no hours.");
+});
