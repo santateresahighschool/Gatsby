@@ -86,23 +86,24 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
     ...(g.fits.length ? [{ id: "fits", text: "Where Gatsby fits" }] : []),
     ...(g.faq.length ? [{ id: "faq", text: "FAQ" }] : []),
   ];
-  const h2 = "scroll-mt-24 text-[28px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";
-  const prose = "text-[17px] leading-[1.8] text-ink-2";
+  const h2 = "scroll-mt-24 text-balance text-[28px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink";
+  const prose = "text-pretty text-[17px] leading-[1.8] text-ink-2";
   return (
     <GuideFrame>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(g) }} />
       <div className={`${wrap} flex flex-col`}>
-        <Link href="/guides" className={`${label} inline-block self-start py-3 hover:text-ink`}>
+        <Link href="/guides" className={`${label} inline-flex min-h-11 items-center self-start hover:text-ink`}>
           ← Articles
         </Link>
-        <h1 className="pt-3 text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">{g.title}</h1>
-        <p className="pt-5 text-[20px] leading-8 text-ink-2">
+        <h1 className="text-balance pt-3 text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">{g.title}</h1>
+        <p className="text-pretty pt-5 text-[17px] leading-7 text-ink-2 sm:text-[20px] sm:leading-8">
           <Rich text={g.answer} />
         </p>
-        <div className="mt-8 flex items-center gap-3 border-b border-line pb-8 text-[15px] text-ink-2">
+        <div className="mt-8 flex items-start gap-3 border-b border-line pb-8 text-[15px] text-ink-2">
           <Image src="/founder.jpg" alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
           <span>
-            Written by <span className="font-medium text-ink">{AUTHOR}</span> · {dateLabel} · {Math.max(1, Math.round(words(g) / 230))} min read
+            Written by <span className="font-medium text-ink">{AUTHOR}</span> · <span className="whitespace-nowrap">{dateLabel}</span> ·{" "}
+            <span className="whitespace-nowrap">{Math.max(1, Math.round(words(g) / 230))} min read</span>
           </span>
         </div>
       </div>
@@ -142,7 +143,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
               </h2>
               {g.faq.map((f) => (
                 <div key={f.q} className="flex flex-col gap-2">
-                  <h3 className="pt-3 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{f.q}</h3>
+                  <h3 className="text-balance pt-3 text-[20px] font-semibold leading-7 tracking-[-0.01em] text-ink">{f.q}</h3>
                   <p className={prose}>
                     <Rich text={f.a} />
                   </p>
@@ -160,7 +161,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
                 Sign in
               </Link>
             </div>
-            <TalkLink className={`${linkClass} py-2`} />
+            <TalkLink className={`${linkClass} inline-flex min-h-11 items-center`} />
           </section>
           {related.length > 0 && (
             <nav aria-label="Related articles" className="flex flex-col gap-2 border-t border-line pt-8">
