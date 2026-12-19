@@ -2,10 +2,11 @@
 import { cache } from "react";
 import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { local, nowIn } from "@/lib/time";
+import { clock, dayShort, local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 import { inProgress, isOver } from "./hours-outcomes";
 import { SHIFT_COLS, shiftFacts, type ShiftJoin } from "./to-shift";
+import { isLateCancel } from "./cancelled";
 import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
@@ -128,6 +129,28 @@ async function loadSignups(filter: { shiftId?: string; personId?: string }): Pro
     };
   });
   return out.sort((a, b) => (a.shift.date + a.shift.start).localeCompare(b.shift.date + b.shift.start) || (a.slot === b.slot ? 0 : a.slot === "confirmed" ? -1 : 1));
+}
+
+// People who cancelled their own signup on one shift, newest cancel last, with when and whether it was inside the last 24 hours.
+export type CancelledSignup = { id: string; studentId: string; name: string; grade: Student["grade"]; at: string; late: boolean };
+export async function cancelledSignups(shiftId: string): Promise<CancelledSignup[]> {
+  const { supabase, school } = await ctx();
+  const rows = must(
+    await supabase
+      .from("signups")
+      .select("id, person_id, cancelled_at, people!signups_person_id_fkey(id, full_name, grade), shifts!inner(starts_at)")
+      .eq("state", "cancelled")
+      .eq("shift_id", shiftId)
+      .not("cancelled_at", "is", null)
+      .order("cancelled_at"),
+  );
+  return rows.flatMap((r) => {
+    const g = Array.isArray(r.people) ? r.people[0] : r.people;
+    const sh = Array.isArray(r.shifts) ? r.shifts[0] : r.shifts;
+    if (!r.cancelled_at || !g || !sh) return [];
+    const w = local(r.cancelled_at, school.timezone);
+    return [{ id: r.id, studentId: r.person_id, name: g.full_name, grade: g.grade as Student["grade"], at: `${dayShort(w.date)} ${clock(w.time, true)}`, late: isLateCancel(r.cancelled_at, sh.starts_at) }];
+  });
 }
 
 async function termHours(): Promise<Map<string, number>> {

@@ -14,6 +14,7 @@ import { useTeacher } from "@/features/teacher/store";
 import { layerOpen, useHotkeys, useLayer } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
 import { useQueryState } from "@/features/teacher/use-query-state";
+import { CancelledRows } from "./cancelled";
 import { AssignDialog } from "@/features/assignments/assign-dialog";
 import { WordDialog } from "@/features/kiosk/word-dialog";
 import { BatchDialog, type BatchKind } from "./batch-dialog";
@@ -277,6 +278,7 @@ export function SignupsView() {
                   onCheck={check}
                 />
               )}
+              {shiftFilter && <CancelledRows shiftId={shiftFilter.id} on={new Set(t.signups.filter((r) => r.shiftId === shiftFilter.id).map((r) => r.studentId))} version={t.signups.filter((r) => r.shiftId === shiftFilter.id).length} />}
             </div>
           </div>
 

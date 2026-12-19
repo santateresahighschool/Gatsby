@@ -3422,6 +3422,7 @@ export type Database = {
       }
       signups: {
         Row: {
+          cancelled_at: string | null
           clash_flagged_at: string | null
           club: string | null
           created_at: string
@@ -3449,6 +3450,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancelled_at?: string | null
           clash_flagged_at?: string | null
           club?: string | null
           created_at?: string
@@ -3475,6 +3477,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cancelled_at?: string | null
           clash_flagged_at?: string | null
           club?: string | null
           created_at?: string
