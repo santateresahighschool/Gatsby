@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { dayShort, hours } from "@/lib/time";
 import { FLAG, missing, type Decision } from "./stage";
 import { credit } from "./review-card";
+import { useMod } from "@/lib/device";
 
 // Every chip is a decision. Confirm waits until none is left open, so a flagged row cannot slip through unmarked.
 // Chips sit on a grid that wraps (two across on a phone), headings share the chips' left edge, and the count and Confirm
@@ -27,6 +28,7 @@ export function Grid({
   shifts: string[];
   onConfirm: () => void;
 }) {
+  const mod = useMod();
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const left = queue.filter((r) => !pick(r)).length;
   const groups = shifts
@@ -77,7 +79,7 @@ export function Grid({
         <span className="num text-[15px] text-ink-3 min-[900px]:text-[13px]">{left > 0 ? `${left} left` : ""}</span>
         <Button variant="primary" size="md" onClick={onConfirm} disabled={left > 0} className="max-[899px]:h-11 max-[899px]:px-5 max-[899px]:text-[15px]">
           Confirm {queue.length}
-          <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">⌘↵</Kbd>
+          <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>
       </div>
     </div>

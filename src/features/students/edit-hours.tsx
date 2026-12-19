@@ -8,6 +8,7 @@ import { Kbd } from "@/ui/kbd";
 import { hours } from "@/lib/time";
 import { Segmented } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
+import { useMod } from "@/lib/device";
 
 type Mode = "total" | "delta";
 
@@ -30,6 +31,7 @@ export function EditHours({
 }
 
 function Form({ studentId, current, close }: { studentId: string; current: number; close: () => void }) {
+  const mod = useMod();
   const { addLedger } = useTeacher();
   const [mode, setMode] = useState<Mode>("total");
   const [value, setValue] = useState("");
@@ -86,7 +88,7 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
         </span>
         <Button type="submit" variant="primary" size="md" disabled={!valid}>
           Save
-          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">⌘↵</Kbd>
+          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>
       </div>
     </form>

@@ -3,6 +3,7 @@ import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Monitor, Search, Set
 import { cn } from "@/lib/cn";
 import { Kbd } from "@/ui/kbd";
 import { RailBrand } from "@/ui/rail";
+import { useMod } from "@/lib/device";
 
 export type Tab = "review" | "signups" | "students";
 export const TAB_LABEL: Record<Tab, string> = {
@@ -41,6 +42,7 @@ function Still({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
 }
 
 export function DemoNav({ clubName, tab, pending, onTab }: { clubName: string; tab: Tab; pending: number; onTab: (t: Tab) => void }) {
+  const mod = useMod();
   return (
     <nav aria-label="Console" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line bg-panel p-2 md:w-[200px] md:flex-col md:gap-0.5 md:overflow-visible md:border-r md:border-b-0 lg:w-56">
       <span className="hidden md:block">
@@ -49,7 +51,7 @@ export function DemoNav({ clubName, tab, pending, onTab }: { clubName: string; t
       <span className={cn(row, "mt-1 hidden md:flex")}>
         <Search size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
         <span className="flex-1">Search</span>
-        <Kbd>⌘K</Kbd>
+        <Kbd>{mod}K</Kbd>
       </span>
       <span className="hidden md:block md:h-1.5" />
       {MAIN.map(([label, Icon, id]) =>

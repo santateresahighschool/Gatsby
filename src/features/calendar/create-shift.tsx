@@ -12,6 +12,7 @@ import { useSchoolClock } from "@/lib/school-clock";
 import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
 import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
+import { useMod } from "@/lib/device";
 
 const SERIES: { id: Series; label: string }[] = [
   { id: "none", label: "Does not repeat" },
@@ -29,6 +30,7 @@ export function CreateShift() {
 }
 
 function Form() {
+  const mod = useMod();
   const { creating, createShifts, closeCreate } = useTeacher();
   const recurring = useFlag("recurring");
   const clock = useSchoolClock();
@@ -129,7 +131,7 @@ function Form() {
         </label>
         <Button type="submit" variant="primary" size="md" disabled={!valid}>
           Create shift
-          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">⌘↵</Kbd>
+          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>
       </div>
     </form>

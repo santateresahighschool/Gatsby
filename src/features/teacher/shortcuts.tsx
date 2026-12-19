@@ -2,12 +2,13 @@
 
 import { Dialog } from "@/ui/dialog";
 import { Kbd } from "@/ui/kbd";
+import { useMod } from "@/lib/device";
 
-const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
+const sections = (mod: string): { title: string; rows: [string, string[]][] }[] => [
   {
     title: "Anywhere",
     rows: [
-      ["Command menu", ["⌘", "K"]],
+      ["Command menu", [mod.replace("+", ""), "K"]],
       ["New shift", ["C"]],
       ["Go to Today, Review, Signups", ["G", "T / R / S"]],
       ["Go to Calendar, Students, Paper", ["G", "C / U / P"]],
@@ -47,10 +48,11 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
 ];
 
 export function ShortcutSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const mod = useMod();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Keyboard shortcuts" className="teacher w-[min(640px,calc(100vw-32px))]">
       <div className="grid grid-cols-2 gap-x-10 gap-y-6 p-6">
-        {SECTIONS.map((s) => (
+        {sections(mod).map((s) => (
           <section key={s.title} className={s.title === "Anywhere" ? "row-span-2" : undefined}>
             <h2 className="mb-2 text-[12px] font-medium text-ink-3">{s.title}</h2>
             <ul>

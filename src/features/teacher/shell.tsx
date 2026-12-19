@@ -23,6 +23,7 @@ import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
 import { SyncStatus } from "./sync-status";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
+import { useMod } from "@/lib/device";
 
 type Props = {
   clubName: string;
@@ -71,6 +72,7 @@ const GO: Record<string, string> = {
 };
 
 function Frame({ children, main, onBack }: { children: React.ReactNode; main: React.RefObject<HTMLElement | null>; onBack?: () => void }) {
+  const mod = useMod();
   const t = useTeacher();
   const schoolName = useSchoolName();
   const router = useRouter();
@@ -164,7 +166,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
         >
           <Search size={15} strokeWidth={1.5} className="shrink-0 text-ink-3" />
           <span className="flex-1 text-left">Search</span>
-          <Kbd>⌘K</Kbd>
+          <Kbd>{mod}K</Kbd>
         </button>
         <Suspense fallback={<div className="flex-1" />}>
           <Rail />
