@@ -5,6 +5,7 @@ import { getShift, kioskPinIsSet } from "@/db";
 import { requireTeacher } from "@/features/auth/session";
 import { KioskPinSetup } from "@/features/kiosk/kiosk-pin-setup";
 import { KioskView } from "@/features/kiosk/kiosk-view";
+import { isShiftId } from "@/features/kiosk/shift-id";
 import { kioskLive } from "@/features/kiosk/state";
 import { dayShort, range } from "@/lib/time";
 
@@ -23,6 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   await connection();
   await requireTeacher();
   const [{ shiftId }, { window: popup }] = await Promise.all([params, searchParams]);
+  if (!isShiftId(shiftId)) notFound();
   // The codes are asked for alongside the shift, but a bad id is a 404 before kiosk_codes' shift_not_found can surface.
   const live = kioskLive(shiftId);
   live.catch(() => {}); // awaited below once the shift is known to exist

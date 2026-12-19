@@ -1,29 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { SiteFooter, SiteHeader, inkPill, pill, softPill } from "@/features/home/site-chrome";
+import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
+import { Wordmark } from "@/ui/wordmark";
 
-const column = "mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-start gap-8 px-6 pt-24 pb-24 lg:px-10 lg:pt-32"; // token-ok: the public pages' 40px gutter, same as the header
+const sub = (l: () => void) => {
+  window.addEventListener("online", l);
+  window.addEventListener("offline", l);
+  return () => {
+    window.removeEventListener("online", l);
+    window.removeEventListener("offline", l);
+  };
+};
 
+// No marketing header here: this page shows to signed-in people too, and "/" sends them to their own home.
 export default function ErrorPage({ error, retry }: { error: Error; retry: () => void }) {
   useEffect(() => console.error(error), [error]);
+  const online = useSyncExternalStore(sub, () => navigator.onLine, () => true);
   return (
-    <div className="flex min-h-dvh flex-col text-base">
-      <SiteHeader />
-      <main className={column}>
-        <h1 className="text-[40px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">That didn&apos;t load.</h1>
-        <div className="flex flex-wrap gap-2">
-          {/* token-ok: retry needs a button, not a link */}
-          <button type="button" onClick={retry} className={`${pill} ${inkPill} h-11 px-6`}>
-            Try again
-          </button>
-          <Link href="/" className={`${pill} ${softPill} h-11 px-6`}>
-            Go home
-          </Link>
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
+    <main className="student mx-auto flex min-h-dvh max-w-[430px] flex-col items-center justify-center gap-4 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center">
+      <Wordmark className="text-[28px]" />
+      <h1 className="display text-[28px] leading-9">{online ? "That didn't load." : "You're offline."}</h1>
+      {!online && <p className="text-ink-2">Reconnect, then try again.</p>}
+      <Button size="lg" variant="ink" onClick={retry}>
+        Try again
+      </Button>
+      <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>
+        Go home
+      </Link>
+    </main>
   );
 }
