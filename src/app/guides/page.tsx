@@ -5,7 +5,7 @@ import { GuideFrame, label, wrap } from "@/features/guides/guide-page";
 import { SITE } from "@/features/guides/types";
 
 export const metadata: Metadata = {
-  title: "Articles",
+  title: "Guides",
   description: "Answers for teachers, advisors and counselors running school sign-ups, check-in and volunteer hours.",
   alternates: { canonical: `${SITE}/guides` },
 };
@@ -15,7 +15,7 @@ export default function Page() {
     <GuideFrame>
       <div className={`${wrap} flex flex-col gap-12`}>
         <div className="flex flex-col gap-3">
-          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">Articles</h1>
+          <h1 className="text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">Guides</h1>
           <p className="text-pretty pt-2 text-[17px] leading-7 text-ink-2 sm:text-[20px] sm:leading-8">Step-by-step answers for teachers, advisors and counselors running sign-ups, check-in and volunteer hours.</p>
         </div>
         {GROUPS.map((g) => (

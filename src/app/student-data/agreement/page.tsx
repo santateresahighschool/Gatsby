@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "Gatsby's answers for the provider side of the California Student Data Privacy Agreement (CA-NDPA): the service, the data elements, security, subprocessors and the general offer.",
 };
 
-const MAIL = "hello@antiwhisper.com";
+const MAIL = "hello@ourgatsby.com";
 const FORM = "https://sdpc.a4l.org/agreements/CA_NDPA_v1_5_with_exhibite.pdf";
 const link = "font-medium text-ink underline decoration-line underline-offset-4";
 

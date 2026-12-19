@@ -12,7 +12,7 @@ export const SETUP: Doc[] = [
         body: [
           "Open [ourgatsby.com/start](/start) and sign in with your school email. A Gmail or other webmail address is turned away, because Gatsby ties a school to the email domain it gave you. If you land there with the wrong one, choose Use a different email.",
           "The form asks for a School name, which is how the school appears everywhere, and an address, covered next. Time zone decides when a shift starts, when reminders go out and what counts as today. The approval box confirms that a teacher or administrator at the school agrees to use Gatsby for people with your school's email addresses, and it points to the [Terms](/terms). A short check that you are a person comes last, before the Start your school button.",
-          "You become the school's first admin and land in the console. Your own email domain becomes the staff domain. Student domains start empty, and only Gatsby can change either one for now, so write to hello@antiwhisper.com if your students use a different domain from your staff.",
+          "You become the school's first admin and land in the console. Your own email domain becomes the staff domain. Student domains start empty, and only Gatsby can change either one for now, so write to hello@ourgatsby.com if your students use a different domain from your staff.",
         ],
       },
       {

@@ -42,12 +42,12 @@ function jsonLd(g: Guide) {
       dateModified: UPDATED,
       mainEntityOfPage: url,
       author: { "@type": "Person", name: "Joshua Hwang" },
-      publisher: { "@type": "Organization", name: "Antiwhisper", url: "https://antiwhisper.com" },
+      publisher: { "@type": "Organization", name: "Gatsby", url: SITE },
     },
     {
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Articles", item: `${SITE}/guides` },
+        { "@type": "ListItem", position: 1, name: "Guides", item: `${SITE}/guides` },
         { "@type": "ListItem", position: 2, name: g.title, item: url },
       ],
     },
@@ -93,7 +93,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(g) }} />
       <div className={`${wrap} flex flex-col`}>
         <Link href="/guides" className={`${label} inline-flex min-h-11 items-center self-start hover:text-ink`}>
-          ← Articles
+          ← Guides
         </Link>
         <h1 className="text-balance pt-3 text-[40px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink sm:text-[56px]">{g.title}</h1>
         <p className="text-pretty pt-5 text-[17px] leading-7 text-ink-2 sm:text-[20px] sm:leading-8">

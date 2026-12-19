@@ -46,7 +46,7 @@ export const SIGNUPS: Guide[] = [
       },
       {
         q: "Is Gatsby free?",
-        a: "Students use Gatsby free, forever, and student data is never sold, shown to another school or used for ads. Schools are free during the limited beta, and districts can write to hello@antiwhisper.com to talk about a district setup.",
+        a: "Students use Gatsby free, forever, and student data is never sold, shown to another school or used for ads. Schools are free during the limited beta, and districts can write to hello@ourgatsby.com to talk about a district setup.",
       },
     ],
     related: ["signupgenius-alternative-for-schools", "modern-sign-up-software-for-schools", "track-volunteer-hours-high-school"],
@@ -432,7 +432,7 @@ export const SIGNUPS: Guide[] = [
     faq: [
       {
         q: "How long does a switch take?",
-        a: "It depends on the size of your roster and history. Write to hello@antiwhisper.com and we will plan it with you.",
+        a: "It depends on the size of your roster and history. Write to hello@ourgatsby.com and we will plan it with you.",
       },
     ],
     related: ["paper-sign-in-sheet-to-hours", "signupgenius-alternative-for-schools", "school-event-check-in"],

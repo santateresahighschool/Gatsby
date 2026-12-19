@@ -244,7 +244,7 @@ export const RUNNING: Doc[] = [
         heading: "How long it stays",
         body: [
           "Hours and signups stay while a student is enrolled, because they count toward grades. Some records go on a schedule: texts after 180 days, door scans after 90, paper scans after a year. Replying STOP to a text deletes the number. A person or a whole school can be deleted by asking, and a school gets a 30 day grace before its data goes.",
-          "Most students are under 18, and the school consents on their behalf. To see, fix or delete someone's information, write to hello@antiwhisper.com from the address they signed in with and we answer within 30 days. The full text is in the [Privacy policy](/privacy) and the [Terms](/terms).",
+          "Most students are under 18, and the school consents on their behalf. To see, fix or delete someone's information, write to hello@ourgatsby.com from the address they signed in with and we answer within 30 days. The full text is in the [Privacy policy](/privacy) and the [Terms](/terms).",
         ],
       },
       {

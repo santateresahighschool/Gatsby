@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "How Gatsby handles student records for schools and districts: the FERPA school-official role, COPPA school consent, California SOPIPA and AB 1584 commitments, security, breach notice and deletion.",
 };
 
-const MAIL = "hello@antiwhisper.com";
+const MAIL = "hello@ourgatsby.com";
 const mail = (subject: string) => `mailto:${MAIL}?subject=${encodeURIComponent(subject)}`;
 const link = "font-medium text-ink underline decoration-line underline-offset-4";
 
@@ -24,18 +24,18 @@ export default function Page() {
     <LegalPage
       title="Student data"
       updated="December 18, 2026"
-      intro="This page is for the school and district staff who approve the tools their students use. It sets out how Antiwhisper, which runs Gatsby, holds student records for a school, in the terms federal and California law use, so a privacy review can be answered from one place."
+      intro="This page is for the school and district staff who approve the tools their students use. It sets out how Gatsby, operated by Antiwhisper, holds student records for a school, in the terms federal and California law use, so a privacy review can be answered from one place."
       sections={[
         {
           heading: "The school owns the records",
           body: [
-            "Every student record in Gatsby belongs to the school or district that uses it and stays under its control. Antiwhisper holds the records only to run Gatsby for that school, uses them for nothing else, and gives them back or deletes them when the school asks. One school's records are never visible to another school.",
+            "Every student record in Gatsby belongs to the school or district that uses it and stays under its control. Gatsby holds the records only to run Gatsby for that school, uses them for nothing else, and gives them back or deletes them when the school asks. One school's records are never visible to another school.",
           ],
         },
         {
           heading: "FERPA: we act as a school official",
           body: [
-            "Under the Family Educational Rights and Privacy Act, a school may share education records with a vendor without parent consent when the vendor is a school official with a legitimate educational interest (34 CFR 99.31(a)(1)(i)(B)). Antiwhisper meets each condition of that exception.",
+            "Under the Family Educational Rights and Privacy Act, a school may share education records with a vendor without parent consent when the vendor is a school official with a legitimate educational interest (34 CFR 99.31(a)(1)(i)(B)). Gatsby meets each condition of that exception.",
             <List
               key="f"
               items={[
