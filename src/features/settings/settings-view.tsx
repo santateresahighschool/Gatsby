@@ -205,7 +205,7 @@ export function SettingsView({ usage, links, pending, school, canvas }: Props) {
 
   const groups = SECTIONS.map((section) => ({
     section,
-    rows: SETTINGS.filter((e) => e.section === section && (!e.hidden || e.id === hash)),
+    rows: SETTINGS.filter((e) => e.section === section && !e.hidden),
   })).filter((g) => g.rows.length);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {

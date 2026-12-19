@@ -57,3 +57,37 @@ test("isFeatureOn treats false and off as off", () => {
   assert.equal(isFeatureOn("grade"), true);
   assert.equal(isFeatureOn(true), true);
 });
+
+// A visible setting must change something. A row nothing reads saves, toasts "Undo" and lies, so a row is
+// hidden until a consumer exists, and a hidden row with a consumer must be shown (both ways fail the build).
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = new URL("../../../", import.meta.url).pathname;
+function files(dir: string, ok: (f: string) => boolean): string[] {
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) => {
+    const p = join(dir, d.name);
+    return d.isDirectory() ? files(p, ok) : ok(p) ? [p] : [];
+  });
+}
+const skip = (f: string) =>
+  /\.test\.tsx?$/.test(f) || f.startsWith("src/features/settings/") || f === "src/db/settings.ts" || f.startsWith("src/lib/supabase/types");
+const code = files("src", (f) => /\.tsx?$/.test(f) && !skip(f)).map((f) => readFileSync(join(root, f), "utf8")).join("\n");
+const sql = files("supabase/migrations", (f) => f.endsWith(".sql") && !f.endsWith("20261222100000_school_settings.sql")).map((f) => readFileSync(join(root, f), "utf8")).join("\n");
+
+function consumed(e: AnyEntry & { store: { column?: string; json?: string } }): boolean {
+  const feature = e.id.startsWith("feature.") ? e.id.slice(8) : null;
+  const hits = [`"${e.id}"`];
+  if (feature) hits.push(`useFlag("${feature}")`, `featureOn("${feature}")`, `feature: "${feature}"`);
+  if (e.store.column) return new RegExp(`\\b${e.store.column}\\b`).test(code + sql);
+  return hits.some((h) => code.includes(h)) || sql.includes(`'${e.id}'`);
+}
+
+test("every visible setting is read by something, and every hidden one is not", () => {
+  for (const e of settings as (AnyEntry & { hidden?: boolean; store: { column?: string; json?: string } })[]) {
+    if (e.control.type === "readonly") continue;
+    const used = consumed(e);
+    if (e.hidden) assert.equal(used, false, `${e.id} is read now: remove hidden:true`);
+    else assert.equal(used, true, `${e.id} is saved but nothing reads it: wire it or add hidden:true`);
+  }
+});

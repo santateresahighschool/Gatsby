@@ -1,4 +1,5 @@
-import { settingById, type Json } from "./registry";
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { settingById, type Json } from "./registry.ts";
 
 export const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}`;
 
@@ -8,7 +9,7 @@ export function formatValue(id: string, value: Json): string {
   if (!e) return String(value);
   const c = e.control;
   if (c.type === "toggle") return value === true ? "On" : "Off";
-  if (c.type === "number") return `${value} ${c.unit}`;
+  if (c.type === "number") return c.before ? (Number(value) === 0 ? "At start" : `${value} ${c.unit} before`) : `${value} ${c.unit}`;
   if (c.type === "time") return hourLabel(Number(value));
   if (c.type === "select") return c.options.find((o) => o.value === value)?.label ?? String(value);
   return String(value);

@@ -29,7 +29,7 @@ export const RUNNING: Doc[] = [
       {
         heading: "What students can do",
         body: [
-          "A student sees the shift on their Shifts tab with Sign up on it. Once in, the button becomes Drop, or Leave waitlist for someone in line. Signups close when the shift starts unless you set Signups close in Settings to some minutes earlier, and a drop is allowed until the shift starts after which they are told to talk to their teacher.",
+          "A student sees the shift on their Shifts tab with Sign up on it. Once in, the button becomes Drop, or Leave waitlist for someone in line. Signups close when the shift starts, and a drop is allowed until the shift starts after which they are told to talk to their teacher.",
           "Gatsby refuses a signup that overlaps another shift, a shift meant for a different grade and a staff-only shift, and it says why in place. See [For students](/docs/for-students) for their side.",
         ],
       },
@@ -114,7 +114,6 @@ export const RUNNING: Doc[] = [
         body: [
           "Review collects the signups that need your eyes, including sessions with a missing check-out. A desktop opens on List, one row per signup with who, when they checked in and out, and Present and Absent buttons. A phone opens on Deck, which shows one student at a time. A Grid is there for acting on many, and the List, Deck and Grid switch at the top remembers your pick on that device. When it is empty it says All caught up.",
           "In List a mark only stages: the row shows Present or Absent with an Undo, and Confirm at the bottom, which carries the number of rows, commits them all once none is left open. In the Deck press D or the right arrow for present, A or the left arrow for absent, W or the up arrow for more, and Z to undo. On a phone, swipe the card right for present or left for absent. In the Grid select rows and confirm them all at once. Every decision can be undone from the toast.",
-          "If you trust clean check-ins, Skip clean check-ins in Settings marks them present without a card.",
         ],
       },
       {
@@ -235,8 +234,8 @@ export const RUNNING: Doc[] = [
       {
         heading: "What you can change",
         body: [
-          "Features turn whole parts on or off, including the kiosk, the leaderboard (Roster, Grade or Off) and rank numbers, the Behind pace view, hour requests, the waitlist, repeating shifts, texts, staff signups and officers. Canvas sync is the one that starts off.",
-          "Hours holds the goal (25), how early check-in opens (15 minutes), when signups close, and Skip clean check-ins. The Credit rule and Fixed hours rows are listed there too, but each new shift takes its credit from the Credit field in the New shift dialog. Texts holds the reminder time, the short notice window and the waitlist cutoff. Quiet hours are fixed at 8 AM to 9 PM and cannot be changed.",
+          "Features turn whole parts on or off, including the kiosk, the leaderboard (Roster, Grade or Off) and rank numbers, the Behind pace view, hour requests, the waitlist, repeating shifts and texts. Canvas sync is the one that starts off.",
+          "Hours holds the goal (25) and how early check-in opens (15 minutes). Each new shift takes its credit from the Credit field in the New shift dialog. Texts holds the reminder time and the waitlist cutoff. Quiet hours are fixed at 8 AM to 9 PM and cannot be changed.",
           "Canvas holds the points an hours assignment is worth, and you connect a course from the Canvas row there or from the Set up checklist. School holds the name and time zone, and shows your staff and student email domains, which only Gatsby can change.",
         ],
       },
