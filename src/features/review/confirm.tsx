@@ -12,7 +12,7 @@ import { FLAG, tally, type Decision } from "./stage";
 const SIDES: Decision[] = ["present", "absent"];
 
 // The last look before the marks are final. A bottom sheet on a phone and a centered panel on a desktop, listing the absences first
-// because those are the ones that matter, with a one-tap fix for a wrong swipe. Enter confirms, Esc and "Back to cards" return.
+// because those are the ones that matter, with a one-tap fix for a wrong swipe. Enter confirms, Esc and the back button return.
 export function Confirm({
   rows,
   pick,
@@ -22,6 +22,7 @@ export function Confirm({
   error,
   onConfirm,
   onBack,
+  backLabel,
 }: {
   rows: SignupRow[];
   pick: (r: SignupRow) => Decision | undefined;
@@ -31,6 +32,7 @@ export function Confirm({
   error?: string;
   onConfirm: () => void;
   onBack: () => void;
+  backLabel: string;
 }) {
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
@@ -126,7 +128,7 @@ export function Confirm({
             <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">Enter</Kbd>
           </Button>
           <Button variant="quiet" disabled={saving || leaving} onClick={onBack} className="h-11 text-[15px] min-[900px]:h-9 min-[900px]:text-[13px]">
-            Back to cards <Kbd className="max-[899px]:hidden">Esc</Kbd>
+            {backLabel} <Kbd className="max-[899px]:hidden">Esc</Kbd>
           </Button>
         </div>
       </div>
