@@ -9,7 +9,8 @@ import { Wordmark } from "@/ui/wordmark";
 export const metadata = { title: "Start a school" };
 
 // One screen for an advisor: the school's name and timezone, one tick, one button. A personal address is sent back to sign in with a school one.
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
@@ -27,7 +28,7 @@ export default async function Page() {
         ) : (
           <>
             <h1 className="display text-center text-[28px] leading-9">Start your school</h1>
-            <StartForm domain={email.split("@").pop() ?? ""} />
+            <StartForm domain={email.split("@").pop() ?? ""} from={from} />
           </>
         )}
       </div>

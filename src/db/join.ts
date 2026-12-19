@@ -57,17 +57,23 @@ export const approveMember = member("approve_member");
 export const declineMember = member("decline_member");
 export const requeueMember = member("requeue_member");
 
-// What the first-run checklist reads that the console store does not already hold: staff who joined (active, beyond the
-// admin who made the school) and staff waiting for approval. Two head counts, no rows.
-export async function getStaffSetup(): Promise<{ staff: number; waiting: number }> {
+// What the first-run checklist reads that the console store does not already hold, all head counts with no rows: staff who
+// joined (active, beyond the admin who made the school), staff waiting for approval, students who have signed in (a login
+// linked to their roster row, which is what a membership records) and whether Canvas is connected.
+export async function getStaffSetup(): Promise<{ staff: number; waiting: number; studentsIn: number; canvas: boolean }> {
   const supabase = await createClient();
   const school = (await getMe())?.school?.id;
-  if (!school) return { staff: 0, waiting: 0 };
-  const count = async (status: string) => {
-    const { count: n, error } = await supabase.from("people").select("id", { count: "exact", head: true }).eq("school_id", school).eq("role", "staff").eq("status", status);
-    if (error) throw new Error("staff count failed");
-    return n ?? 0;
+  if (!school) return { staff: 0, waiting: 0, studentsIn: 0, canvas: false };
+  const people = () => supabase.from("people").select("id", { count: "exact", head: true }).eq("school_id", school);
+  const n = ({ count, error }: { count: number | null; error: unknown }) => {
+    if (error) throw new Error("setup count failed");
+    return count ?? 0;
   };
-  const [staff, waiting] = await Promise.all([count("active"), count("pending")]);
-  return { staff, waiting };
+  const [staff, waiting, studentsIn, canvas] = await Promise.all([
+    people().eq("role", "staff").eq("status", "active"),
+    people().eq("role", "staff").eq("status", "pending"),
+    people().eq("role", "student").eq("status", "active").not("auth_user_id", "is", null),
+    supabase.from("school_canvas" as never).select("school_id", { count: "exact", head: true }),
+  ]);
+  return { staff: n(staff), waiting: n(waiting), studentsIn: n(studentsIn), canvas: n(canvas) > 0 };
 }

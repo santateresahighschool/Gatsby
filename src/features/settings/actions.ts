@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { updateSchoolProfile } from "@/db/schools";
 import { profileError } from "@/features/schools/copy";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +32,6 @@ export async function updateSetting(key: string, value: Json): Promise<UpdateRes
 export async function saveSchoolProfile(name: string, timezone: string): Promise<Result> {
   const r = await updateSchoolProfile(String(name ?? ""), String(timezone ?? ""));
   if (!r.ok) return { ok: false, error: profileError(r.code) };
-  // The name and zone ride in every teacher page's layout payload.
-  revalidatePath("/teacher", "layout");
+  // The rail name and clock change on the client with the write (SchoolIdentityProvider), so no layout revalidation (rule 9).
   return { ok: true };
 }

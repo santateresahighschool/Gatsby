@@ -8,7 +8,6 @@ import { Calendar, FileScan, Inbox, ListChecks, ListFilter, Ellipsis, Monitor, S
 import { signOut } from "@/features/auth/actions";
 import type { ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
 import { cn } from "@/lib/cn";
-import { SchoolClockProvider } from "@/lib/school-clock";
 import { redo, undo } from "@/lib/write";
 import { Kbd } from "@/ui/kbd";
 import { Sheet } from "@/ui/drawer";
@@ -16,6 +15,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
+import { SchoolIdentityProvider, useSchoolName } from "./school-identity";
 import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
 import { PillBar } from "@/ui/pill-bar";
@@ -33,13 +33,13 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function TeacherShell({ children, tz, ...data }: Props) {
+export function TeacherShell({ children, clubName, tz, ...data }: Props) {
   return (
-    <SchoolClockProvider tz={tz}>
+    <SchoolIdentityProvider name={clubName} tz={tz}>
       <TeacherProvider {...data}>
         <Nav>{children}</Nav>
       </TeacherProvider>
-    </SchoolClockProvider>
+    </SchoolIdentityProvider>
   );
 }
 
@@ -70,6 +70,7 @@ const GO: Record<string, string> = {
 
 function Frame({ children, main, onBack }: { children: React.ReactNode; main: React.RefObject<HTMLElement | null>; onBack?: () => void }) {
   const t = useTeacher();
+  const schoolName = useSchoolName();
   const router = useRouter();
   const pending = useRef<number | null>(null);
 
@@ -154,7 +155,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
     <div className="teacher flex h-dvh flex-col bg-panel text-ink min-[900px]:flex-row">
       <div className="flex min-h-0 flex-1">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
-        <RailBrand name={t.clubName} />
+        <RailBrand name={schoolName} />
         <button
           onClick={() => t.setPaletteOpen(true)}
           className="mt-1 flex h-7 items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]"

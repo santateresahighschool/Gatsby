@@ -153,7 +153,7 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
           <section className="flex flex-col items-start gap-4 border-t border-line pt-8">
             <p className={prose}>Gatsby is free for students forever and free for schools during the limited beta.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Link href="/start" className={`${pill} ${inkPill} h-11 px-6`}>
+              <Link href={`/start?from=${g.slug}`} className={`${pill} ${inkPill} h-11 px-6`}>
                 Start your school
               </Link>
               <Link href="/sign-in" className="hit flex h-11 items-center px-4 font-medium text-ink-2 transition-colors hover:text-ink">

@@ -13,7 +13,7 @@ import { TimezoneField, field } from "./timezone-field";
 const label = "px-4 text-[13px] text-ink-2";
 
 // Two labeled fields and one tick that names the school and its email domain.
-export function StartForm({ domain }: { domain: string }) {
+export function StartForm({ domain, from }: { domain: string; from?: string }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -41,7 +41,7 @@ export function StartForm({ domain }: { domain: string }) {
     setError("");
     start(async () => {
       try {
-        const res = await startSchool(name, picked, attest, slug, check.token);
+        const res = await startSchool(name, picked, attest, slug, check.token, from);
         if (res) setError(res.error);
         check.reset();
       } catch {

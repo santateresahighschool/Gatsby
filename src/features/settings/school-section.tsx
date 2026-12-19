@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SchoolProfile } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { write } from "@/lib/write";
+import { useSetSchoolIdentity } from "@/features/teacher/school-identity";
 import { TimezoneField } from "@/features/schools/timezone-field";
 import { saveSchoolProfile } from "./actions";
 
@@ -18,6 +19,7 @@ const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boolean }) {
   const [saved, setSaved] = useState<Saved>({ name: school.name, timezone: school.timezone });
   const [name, setName] = useState(school.name);
+  const setIdentity = useSetSchoolIdentity();
 
   function save(next: Saved) {
     const old = saved;
@@ -30,10 +32,12 @@ export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boo
       apply: () => {
         setSaved(next);
         setName(next.name);
+        setIdentity?.({ name: next.name, tz: next.timezone });
       },
       revert: () => {
         setSaved(old);
         setName(old.name);
+        setIdentity?.({ name: old.name, tz: old.timezone });
       },
       commit: commit(next),
       undoCommit: commit(old),

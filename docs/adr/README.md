@@ -52,6 +52,7 @@
 - [0053 Public articles for schools, at /guides, labeled Articles](0053-public-articles.md)
 - [0054 Admins edit the school name and time zone in Settings](0054-school-profile-editable.md)
 - [0055 Each school's app lives at its own subdomain, and Daisy is a separate product](0055-per-school-subdomains.md)
+- [0056 A school connects its Canvas course in onboarding, and remembers the article it came from](0056-school-canvas-connection-and-article-source.md)
 - [0057 The kiosk shows prepared codes on server time, and the scan is the claim](0057-kiosk-prepared-codes-and-claims.md)
 - [0060 Abuse protection is Vercel's firewall plus Cloudflare Turnstile, and DNS stays put](0060-cloudflare-turnstile-and-vercel-firewall.md)
 - [0061 Security baseline: closed grants, a server-only sign-in precheck, a per-domain school cap and browser headers](0061-security-baseline.md)
