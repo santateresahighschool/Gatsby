@@ -78,7 +78,7 @@ export default function Page() {
                 "For staff, the stipend hours your school or organization records for events you supervise, and a record of the access its admins grant to other staff and officers.",
                 "Sign-in attempts: the email address typed, a one-way scrambled form of the network address and the time, kept for no more than a day to stop abuse. The scrambled value cannot be turned back into an address.",
                 "Paper In: when an adviser photographs a paper sign-up sheet to add the names on it, the photo is passed through Gatsby's server to an AI model to be read, and the rows it reads are shown to the adviser to confirm. The photo can show names that students wrote down. Gatsby's server relays the photo and does not save a copy anywhere. It keeps only a record that a scan happened, who ran it, for which shift and which model read it, deleted after 1 year.",
-                "Records from earlier sign-up sheets such as SignUpGenius, including names, emails, signups and hours, which a school or organization may import so past hours are not lost.",
+                "Records from earlier sign-up sheets such as SignUpGenius, including names, emails, signups and hours, which a school or organization may send us to import so past hours are not lost.",
               ]}
             />,
             "Gatsby does not collect Social Security numbers, home addresses, precise location, health data or payment details, and apart from the sheet photo in Paper In, which is not saved, no photos, and students are never asked to post anything publicly.",

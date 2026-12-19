@@ -42,7 +42,7 @@ export const SIGNUPS: Guide[] = [
     faq: [
       {
         q: "Can I move my old sign-up history into Gatsby?",
-        a: "Gatsby has an importer for a SignUpGenius export that brings in past signups and hours with every row tagged, so a mistake can be undone. For other tools, write to us and we will look at your export with you.",
+        a: "Send us your SignUpGenius export and we will import it for you, with past signups and hours tagged on every row so a mistake can be undone. Other tools work the same way: write to us and we will look at your export with you.",
       },
       {
         q: "Is Gatsby free?",
@@ -81,7 +81,7 @@ export const SIGNUPS: Guide[] = [
     ],
     fits: [
       "Gatsby keeps the easy sign-up that people like about SignUpGenius and adds what a school needs after it, which is roster sign-in, QR check-in and out, an hours ledger and a review queue for the teacher. A signup is a claim on a shift, a session is the scan in and the scan out, and an hours entry is a ledger row the teacher confirms.",
-      "For the switch, Gatsby includes an importer for a SignUpGenius export that stages the whole file for review, matches people to the roster, skips practice sign-ups, drops student phone numbers at parse time, and can be undone while it is still provisional.",
+      "For the switch, send us your SignUpGenius export and we will import it for you: the whole file is staged for review, people are matched to the roster, practice sign-ups are skipped, student phone numbers are dropped, and the import can be undone while it is still provisional.",
     ],
     faq: [
       {
@@ -426,7 +426,7 @@ export const SIGNUPS: Guide[] = [
       },
     ],
     fits: [
-      "Gatsby is built around that switch, with an importer for past sign-up history and Paper In for the sheets that still turn up. It can import a SignUpGenius export staged for review, so the teacher sees the counts and the per-person totals before anything is applied, and the import can be undone while it is still provisional.",
+      "Gatsby is built around that switch, with a hand-run import of past sign-up history and Paper In for the sheets that still turn up. Send us a SignUpGenius export and we import it staged for review, so the teacher sees the counts and the per-person totals before anything is applied, and the import can be undone while it is still provisional.",
       "At the door, a laptop or tablet shows a rotating QR code, students scan in and out with their phone camera, and a student without a phone types their name at the kiosk. With Paper In, an admin photographs the paper sheet, checks the names and times Gatsby read from it, and credits them as one batch that can be undone.",
     ],
     faq: [
