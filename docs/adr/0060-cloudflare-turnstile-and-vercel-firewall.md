@@ -1,6 +1,6 @@
 # 0060 Abuse protection is Vercel's firewall plus Cloudflare Turnstile, and DNS stays put
 
-Status: accepted, 2026-12-18.
+Status: accepted, 2026-12-18. Superseded in part by 0063: DNS no longer stays at Spaceship, it moved to Vercel's nameservers.
 
 ## Decision
 

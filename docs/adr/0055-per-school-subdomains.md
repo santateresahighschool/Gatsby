@@ -19,3 +19,5 @@ A school gets an address it can print on a poster and say aloud, and tenancy sho
 Production needs the wildcard domain and the env var set (see the PR). A person in several schools opens each at its own subdomain through the picker. Join links and kiosk QR codes work on any address, because opening one is how someone gets onto a roster, and the next app page moves them to their school's address. Changing a slug later is not offered, since it would break every printed link.
 
 Note, 2026-12-18: the example school in the Decision was renamed from a real school to a neutral one (Lincoln, `lhs`). A wording change only; the decision stands.
+
+Go-live, 2026-12-18: the wildcard `*.ourgatsby.com` and `sths.ourgatsby.com` are domains on the gatsby Vercel project and `NEXT_PUBLIC_ROOT_DOMAIN=ourgatsby.com` is set in Production; DNS runs on Vercel (ADR 0063).

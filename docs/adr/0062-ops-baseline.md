@@ -67,3 +67,5 @@ A job whose latest `start_time` is older than twice its schedule is not running.
 ## Consequences
 
 Setting `OPS_ALERT_EMAIL` and `RESEND_API_KEY` on Vercel turns on error mail; without them the hook does nothing and logs stay the record. A sign-in outage that Supabase or Resend causes is invisible to `onRequestError` and is covered only by the uptime check reaching `/sign-in`, which does not send a code. Adding Sentry later replaces `alertOperator` and nothing else.
+
+Go-live, 2026-12-18: `OPS_ALERT_EMAIL` is set in Vercel Production and `com.gatsby.uptime` is installed under launchd on the operator Mac. The wildcard record and DMARC `p=quarantine` from the missing list are done, with DNS now on Vercel, which settles what item 1 left to ADR 0060 (ADR 0063).
