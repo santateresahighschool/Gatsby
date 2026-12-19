@@ -145,4 +145,4 @@ Corrections from Josh, one dated line each, written so a reviewer can check them
 - 2026-12-18: A phone picture of a text thread looks like a real messages app (frame, Dynamic Island, status bar, contact header, tailed bubbles, read receipt, input bar), not a sketch.
 - 2026-12-18: The front page console demo shows the full real console nav, with unwired rows present but inert.
 - 2026-12-18: Pricing publishes no list price: students $0, schools free in the limited beta, districts Contact us.
-- 2026-12-18: Don't crowd the kiosk: the screen holds the title, the QR, a thin time bar and one quiet menu, with the name fallback, New code now, new window, full screen and exit inside the menu.
+- 2026-12-18: Don't crowd the kiosk: the screen holds the title, the QR, a thin time bar and one quiet menu, with the name fallback, New code now, new window, full screen and exit inside the menu. Check in by name, New code now and Exit each ask for the teacher PIN once and then run, while a new window and full screen do not, because a student at an unattended kiosk must not be able to rotate codes or check people in.

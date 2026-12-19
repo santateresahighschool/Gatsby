@@ -56,3 +56,10 @@ test("the shift timer counts down, then up, then stops at the shift's length", (
   assert.deepEqual(shiftTimer(p, T + 9 * 3600_000), { label: "Shift ran", value: "2:00:00" });
   assert.equal(stopwatch(-5), "0:00");
 });
+
+test("a countdown never shows 0:00 before it ends", () => {
+  assert.equal(stopwatch(400, true), "0:01");
+  assert.equal(stopwatch(1_000, true), "0:01");
+  assert.equal(stopwatch(0, true), "0:00");
+  assert.equal(stopwatch(400), "0:00");
+});
