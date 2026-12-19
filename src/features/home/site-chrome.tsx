@@ -39,7 +39,7 @@ export function SiteHeader() {
           <Link href="/pricing" className={cn(navLink, "hidden sm:flex")}>
             Pricing
           </Link>
-          <Link href="/guides" className={cn(navLink, "hidden sm:flex")}>
+          <Link href="/guides" className={cn(navLink, "flex")}>
             Guides
           </Link>
           <Link href="/docs" className={cn(navLink, "hidden sm:flex")}>
@@ -60,14 +60,23 @@ export function SiteFooter() {
           A product of Antiwhisper
         </a>
         <div className="flex flex-wrap gap-x-6">
+          <Link href="/guides" className="py-3 hover:text-ink">
+            Guides
+          </Link>
           <Link href="/docs" className="py-3 hover:text-ink">
             Docs
+          </Link>
+          <Link href="/pricing" className="py-3 hover:text-ink">
+            Pricing
           </Link>
           <Link href="/privacy" className="py-3 hover:text-ink">
             Privacy
           </Link>
           <Link href="/terms" className="py-3 hover:text-ink">
             Terms
+          </Link>
+          <Link href="/student-data" className="py-3 hover:text-ink">
+            Student data
           </Link>
           {/* token-ok: popoverTarget needs a native button */}
           <button type="button" popoverTarget="why-gatsby" className="min-h-11 py-3 hover:text-ink">

@@ -50,6 +50,10 @@ test("the docs are public, in the sitemap and linked from the header and footer"
   assert.match(read("../../app/sitemap.ts"), /DOCS\.map\(\(d\) => \(\{ url: `\$\{SITE\}\/docs\/\$\{d\.slug\}`/);
   const chrome = read("../home/site-chrome.tsx");
   assert.equal(chrome.match(/href="\/docs"/g)?.length, 2);
+  // The phone header keeps Guides in view, and the footer on every public page reaches Guides, Pricing and Student data.
+  assert.match(chrome, /href="\/guides" className=\{cn\(navLink, "flex"\)\}/);
+  const footer = chrome.slice(chrome.indexOf("export function SiteFooter"));
+  for (const href of ["/guides", "/pricing", "/student-data"]) assert.ok(footer.includes(`href="${href}"`), href);
 });
 
 test("the Home Screen page has a drawn step for every tap on each device and ends in the email code", async () => {
