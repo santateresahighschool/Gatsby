@@ -5,7 +5,7 @@ const WORDS: Record<string, string> = {
   link_invalid: "This link was replaced. Ask your ASB adviser for the new link or QR code.",
   domain_not_allowed: "That email can't join this school. Use your school email.",
   bad_grade: "Pick your grade, 9 to 12.",
-  bad_period: "Pick your class period.",
+  bad_period: "That period isn't right. Pick 1 to 7 or skip it.",
   bad_name: "Add your first and last name.",
   account_disabled: "This account has been turned off. Ask your ASB adviser.",
   email_already_claimed: CLAIMED,
