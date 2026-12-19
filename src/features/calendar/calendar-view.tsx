@@ -11,6 +11,9 @@ import { addDays, dayOfMonth, dayShort, minutes, range, weekStart, weekdayShort 
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
+import { useHotkeys } from "@/features/teacher/use-hotkeys";
+import { Agenda } from "./agenda";
+import { layout } from "./layout";
 
 // The grid shows 7 AM to 9 PM and grows to take in any shift outside that window, so an early or late shift is never clipped.
 const MIN_FIRST = 7;
@@ -33,31 +36,6 @@ function weekLabel(start: string) {
   const [, m1] = dayShort(start).split(" ");
   const [, m2] = dayShort(end).split(" ");
   return `${m1} ${dayOfMonth(start)} – ${m1 === m2 ? "" : `${m2} `}${dayOfMonth(end)}`;
-}
-
-type Placed = { shift: ShiftWithCounts; lane: number; lanes: number };
-
-// Overlapping shifts split the column into side-by-side lanes.
-function layout(day: ShiftWithCounts[]): Placed[] {
-  const out: Placed[] = [];
-  let group: { shift: ShiftWithCounts; lane: number }[] = [];
-  let groupEnd = 0;
-  const flush = () => {
-    const lanes = Math.max(0, ...group.map((g) => g.lane + 1));
-    group.forEach((g) => out.push({ ...g, lanes }));
-    group = [];
-  };
-  for (const shift of day) {
-    const s = minutes(shift.start);
-    if (group.length && s >= groupEnd) flush();
-    const taken = new Set(group.filter((g) => minutes(g.shift.end) > s).map((g) => g.lane));
-    let lane = 0;
-    while (taken.has(lane)) lane++;
-    group.push({ shift, lane });
-    groupEnd = Math.max(groupEnd, minutes(shift.end));
-  }
-  flush();
-  return out;
 }
 
 export function CalendarView() {
@@ -86,6 +64,8 @@ export function CalendarView() {
   const grid = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const thisWeek = start === weekStart(now.date);
+  const step = (n: 1 | -1) => setStart((s) => addDays(s, n * 7));
+  useHotkeys({ q: () => step(-1), e: () => step(1), arrowleft: () => step(-1), arrowright: () => step(1) });
 
   // Open an hour before now, or on the first shift when the clock is outside the grid, so today's work is never below the fold.
   useEffect(() => {
@@ -109,18 +89,18 @@ export function CalendarView() {
         switcherTop
         switcher={
           <div className="flex items-center gap-0.5">
-            <Tip label="Previous week">
-              <Button aria-label="Previous week" onClick={() => setStart((s) => addDays(s, -7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
+            <Tip label="Previous week" k="Q">
+              <Button aria-label="Previous week" onClick={() => step(-1)} className="w-7 px-0 max-[899px]:hidden">
                 <ChevronLeft size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
             {!thisWeek && (
               <Tip label="This week">
-                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px] max-[359px]:hidden">Today</Button>
+                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
               </Tip>
             )}
-            <Tip label="Next week">
-              <Button aria-label="Next week" onClick={() => setStart((s) => addDays(s, 7))} className="w-7 px-0 max-[899px]:h-11 max-[899px]:w-11">
+            <Tip label="Next week" k="E">
+              <Button aria-label="Next week" onClick={() => step(1)} className="w-7 px-0 max-[899px]:hidden">
                 <ChevronRight size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
@@ -198,45 +178,8 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <Agenda days={days} byDay={byDay} />
+      <Agenda weekKey={start} days={days} byDay={byDay} step={step} />
     </>
-  );
-}
-
-// Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit.
-function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
-  const sc = useSchoolClock();
-  const today = sc.now().date;
-  const empty = byDay.every((d) => d.length === 0);
-  return (
-    <div className="scroll-y min-h-0 flex-1 pb-6 min-[900px]:hidden">
-      {empty && <p className="px-4 py-6 text-[16px] text-ink-3">No shifts this week.</p>}
-      {days.map((d, i) =>
-        byDay[i].length === 0 ? null : (
-          <section key={d}>
-            <h2 className={cn("flex h-11 items-center bg-panel px-4 text-[14px] font-medium", d === today ? "text-accent" : "text-ink-2")}>{sc.dayLabel(d)}</h2>
-            {byDay[i].map(({ shift }) => {
-              const live = sc.isLive(shift.date, shift.start, shift.end);
-              return (
-                <Link
-                  key={shift.id}
-                  href={`/teacher/signups?shift=${shift.id}&view=all`}
-                  className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", sc.isPast(shift.date, shift.end) && "text-ink-3")}
-                >
-                  <span className="min-w-0">
-                    <span className={cn("block truncate text-[16px] font-medium", live && "text-accent")}>{shift.title}</span>
-                    <span className="num block truncate text-[14px] text-ink-3">{range(shift.start, shift.end)}</span>
-                  </span>
-                  <span className="num shrink-0 text-[14px] text-ink-3">
-                    {shift.filled}/{shift.capacity}
-                  </span>
-                </Link>
-              );
-            })}
-          </section>
-        ),
-      )}
-    </div>
   );
 }
 
