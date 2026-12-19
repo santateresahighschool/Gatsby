@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanOpen, fallback, groupTweaks, packMarks, pairId, skipLine, tally, unpackMarks } from "./stage.ts";
+import { cleanOpen, creditOf, fallback, groupTweaks, packMarks, pairId, skipLine, tally, unpackMarks } from "./stage.ts";
 
 test("pairId flips the last hex digit, is its own inverse and never equals the input", () => {
   const id = "0b8f3c1e-4d2a-4a77-9c10-5e6d7f8a9b0c";
@@ -72,4 +72,15 @@ test("marks survive a round trip, drop rows that left the queue, and ignore junk
   assert.equal(unpackMarks(null, ["a"]), undefined);
   assert.equal(unpackMarks(JSON.stringify({ staged: { a: "maybe" } }), ["a"]), undefined);
   assert.deepEqual(unpackMarks(JSON.stringify({ staged: { a: "present" }, tweaks: { a: { delta: "x" } } }), ["a"]), { staged: { a: "present" }, tweaks: {} });
+});
+
+test("creditOf follows the server: fixed shifts pay their hours, actual ones pay in to out inside the shift, a missing check-out runs to the end", () => {
+  const actual = { start: "15:00", end: "16:30", creditRule: "actual" as const };
+  assert.equal(creditOf({ checkedIn: "15:06", checkedOut: "16:26", shift: actual }), 1.33);
+  assert.equal(creditOf({ checkedIn: "15:06", shift: actual }), 1.4);
+  assert.equal(creditOf({ shift: actual }), 1.5);
+  assert.equal(creditOf({ checkedIn: "14:50", checkedOut: "17:00", shift: actual }), 1.5);
+  assert.equal(creditOf({ checkedIn: "16:40", shift: actual }), 0);
+  assert.equal(creditOf({ checkedIn: "15:06", checkedOut: "16:26", shift: { ...actual, creditRule: "fixed", fixedHours: 2 } }), 2);
+  assert.equal(creditOf({ credit: 0.75, checkedIn: "15:06", shift: actual }), 0.75);
 });

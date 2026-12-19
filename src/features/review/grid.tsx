@@ -8,7 +8,7 @@ import { Glyph } from "@/ui/glyph";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { dayShort, hours } from "@/lib/time";
-import { FLAG, missing, type Decision } from "./stage";
+import { FLAG, type Decision } from "./stage";
 import { credit } from "./review-card";
 import { useMod } from "@/lib/device";
 
@@ -65,7 +65,7 @@ export function Grid({
                       >
                         <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
                         <span className={cn("min-w-0 flex-1 truncate text-left font-medium", r.flag && "text-warn")}>{r.student.name}</span>
-                        <span className={cn("num shrink-0 max-[374px]:hidden", r.flag ? "text-warn" : "text-ink-3")}>{missing(r) ? "—" : hours(credit(r))}</span>
+                        <span className={cn("num shrink-0 max-[374px]:hidden", r.flag ? "text-warn" : "text-ink-3")}>{hours(credit(r))}</span>
                       </button>
                     );
                   })}

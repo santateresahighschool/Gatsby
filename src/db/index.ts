@@ -44,7 +44,7 @@ function toShift(s: ShiftJoin, tz: string): Shift {
     qr: s.qr_enabled,
     ...(s.grades?.length ? { grades: s.grades } : {}),
     ...(s.events.description?.trim() ? { description: s.events.description.trim() } : {}),
-    fixedHours: Number(s.events.fixed_hours) || undefined,
+    fixedHours: Number(s.fixed_hours ?? s.events.fixed_hours) || undefined,
   };
 }
 
@@ -121,7 +121,7 @@ async function loadSignups(filter: { shiftId?: string; personId?: string }): Pro
       attendance,
       checkedIn: se ? local(se.checked_in_at, school.timezone).time : undefined,
       checkedOut: se?.checked_out_at ? local(se.checked_out_at, school.timezone).time : undefined,
-      credit: credited > 0 ? credited : g.shifts.events.credit_rule === "fixed" ? num(g.shifts.events.fixed_hours) : undefined,
+      credit: credited > 0 ? credited : g.shifts.events.credit_rule === "fixed" ? num(g.shifts.fixed_hours ?? g.shifts.events.fixed_hours) : undefined,
       flag: flagged ? (se.attention_reasons.includes("auto_closed") ? "auto_closed" : "poster") : undefined,
       student: student(g.people),
       shift,
