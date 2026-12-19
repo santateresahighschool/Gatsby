@@ -6,8 +6,8 @@ import { Button } from "@/ui/button";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, hours } from "@/lib/time";
-import { credit } from "./review-card";
-import { cleanOpen, FLAG, missing, type Decision } from "./stage";
+import { credit, FlagChip } from "./review-card";
+import { cleanOpen, missing, type Decision } from "./stage";
 import { useMod } from "@/lib/device";
 
 // One row per signup, the way the home page shows Review: who, when, how long, and the two marks on the right. A mark only stages
@@ -60,25 +60,28 @@ function Row({ r, state, set: stage }: { r: SignupRow; state?: Decision; set: (t
     requestAnimationFrame(() => li.current?.querySelector<HTMLElement>("button")?.focus());
   };
   const lost = missing(r);
-  const out = r.flag ? FLAG[r.flag] : lost || !r.checkedOut ? "no check-out" : clock(r.checkedOut, true);
+  const out = !r.checkedOut ? "no check-out" : clock(r.checkedOut, true);
   const btn = "h-11 text-[15px] min-[900px]:h-8 min-[900px]:px-3 min-[900px]:text-[13px]";
   return (
     <li ref={li} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-3 min-[900px]:grid-cols-[minmax(0,1fr)_auto_12.5rem]">
       <div className="min-w-0 text-[15px] text-ink-3 min-[900px]:text-[13px]">
-        <p className="truncate text-[16px] font-medium text-ink min-[900px]:text-[13px]">{r.student.name}</p>
+        <p className="flex items-center gap-2">
+          <span className="truncate text-[16px] font-medium text-ink min-[900px]:text-[13px]">{r.student.name}</span>
+          <FlagChip flag={r.flag} />
+        </p>
         <p className="min-[900px]:truncate">
           <span className="block truncate min-[900px]:inline">
             {r.shift.title}, {dayShort(r.shift.date)}
           </span>
           <span className="max-[899px]:hidden">, </span>
           <span className="block truncate min-[900px]:inline">
-            {clock(r.checkedIn ?? r.shift.start, true)} – <span className={cn(r.flag && "text-warn")}>{out}</span>
+            {clock(r.checkedIn ?? r.shift.start, true)} – <span className={cn(lost && "text-warn")}>{out}</span>
           </span>
         </p>
       </div>
       <div className="flex flex-col items-end gap-1 self-start min-[900px]:contents">
-        <span className={cn("num shrink-0 text-right text-[15px] min-[900px]:text-[13px]", lost ? "text-ink-3" : "text-ink-2")}>
-          {lost ? "—" : `${hours(credit(r))} hours`}
+        <span className="num shrink-0 text-right text-[15px] text-ink-2 min-[900px]:text-[13px]">
+          {hours(credit(r))} hours
         </span>
         {state && (
           <div className="flex items-center justify-end gap-1 min-[900px]:gap-2">

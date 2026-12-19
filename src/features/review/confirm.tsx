@@ -6,8 +6,8 @@ import { Button } from "@/ui/button";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { dayShort, hours } from "@/lib/time";
-import { credit } from "./review-card";
-import { FLAG, tally, type Decision } from "./stage";
+import { credit, FlagChip } from "./review-card";
+import { tally, type Decision } from "./stage";
 
 const SIDES: Decision[] = ["present", "absent"];
 
@@ -39,7 +39,7 @@ export function Confirm({
   const panel = useRef<HTMLDivElement>(null);
   // Which list a row sits in is fixed when the sheet opens, so flipping a toggle changes its tint and leaves the order alone.
   const [home] = useState(() => new Map(rows.map((r) => [r.id, pick(r)])));
-  const t = tally(rows, pick, (r) => (r.attendance === "missing_checkout" ? 0 : credit(r)));
+  const t = tally(rows, pick, credit);
   const total = t.present + t.absent;
 
   useEffect(() => {
@@ -145,9 +145,11 @@ function Row({ r, state, set, disabled }: { r: SignupRow; state?: Decision; set:
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px] font-medium max-[899px]:text-[16px]">{r.student.name}</span>
-        <span className={cn("truncate text-[12px] max-[899px]:text-[15px]", r.flag ? "text-warn" : "text-ink-3")}>
-          {r.flag ? `${FLAG[r.flag]}, ` : ""}
+        <span className="flex items-center gap-2">
+          <span className="truncate text-[13px] font-medium max-[899px]:text-[16px]">{r.student.name}</span>
+          <FlagChip flag={r.flag} />
+        </span>
+        <span className="truncate text-[12px] text-ink-3 max-[899px]:text-[15px]">
           {r.shift.title}, {dayShort(r.shift.date)}
         </span>
       </div>

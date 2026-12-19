@@ -3,7 +3,28 @@ import type { SignupRow } from "@/db/types";
 export type Decision = "present" | "absent";
 
 export const missing = (r: Pick<SignupRow, "attendance">) => r.attendance === "missing_checkout";
-export const FLAG = { auto_closed: "Auto-closed", poster: "Poster code" } as const;
+// Plain words for why a row needs a look; they sit in a chip next to the time range and never replace it.
+export const FLAG = { auto_closed: "Closed by the system", poster: "Poster code scan" } as const;
+
+// What marking the row present credits, worked the way the server does it (_credit_signup): a fixed shift pays its own hours, and an actual one
+// pays check-in to check-out held inside the shift, with a missing check-out running to the shift's end. A credit already on the row wins.
+const mins = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
+export function creditOf(r: {
+  credit?: number;
+  checkedIn?: string;
+  checkedOut?: string;
+  shift: { start: string; end: string; creditRule: "fixed" | "actual"; fixedHours?: number };
+}) {
+  if (r.credit !== undefined) return r.credit;
+  const s = r.shift;
+  if (s.creditRule === "fixed") return s.fixedHours ?? 0;
+  const from = Math.max(r.checkedIn ? mins(r.checkedIn) : mins(s.start), mins(s.start));
+  const to = Math.min(r.checkedOut ? mins(r.checkedOut) : mins(s.end), mins(s.end));
+  return Math.max(0, Math.round(((to - from) / 60) * 100) / 100);
+}
 
 // What the grid shows before the teacher touches a chip: clean rows lean present, a missing check-out leans absent,
 // and a flagged row has no lean, so the teacher has to pick it.

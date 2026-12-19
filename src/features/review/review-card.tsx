@@ -5,12 +5,17 @@ import { Check, X } from "lucide-react";
 import type { SignupRow } from "@/db/types";
 import { cn } from "@/lib/cn";
 import { buzz } from "@/lib/device";
-import { clock, dayShort, duration, hours } from "@/lib/time";
+import { clock, dayShort, hours } from "@/lib/time";
 
-import { FLAG, missing, type Decision } from "./stage";
+import { creditOf, FLAG, missing, type Decision } from "./stage";
 
 const COMMIT = 110;
-export const credit = (r: SignupRow) => r.credit ?? duration(r.shift.start, r.shift.end);
+export const credit = creditOf;
+
+// Why a row needs a look, as a small chip beside the name; the time range keeps its own line.
+export function FlagChip({ flag }: { flag?: SignupRow["flag"] }) {
+  return flag ? <span className="shrink-0 rounded-full bg-warn/12 px-2 py-0.5 text-[12px] font-medium text-warn max-[899px]:text-[13px]">{FLAG[flag]}</span> : null;
+}
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export type CardHandle = { fling: (dir: 1 | -1) => void; busy: () => boolean };
@@ -173,18 +178,19 @@ export function Face({
         <div className="flex min-w-0 items-baseline gap-2">
           <h2 className="display truncate text-[22px] leading-7 max-[899px]:text-[28px] max-[899px]:leading-9">{row.student.name}</h2>
           {row.student.grade && <span className="shrink-0 text-[13px] text-ink-3 max-[899px]:text-[15px]">{row.student.grade}th</span>}
+          <FlagChip flag={row.flag} />
         </div>
         <p className="num shrink-0 text-right text-[28px] leading-8 font-semibold">
-          {lost ? "—" : hours(credit(row))}
-          {!lost && <span className="ml-0.5 text-[17px] font-normal text-ink-3">h</span>}
+          {hours(credit(row))}
+          <span className="ml-0.5 text-[17px] font-normal text-ink-3">h</span>
           {was !== undefined && <span className="block text-[13px] leading-4 font-normal text-ink-3 max-[899px]:text-[15px]">was {hours(was)}h</span>}
         </p>
       </div>
       <p className="relative truncate text-[13px] text-ink-2 max-[899px]:text-[15px]">
         {row.shift.title} <span className="text-ink-3">{dayShort(row.shift.date)}</span>
       </p>
-      <p className={cn("num relative truncate text-[13px] max-[899px]:text-[15px]", row.flag ? "text-warn" : "text-ink-3")}>
-        {clock(row.checkedIn ?? row.shift.start, true)} – {row.flag ? FLAG[row.flag] : lost || !row.checkedOut ? "no check-out" : clock(row.checkedOut, true)}
+      <p className={cn("num relative truncate text-[13px] max-[899px]:text-[15px]", lost ? "text-warn" : "text-ink-3")}>
+        {clock(row.checkedIn ?? row.shift.start, true)} – {!row.checkedOut ? "no check-out" : clock(row.checkedOut, true)}
       </p>
     </div>
   );
