@@ -12,7 +12,7 @@
   "src/features/legal/legal-page.tsx": 1,
   "src/features/paper/paper-view.tsx": 1,
   "src/features/reminders/remind-toggle.tsx": 1,
-  "src/features/review/review-view.tsx": 1,
+  "src/features/review/grid.tsx": 1,
   "src/features/signups/batch-dialog.tsx": 1,
   "src/features/signups/board.tsx": 1,
   "src/features/signups/signups-view.tsx": 1,

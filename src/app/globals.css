@@ -345,3 +345,71 @@ html[data-splashed] .splash:not(.splash-out) {
     bottom: auto;
   }
 }
+
+/* Review confirm (ADR 0059): the sheet rises 300ms on a phone and fades in 200ms on a desktop, then what is left behind it
+   cross-dissolves in place while a violet wash passes, and the empty state arrives. Only transform and opacity move. */
+.confirm-panel,
+.confirm-scrim {
+  transition:
+    transform calc(var(--dur-3) * 1.5) var(--ease),
+    opacity calc(var(--dur-3) * 1.5) var(--ease);
+}
+[data-s="out"] {
+  pointer-events: none;
+}
+[data-s="out"] > .confirm-scrim {
+  opacity: 0;
+}
+[data-s="out"] > .confirm-panel {
+  transform: translateY(100%);
+}
+.dissolve[data-s="gone"] {
+  opacity: 0;
+  transition: opacity calc(var(--dur-3) * 1.5) ease-out;
+}
+@keyframes wash {
+  from {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.wash {
+  animation: wash calc(var(--dur-3) * 2.25) ease-out both;
+}
+.arrive {
+  animation: fade calc(var(--dur-3) * 2) var(--ease) both;
+}
+.arrive-late {
+  animation-delay: 80ms;
+}
+@media (min-width: 900px) {
+  .confirm-panel,
+  .confirm-scrim {
+    transition-duration: var(--dur-3);
+  }
+  [data-s="out"] > .confirm-panel {
+    transform: scale(0.98);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-panel,
+  .confirm-scrim {
+    transition-duration: var(--dur-1);
+  }
+  [data-s="out"] > .confirm-panel {
+    transform: none;
+    opacity: 0;
+  }
+  .dissolve[data-s="gone"] {
+    transition-duration: var(--dur-1);
+  }
+  .wash {
+    display: none;
+  }
+}
