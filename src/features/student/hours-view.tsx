@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { HoursItem, HoursState } from "@/db";
 import { Button } from "@/ui/button";
@@ -13,6 +13,7 @@ import { dayShort, local } from "@/lib/time";
 import { RemindToggle } from "@/features/reminders/remind-toggle";
 import { useFlag } from "@/features/settings/use-flags";
 import { askForHours, reportWrong } from "./actions";
+import { attempt } from "./attempt";
 import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
 import { say } from "./errors";
@@ -65,6 +66,7 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
   const sc = useSchoolClock();
   const [added, setAdded] = useState<HoursItem[]>([]);
   const [reported, setReported] = useState<Set<string>>(new Set());
+  const ask = useRef<{ key: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const items = [...added.filter((a) => !initial.some((i) => i.id === a.id)), ...initial.filter((i) => i.state !== "rejected" || !added.some((a) => a.label.trim().toLowerCase() === i.label.trim().toLowerCase())).map((i) => (reported.has(i.id) ? { ...i, reported: true } : i))];
@@ -89,13 +91,16 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
   async function send() {
     const h = parseHours(amount);
     if (!label.trim() || !h || busy) return;
-    if (!navigator.onLine) return setProblem(say("offline"));
     setBusy(true);
     setProblem(null);
-    const res = await askForHours(label, h).catch(() => null);
+    // One id per request as typed: a resend after a lost answer carries the same id and lands once, an edit gets a new one.
+    const key = `${label.trim()}|${h}`;
+    if (ask.current?.key !== key) ask.current = { key, id: crypto.randomUUID() };
+    const id = ask.current.id;
+    const res = await attempt(() => askForHours(label, h, id));
     setBusy(false);
-    if (!res) return setProblem(say("error"));
     if (!res.ok) return setProblem(say(res.reason));
+    ask.current = null;
     setAdded((r) => [{ id: res.id, label: label.trim(), date: local(res.createdAt, sc.tz).date, hours: h, state: "waiting", term }, ...r]);
     setOpen(false);
     setLabel("");
@@ -105,13 +110,11 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
 
   async function report() {
     if (!wrong || !note.trim() || busy) return;
-    if (!navigator.onLine) return setProblem(say("offline"));
     setBusy(true);
     setProblem(null);
     const target = wrong;
-    const res = await reportWrong(target.id, note).catch(() => null);
+    const res = await attempt(() => reportWrong(target.id, note));
     setBusy(false);
-    if (!res) return setProblem(say("error"));
     if (!res.ok) return setProblem(say(res.reason));
     setReported((f) => new Set(f).add(target.id));
     setWrong(null);
