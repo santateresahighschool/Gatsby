@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
+import { AppWindow } from "lucide-react";
+import { openKioskWindow } from "@/features/kiosk/kiosk-menu";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
@@ -76,7 +78,7 @@ export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?:
                   key={s.id}
                   data-row={s.id}
                   onMouseDown={() => nav.setCurrent(s.id)}
-                  className="group/row relative grid h-8 grid-cols-[14px_136px_minmax(0,1.3fr)_minmax(0,1fr)_88px_64px_48px] items-center gap-3 pr-4 pl-8 hover:bg-panel [&>svg:first-of-type]:ml-0.5 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[14px_minmax(0,1fr)_auto] max-[899px]:gap-x-2 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
+                  className="group/row relative grid h-8 grid-cols-[14px_136px_minmax(0,1.3fr)_minmax(0,1fr)_112px_64px_48px] items-center gap-3 pr-4 pl-8 hover:bg-panel [&>svg:first-of-type]:ml-0.5 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[14px_minmax(0,1fr)_auto] max-[899px]:gap-x-2 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
                 >
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />
@@ -88,7 +90,7 @@ export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?:
                     {s.title}
                   </Link>
                   <span className="truncate text-ink-3 max-[899px]:hidden">{s.location}</span>
-                  <span className="flex justify-end max-[899px]:hidden">
+                  <span className="flex items-center justify-end whitespace-nowrap max-[899px]:hidden">
                     {nav.current === s.id && g.id !== "live" ? (
                       <Kbd>↵</Kbd>
                     ) : (
@@ -103,6 +105,16 @@ export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?:
                           Open kiosk
                         </Link>
                       )
+                    )}
+                    {g.id === "live" && (
+                      <button
+                        aria-label="Open kiosk in a new window"
+                        title="Open kiosk in a new window"
+                        onClick={() => openKioskWindow(s.id)}
+                        className="relative z-10 ml-1 flex items-center rounded-control px-1.5 text-ink-3 hover:bg-line hover:text-ink"
+                      >
+                        <AppWindow size={14} strokeWidth={1.5} />
+                      </button>
                     )}
                   </span>
                   <span className="num text-right text-ink-2 max-[899px]:hidden">{g.id === "live" ? `${s.checkedIn} here` : ""}</span>

@@ -1,7 +1,8 @@
 import "server-only";
-import { getSignups } from "@/db";
+import { getKioskCodes, getSignups } from "@/db";
+import type { KioskLive } from "@/db/types";
 
-export type KioskCounts = { here: number; out: number; recent: string[] };
+export type KioskCounts = { here: number; out: number; expected: number; recent: string[] };
 
 // "First L.", the most a screen anyone can walk up to ever shows of a name.
 const short = (name: string) => {
@@ -17,9 +18,16 @@ export async function kioskCounts(shiftId: string): Promise<KioskCounts> {
   return {
     here: here.length,
     out: confirmed.filter((r) => ["review", "present"].includes(r.attendance)).length,
+    expected: confirmed.length,
     recent: here
       .sort((a, b) => (b.checkedIn ?? "").localeCompare(a.checkedIn ?? ""))
       .slice(0, 3)
       .map((r) => short(r.student.name)),
   };
+}
+
+// Everything the kiosk screen polls for, in one answer: the prepared codes and the live numbers.
+export async function kioskLive(shiftId: string): Promise<KioskLive> {
+  const [codes, counts] = await Promise.all([getKioskCodes(shiftId), kioskCounts(shiftId)]);
+  return { ...codes, ...counts };
 }

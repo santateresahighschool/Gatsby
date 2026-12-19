@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import { getKioskCode, getShift, kioskPinIsSet } from "@/db";
+import { getShift, kioskPinIsSet } from "@/db";
 import { requireTeacher } from "@/features/auth/session";
 import { KioskPinSetup } from "@/features/kiosk/kiosk-pin-setup";
 import { KioskView } from "@/features/kiosk/kiosk-view";
-import { kioskCounts } from "@/features/kiosk/state";
+import { kioskLive } from "@/features/kiosk/state";
 import { dayShort, range } from "@/lib/time";
 
 export const metadata = { title: "Kiosk" };
@@ -19,25 +19,24 @@ async function siteOrigin() {
   return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 }
 
-export default async function Page({ params }: { params: Promise<{ shiftId: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ shiftId: string }>; searchParams: Promise<{ window?: string }> }) {
   await connection();
   await requireTeacher();
-  const { shiftId } = await params;
-  // The code is asked for alongside the shift, but a bad id is a 404 before kiosk_code's shift_not_found can surface.
-  const code = getKioskCode(shiftId);
-  code.catch(() => {});
-  const [shift, counts, origin, pinSet] = await Promise.all([getShift(shiftId), kioskCounts(shiftId), siteOrigin(), kioskPinIsSet()]);
+  const [{ shiftId }, { window: popup }] = await Promise.all([params, searchParams]);
+  // The codes are asked for alongside the shift, but a bad id is a 404 before kiosk_codes' shift_not_found can surface.
+  const live = kioskLive(shiftId);
+  live.catch(() => {}); // awaited below once the shift is known to exist
+  const [shift, origin, pinSet] = await Promise.all([getShift(shiftId), siteOrigin(), kioskPinIsSet()]);
   if (!shift?.qr) notFound();
   if (!pinSet) return <KioskPinSetup />;
-  const kiosk = await code;
   return (
     <KioskView
       shiftId={shiftId}
       origin={origin}
-      initial={kiosk}
+      initial={await live}
+      popup={popup === "1"}
       title={shift.title}
-      when={`${dayShort(shift.date)} · ${range(shift.start, shift.end)} · ${shift.location}`}
-      {...counts}
+      when={`${dayShort(shift.date)} · ${range(shift.start, shift.end).replaceAll(" ", "\u00a0")} · ${shift.location}`}
     />
   );
 }

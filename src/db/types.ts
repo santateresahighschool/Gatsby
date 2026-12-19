@@ -58,7 +58,17 @@ export type HoursState = "waiting" | "credited" | "absent";
 // canReport: a finished shift with no credit and no report yet, the only kind "This is wrong" can be sent for.
 export type HoursItem = { id: string; label: string; date: string; hours: number | null; state: HoursState; term: string; canReport?: boolean; reported?: boolean };
 
-export type KioskCode = { code: string; secondsLeft: number };
+// What the kiosk runs on (ADR 0057): this window's code and the next two, the server's clock and the shift's
+// open, start and end, all as ISO timestamps so the screen times everything from the server.
+export type KioskCodes = {
+  serverNow: string;
+  windowSeconds: number;
+  opensAt: string;
+  startsAt: string;
+  endsAt: string;
+  codes: { code: string; from: string; until: string }[];
+};
+export type KioskLive = KioskCodes & { here: number; out: number; expected: number; recent: string[] };
 
 export type HoursRequest = { id: string; studentId: string; label: string; hours: number; status: "pending" };
 
