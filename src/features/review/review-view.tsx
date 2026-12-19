@@ -1,24 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { SignupRow } from "@/db/types";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
+import { useDeviceChoice } from "@/lib/device";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
-import { useQueryState } from "@/features/teacher/use-query-state";
 import { confirmReview, type Confirmed } from "./actions";
 import { Confirm } from "./confirm";
 import { Caught, Deck } from "./deck";
 import { Grid } from "./grid";
+import { List } from "./list";
 import type { CardHandle } from "./review-card";
 import { fallback, type Decision } from "./stage";
 
 const MODES = [
+  { id: "list", label: "List" },
   { id: "deck", label: "Deck" },
   { id: "grid", label: "Grid" },
 ];
+const IDS = ["list", "deck", "grid"] as const;
+
+// A desktop opens on List, the home page's rows; a phone opens on Deck, where a thumb swipes one card at a time. The
+// teacher's own pick is remembered on the device and wins after that.
+const WIDE = "(min-width: 900px)";
+const onWidth = (l: () => void) => {
+  const m = window.matchMedia(WIDE);
+  m.addEventListener("change", l);
+  return () => m.removeEventListener("change", l);
+};
+const useWide = () => useSyncExternalStore(onWidth, () => window.matchMedia(WIDE).matches, () => true);
 
 // stage: deciding. confirm and saving: the sheet is up. leaving and dissolve: the sheet slides off, then what is left behind it
 // fades and rises away in place and the done state settles in where the cards were (ADR 0059, 0065).
@@ -29,7 +42,7 @@ const WAIT = "Could not save. Try again.";
 
 export function ReviewView() {
   const store = useTeacher();
-  const [mode, setMode] = useQueryState("mode", "deck");
+  const [mode, setMode] = useDeviceChoice("review-view", useWide() ? "list" : "deck", IDS);
   const [staged, setStaged] = useState<Record<string, Decision>>({});
   const [trail, setTrail] = useState<string[]>([]);
   const [enter, setEnter] = useState<{ id: string; dir: 1 | -1 }>();
@@ -47,6 +60,7 @@ export function ReviewView() {
   // A done state belongs to the confirm that emptied the queue, not to a later empty one.
   if (queue.length && done) setDone(undefined);
   const grid = mode === "grid";
+  const list = mode === "list";
   const pick = useCallback((r: SignupRow) => staged[r.id] ?? (grid ? fallback(r) : undefined), [staged, grid]);
   const rest = queue.filter((r) => !staged[r.id]);
   const front = rest[0];
@@ -144,14 +158,15 @@ export function ReviewView() {
 
   const send = (dir: 1 | -1) => fling.current?.fling(dir);
   useHotkeys(
-    grid
+    grid || list
       ? { "mod+enter": () => allDecided && !document.querySelector("[role=dialog]") && setPhase("confirm") }
       : { d: (e) => !e.repeat && send(1), arrowright: (e) => !e.repeat && send(1), a: (e) => !e.repeat && send(-1), arrowleft: (e) => !e.repeat && send(-1), w: (e) => !e.repeat && trail.length > 0 && back() },
     phase === "stage",
   );
 
   const switchTo = (m: string) => {
-    setMode(m);
+    if (!(IDS as readonly string[]).includes(m)) return;
+    setMode(m as (typeof IDS)[number]);
     if (m === "deck" && queue.length && queue.every((r) => staged[r.id])) setPhase("confirm");
   };
   const sheet = phase !== "stage" && phase !== "dissolve";
@@ -159,10 +174,20 @@ export function ReviewView() {
 
   return (
     <>
-      <ViewHeader crumbs={["Review"]} switcherTop switcher={phase === "stage" ? <Segmented items={MODES} value={grid ? "grid" : "deck"} onChange={switchTo} /> : undefined} />
+      <ViewHeader crumbs={["Review"]} switcherTop switcher={phase === "stage" ? <Segmented items={MODES} value={mode} onChange={switchTo} /> : undefined} />
       <div className="dissolve relative flex min-h-0 flex-1 flex-col" data-s={phase === "dissolve" ? "gone" : undefined}>
         {!queue.length ? (
           <div className="flex flex-1"><Caught done={done} /></div>
+        ) : list ? (
+          <List
+            queue={queue}
+            pick={pick}
+            set={(r, to) => {
+              setStaged((s) => (to ? { ...s, [r.id]: to } : Object.fromEntries(Object.entries(s).filter(([k]) => k !== r.id))));
+              if (!to) setTrail((t) => t.filter((x) => x !== r.id));
+            }}
+            onConfirm={() => setPhase("confirm")}
+          />
         ) : grid ? (
           <Grid
             queue={queue}
@@ -194,7 +219,8 @@ export function ReviewView() {
           saving={phase === "saving"}
           error={error}
           onConfirm={confirm}
-          onBack={grid ? () => setPhase("stage") : back}
+          backLabel={list ? "Back to list" : "Back to cards"}
+          onBack={mode === "deck" ? back : () => setPhase("stage")}
         />
       )}
     </>
