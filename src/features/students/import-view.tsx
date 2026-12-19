@@ -33,7 +33,7 @@ function print(all: string[][]): string {
   return (h % 36 ** 4).toString(36).padStart(4, "0");
 }
 
-function sheetOf(all: string[][], source: string, head = looksLikeHeader(all[0])): Sheet {
+function sheetOf(all: string[][], source: string, head = looksLikeHeader(all[0], all.slice(1))): Sheet {
   return { all, head, source, fill: "", map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [], source, fill: "" }).slice(0, 20))) };
 }
 
@@ -50,7 +50,7 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
     const mine = ++seq.current;
     latest.current = sheet;
     const rows = buildRows(bodyOf(sheet), sheet.map).map((r) => (staff ? { ...r, grade: "", role: "staff" as const } : r.grade || !sheet.fill ? r : { ...r, grade: sheet.fill }));
-    if (needs(sheet.map) || !rows.length) return setState({ kind: "ready", sheet, rows, p: null });
+    if (needs(sheet) || !rows.length) return setState({ kind: "ready", sheet, rows, p: null });
     setState((s) => (s.kind === "ready" ? { ...s, sheet, rows } : { kind: "reading" }));
     const r = await previewRoster(rows);
     if (mine !== seq.current) return;

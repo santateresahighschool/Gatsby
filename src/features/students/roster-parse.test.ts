@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { parseRoster, cells, detectColumns, looksLikeHeader, buildRows, gradeOf } from "./roster-parse.ts";
+import { parseRoster, cells, detectColumns, looksLikeHeader, buildRows, gradeOf, addressOf, nameFromEmail, hintFor } from "./roster-parse.ts";
 
 test("first, last, email, grade headers", () => {
   const rows = parseRoster("First,Last,Email,Grade\nAna,Ruiz,ana@x.org,Grade 11\nBen,Cho,ben@x.org,12th\n");
@@ -42,6 +42,49 @@ test("no header: columns found by the @", () => {
 
 test("no grade column leaves the grade empty", () => {
   assert.deepEqual(parseRoster("Name,Email\nAna,ana@x.org\n\n,\n"), [{ name: "Ana", email: "ana@x.org", grade: "" }]);
+});
+
+test("Name <email>, mailto: and trailing punctuation are all one address", () => {
+  assert.deepEqual(addressOf("Ana Ruiz <ana.ruiz@sths.example>"), { email: "ana.ruiz@sths.example", display: "Ana Ruiz" });
+  assert.deepEqual(addressOf('"Ruiz, Ana" <ana@x.org>'), { email: "ana@x.org", display: "Ruiz, Ana" });
+  assert.equal(addressOf("mailto:ana@x.org").email, "ana@x.org");
+  assert.equal(addressOf("<ana@x.org>,").email, "ana@x.org");
+  assert.equal(addressOf("ana@x.org.").email, "ana@x.org");
+  assert.deepEqual(addressOf("Ana Ruiz"), { email: "Ana Ruiz", display: "" });
+});
+
+test("a pasted Gmail style list: the display name fills a blank name, the address is clean", () => {
+  const rows = parseRoster("Ana Ruiz <ana@x.org>\nBen Cho <ben@x.org>\n");
+  assert.deepEqual(rows, [{ name: "Ana Ruiz", email: "ana@x.org", grade: "" }, { name: "Ben Cho", email: "ben@x.org", grade: "" }]);
+  const withName = parseRoster("Name,Email\nAna R,mailto:ana@x.org\n,Ben Cho <ben@x.org>");
+  assert.deepEqual(withName.map((r: { name: string; email: string }) => [r.name, r.email]), [["Ana R", "ana@x.org"], ["Ben Cho", "ben@x.org"]]);
+});
+
+test("an emails-only list gets names from the addresses", () => {
+  assert.deepEqual(parseRoster("ana.ruiz@sths.example\nben_cho27@sths.example\n"), [
+    { name: "Ana Ruiz", email: "ana.ruiz@sths.example", grade: "" },
+    { name: "Ben Cho", email: "ben_cho27@sths.example", grade: "" },
+  ]);
+  assert.equal(parseRoster("Email\nana.ruiz@sths.example")[0].name, "Ana Ruiz");
+  assert.equal(nameFromEmail("not an email"), "");
+});
+
+test("a mapped name column that is blank for a row is left blank, not made up", () => {
+  assert.equal(buildRows([["", "a@x.org"]], ["name", "email"])[0].name, "");
+});
+
+test("a names-only list has no heading row, a labelled or address-bearing one does", () => {
+  assert.equal(looksLikeHeader(["Ana Ruiz"], [["Ben Cho"], ["Cy Lee"]]), false);
+  assert.equal(looksLikeHeader(["Name"], [["Ana Ruiz"]]), true);
+  assert.equal(looksLikeHeader(["Student", "Mail Address"], [["Ana", "ana@x.org"]]), true);
+  assert.equal(looksLikeHeader(["Idris Elba"], [["Ben Cho"]]), false);
+  assert.equal(looksLikeHeader(["Ana Ruiz", "Ana Ruiz <a@x.org>"]), false);
+});
+
+test("hintFor: no email column asks for one when something looks like an address, else says there are none", () => {
+  assert.equal(hintFor(["name", "email"], []), null);
+  assert.equal(hintFor(["name", null], [["Ana", "ana@x.org"]]), "Pick the email column.");
+  assert.match(hintFor(["name"], [["Ana Ruiz"], ["Ben Cho"]]) ?? "", /^No email addresses found\. Gatsby adds students by school email\.$/);
 });
 
 test("a stray empty column and an id column are not mistaken for a name", () => {
