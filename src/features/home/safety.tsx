@@ -12,7 +12,7 @@ export function Safety() {
       <div className="flex flex-col items-center text-center">
         <LockMark className="h-24 w-auto text-ink lg:h-28" />
         <h2 id="safety-h" className="mt-8 max-w-[18ch] text-[40px] leading-[1.05] font-medium tracking-[-0.035em] text-balance lg:text-[56px]">
-          Student records stay locked.
+          We&rsquo;re committed to student privacy.
         </h2>
       </div>
       <div className="mt-12 grid gap-4 lg:mt-16 lg:grid-cols-3">

@@ -8,11 +8,11 @@ export const pill = "hit inline-flex items-center justify-center rounded-full fo
 export const inkPill = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 export const softPill = "bg-black/[0.05] text-ink hover:bg-black/[0.08]";
 
-// One door (ADR 0072): every public call to action is "Sign in"; the only other way in is an email to us.
-export function SignInLink({ className }: { className?: string }) {
+// One door (ADR 0072): every public button goes to /sign-in, labeled "Sign in" in the header and "Get started" on the page; the only other way in is an email to us.
+export function SignInLink({ className, children = "Sign in" }: { className?: string; children?: React.ReactNode }) {
   return (
     <Link href="/sign-in" className={className}>
-      Sign in
+      {children}
     </Link>
   );
 }
@@ -25,7 +25,7 @@ export function EmailUs({ className }: { className?: string }) {
   );
 }
 
-const navLink = "flex h-11 items-center px-1 font-medium text-ink-2 min-[390px]:px-2 transition-colors hover:text-ink";
+const navLink = "h-11 items-center px-2 font-medium text-ink-2 transition-colors hover:text-ink";
 
 export function SiteHeader() {
   return (
@@ -34,19 +34,17 @@ export function SiteHeader() {
         <Link href="/" aria-label="Gatsby home" className="flex h-11 items-center">
           <Wordmark className="text-[22px] min-[390px]:text-[28px]" />
         </Link>
-        <div className="-mr-1 flex items-center gap-0 text-sm min-[390px]:-mr-2 min-[390px]:gap-1 min-[390px]:text-[15px] lg:gap-6">
-          <Link href="/pricing" className={navLink}>
+        <div className="flex items-center gap-1 text-[15px] lg:gap-6">
+          <Link href="/pricing" className={cn(navLink, "hidden sm:flex")}>
             Pricing
           </Link>
-          <Link href="/guides" className={navLink}>
-            Articles
+          <Link href="/guides" className={cn(navLink, "hidden sm:flex")}>
+            Guides
           </Link>
           <Link href="/docs" className={cn(navLink, "hidden sm:flex")}>
             Docs
           </Link>
-          <Link href="/sign-in" className={cn(navLink, "text-ink")}>
-            Sign in
-          </Link>
+          <SignInLink className={cn(pill, inkPill, "ml-2 h-9 px-4 text-[15px] sm:h-10 sm:px-5")} />
         </div>
       </nav>
     </header>
@@ -58,7 +56,7 @@ export function SiteFooter() {
     <>
       <footer className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-6 px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] text-ink-2 lg:px-10">
         <a href="https://antiwhisper.com" className="py-3 hover:text-ink">
-          Made by Antiwhisper
+          A product of Antiwhisper
         </a>
         <div className="flex flex-wrap gap-x-6">
           <Link href="/docs" className="py-3 hover:text-ink">
