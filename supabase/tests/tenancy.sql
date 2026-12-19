@@ -117,6 +117,7 @@ insert into tmap values
   ('reminder_sends', 'signup_id', '(select x.school_id from public.signups x where x.id = t.signup_id)', 'sent markers, keyed by signup'),
   ('room_posters', 'room_id', '(select x.school_id from public.rooms x where x.id = t.room_id)', 'posters belong to a room'),
   ('shift_secrets', 'shift_id', '(select x.school_id from public.shifts x where x.id = t.shift_id)', 'door secrets belong to a shift'),
+  ('check_word_misses', 'shift_id', '(select x.school_id from public.shifts x where x.id = t.shift_id)', 'wrong check-in word taps belong to a shift'),
   ('my_shift_outcomes', 'signup_id', '(select x.school_id from public.signups x where x.id = t.signup_id)', 'view over a signup'),
   ('signup_clashes', 'person_id', '(select x.school_id from public.people x where x.id = t.person_id)', 'view over a person');
 -- allow-list: no school at all, and no authenticated read

@@ -75,6 +75,9 @@ export default function Body() {
           <Item value="assign people ask shift students staff" onSelect={run(() => router.push("/teacher/signups?assign=1"))}>
             Assign people to a shift
           </Item>
+          <Item value="check-in word picture show door no qr" onSelect={run(() => router.push("/teacher/signups?word=1"))}>
+            Check-in word
+          </Item>
           <Item value="import roster students csv paste" onSelect={run(() => router.push("/teacher/students/import"))}>
             Import roster
           </Item>

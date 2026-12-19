@@ -21,6 +21,9 @@ const ERRORS: Record<string, string> = {
   waitlisted: "You're on the waitlist for this shift. Ask at the door.",
   no_shift: "No shift is open here right now.",
   offline: "You're offline. Your scan wasn't sent.",
+  wrong_word: "That isn't the picture on the screen.",
+  no_word: "No picture is up yet. Ask your adviser.",
+  paused: "Check-in is paused. Ask your adviser.",
 };
 const FALLBACK = "That scan didn't go through. Scan the screen again.";
 
