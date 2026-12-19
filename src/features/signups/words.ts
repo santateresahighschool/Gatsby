@@ -26,3 +26,6 @@ const WORDS: Record<string, string> = {
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const wordsFor = (reason: string, fallback = "Could not save. Try again.") => WORDS[reason] ?? fallback;
 export const say = (e: unknown, fallback?: string) => wordsFor(e instanceof Error ? e.message : "", fallback);
+
+// A row that already matched what the teacher asked for is a done job, not a refusal: undo and redo replays land here.
+export const refused = <S extends { reason: string }>(skipped: S[]): S[] => skipped.filter((s) => s.reason !== "no_change");
