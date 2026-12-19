@@ -2,13 +2,13 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { addDays, dayShort, weekdayShort } from "@/lib/time";
 import { createShifts as saveShifts, undoShifts } from "@/features/calendar/actions";
+import { expand, headsUp, span, type Series } from "@/features/calendar/series";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
 import { useWrites } from "./use-writes";
 
-export type Series = "none" | "weekly" | "tuth";
+export type { Series };
 export type Draft = {
   title: string;
   date: string;
@@ -56,17 +56,6 @@ export function useTeacher() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useTeacher outside TeacherProvider");
   return v;
-}
-
-function expand(d: Draft): string[] {
-  if (d.series === "none") return [d.date];
-  if (d.series === "weekly") return [0, 1, 2, 3].map((i) => addDays(d.date, i * 7));
-  const out: string[] = [];
-  for (let i = 0; i < 28 && out.length < 6; i++) {
-    const day = addDays(d.date, i);
-    if (["Tue", "Thu"].includes(weekdayShort(day))) out.push(day);
-  }
-  return out;
 }
 
 export function TeacherProvider({
@@ -131,7 +120,7 @@ export function TeacherProvider({
   const createShifts = useCallback((d: Draft) => {
     const title = d.title.trim();
     // `mine` is what this write put on screen; a save swaps its temporary ids for the real ones, so Undo and Redo keep finding them.
-    let mine: Shift[] = expand(d).map((date) => ({
+    let mine: Shift[] = expand(d.date, d.series).map((date) => ({
       id: `sh-new-${++counter.current}`,
       eventId: "",
       title,
@@ -147,7 +136,7 @@ export function TeacherProvider({
     const first = mine[0].id;
     let batch = "";
     void write({
-      label: mine.length === 1 ? `Created ${title}` : `Created ${mine.length} shifts`,
+      label: mine.length === 1 ? `Created ${title}` : `Created ${mine.length} shifts, ${span(dates)}`,
       key: `shifts:${first}:create`,
       fail: mine.length === 1 ? `Could not create ${title}` : `Could not create ${mine.length} shifts`,
       apply: () => {
@@ -172,7 +161,8 @@ export function TeacherProvider({
           setMade((cur) => cur.map((s) => next.get(s.id) ?? s));
           mine = mine.map((s) => next.get(s.id)!);
         }
-        if (r.noSchoolDates.length) toast.info(`Heads up: ${r.noSchoolDates.map(dayShort).join(", ")} ${r.noSchoolDates.length === 1 ? "is a no-school day" : "are no-school days"}.`);
+        const note = headsUp(r.noSchoolDates, r.minimumDays);
+        if (note) toast.info(note);
         return { ok: true };
       },
       undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),

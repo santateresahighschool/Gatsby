@@ -94,6 +94,16 @@ export const signInHref = (path: string | null | undefined) => {
   return next && next !== "/" ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in";
 };
 
+// What /not-on-roster says for a ?why=. Only the two codes that mean "this email has no school" get the join-or-start fork;
+// anything else, a timeout included, is a failed sign-in, so nobody is invited to start a duplicate school over it.
+export type RosterWhy = "fork" | "pending" | "disabled" | "email_already_claimed" | "error";
+export function rosterWhy(why: string | null | undefined): RosterWhy {
+  if (!why || why === "domain_not_allowed" || why === "not_on_roster" || why === "scan") return "fork";
+  if (why === "account_disabled") return "disabled";
+  if (why === "pending" || why === "disabled" || why === "email_already_claimed") return why;
+  return "error";
+}
+
 // The sign-in heading follows what the person was doing when they were sent here (#5).
 export function signInHeading(next: string | null | undefined): { title: string; sub: string } {
   const path = cleanNext(next) ?? "";

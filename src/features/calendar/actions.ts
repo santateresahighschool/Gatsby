@@ -5,7 +5,7 @@ import { createOnDates, undoSchedule } from "@/db/schedule";
 import type { CreditRule } from "@/db/types";
 
 export type NewShifts = { title: string; dates: string[]; start: string; end: string; capacity: number; location: string; creditRule: CreditRule };
-export type Made = { ok: true; eventId: string; shiftIds: string[]; noSchoolDates: string[] } | { ok: false; error: string };
+export type Made = { ok: true; eventId: string; shiftIds: string[]; noSchoolDates: string[]; minimumDays: string[] } | { ok: false; error: string };
 export type Undone = { ok: true } | { ok: false; error: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +30,7 @@ export async function createShifts(requestId: string, n: NewShifts): Promise<Mad
   try {
     const r = await createOnDates({ batchId: requestId, title: n.title, dates: n.dates, location: n.location, roles, creditRule: n.creditRule });
     revalidatePath("/shifts");
-    return { ok: true, eventId: r.eventId, shiftIds: r.shiftIds, noSchoolDates: r.noSchoolDates };
+    return { ok: true, eventId: r.eventId, shiftIds: r.shiftIds, noSchoolDates: r.noSchoolDates, minimumDays: r.minimumDays };
   } catch (e) {
     return { ok: false, error: say(e, "Could not create the shift. Try again.") };
   }

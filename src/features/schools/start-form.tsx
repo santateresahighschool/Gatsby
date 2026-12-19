@@ -96,7 +96,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         <label htmlFor="start-school" className={label}>
           School name
         </label>
-        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} placeholder={placeholder} value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(e.target.value.trim() ? suggestSlug(e.target.value) : ""); }} className={field} />
+        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} placeholder={placeholder} value={name} onChange={(e) => { setName(e.target.value); setError(""); if (!slugTouched) setSlug(e.target.value.trim() ? suggestSlug(e.target.value) : ""); }} className={field} />
       </div>
       <div className="flex min-h-9 flex-col gap-1">
         {showField ? (
@@ -105,7 +105,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
               Your school&apos;s web address
             </label>
             <div className="relative">
-              <input id="start-address" autoFocus={editing} onFocus={() => setEditing(true)} name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
+              <input id="start-address" autoFocus={editing} onFocus={() => setEditing(true)} name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setError(""); setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
               {root && <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-ink-3">.{root}</span>}
             </div>
             {(slugState === "taken" || slugState === "bad") && (
@@ -139,7 +139,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         <label htmlFor="start-timezone" className={label}>
           Time zone
         </label>
-        <TimezoneField id="start-timezone" value={picked} onChange={setPicked} />
+        <TimezoneField id="start-timezone" value={picked} onChange={(z) => { setPicked(z); setError(""); }} />
       </div>
       <label className="flex items-start gap-3 py-1 text-base text-ink-2">
         <input id="start-attest" type="checkbox" checked={attest} onChange={(e) => { setAttest(e.target.checked); setError(""); }} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />

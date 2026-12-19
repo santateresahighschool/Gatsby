@@ -346,6 +346,15 @@ html[data-splashed] .splash:not(.splash-out) {
   .teacher [class*="sticky"] { position: static !important; }
 }
 
+/* The join poster (qr-poster.tsx) is on the page only while it prints, and then it is the only thing printed, on a portrait sheet. */
+.qr-poster { display: none; }
+@page poster { size: portrait; margin: 14mm; }
+@media print {
+  body:has(.qr-poster) > *:not(.qr-poster) { display: none !important; }
+  .qr-poster { display: flex; page: poster; flex-direction: column; align-items: center; justify-content: center; gap: 10mm; min-height: 250mm; text-align: center; font-family: inherit; }
+  .qr-poster-code { width: 120mm; height: 120mm; }
+}
+
 /* On a phone a toast would cover the buttons of an open sheet, so while one is open it rides at the top. */
 @media (max-width: 899px) {
   body:has([data-vaul-drawer][data-state="open"]) [aria-live="polite"] {
