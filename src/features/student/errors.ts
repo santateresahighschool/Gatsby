@@ -35,9 +35,9 @@ const COPY: Record<Reason, string> = {
   not_a_student: "Only students can sign up.",
   requests_off: "Your teacher turned this off.",
   already_disputed: "You already reported this one.",
-  already_credited: "These hours are already credited.",
+  already_credited: "These hours already count.",
   shift_not_started: "This shift has not started yet.",
-  waitlisted_cannot_attend: "You were on the waitlist for this shift.",
+  waitlisted_cannot_attend: "You were on the waitlist, so no hours.",
   offline: "Not saved. You're offline.",
   error: "Not saved. Try again.",
 };
