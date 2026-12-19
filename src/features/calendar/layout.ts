@@ -1,5 +1,6 @@
 import type { ShiftWithCounts } from "@/db/types";
-import { minutes } from "@/lib/time";
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { minutes } from "../../lib/time.ts";
 
 export type Placed = { shift: ShiftWithCounts; lane: number; lanes: number };
 
