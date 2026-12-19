@@ -46,6 +46,18 @@ export async function batchItems(batchId: string): Promise<BatchItem[]> {
   });
 }
 
+// Who the database moved up from the waitlist because this batch freed seats: promotions share the batch's transaction time.
+export async function promotedBy(batchId: string, signupIds: string[]): Promise<string[]> {
+  const supabase = await createClient();
+  const { data: batch } = await supabase.from("batches").select("created_at").eq("id", batchId).single();
+  if (!batch) return [];
+  const shifts = must(await supabase.from("signups").select("shift_id").in("id", signupIds));
+  const rows = must(
+    await supabase.from("signups").select("id").in("shift_id", [...new Set(shifts.map((s) => s.shift_id))]).eq("state", "active").eq("slot", "confirmed").gte("promoted_at", batch.created_at),
+  );
+  return rows.map((r) => r.id);
+}
+
 // Both times are absolute; out null leaves the shift open. The database refuses a missing check-in.
 export async function setSession(signupId: string, checkedIn: string, checkedOut: string | null): Promise<void> {
   const supabase = await createClient();
