@@ -68,9 +68,11 @@ export function WaitingRow({ count }: { count: number }) {
   return (
     <div className="flex min-h-9 items-center gap-3 border-b border-line px-4 max-[899px]:min-h-14 max-[899px]:text-[16px]">
       <Glyph state="review" />
-      <span className="min-w-0 flex-1 truncate">{count} waiting.</span>
+      <span className="min-w-0 flex-1 truncate">
+        {count === 1 ? "1 staff member asked to join your school." : `${count} staff members asked to join your school.`}
+      </span>
       <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
-        Approve
+        Review
       </Button>
     </div>
   );
