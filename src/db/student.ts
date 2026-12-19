@@ -2,9 +2,9 @@
 import "server-only";
 import { cache } from "react";
 import { getMe, requirePerson } from "@/features/auth/session";
-import type { Visit } from "@/features/student/check-in-result";
+import type { NextShift, Visit } from "@/features/student/check-in-result";
 import { createClient } from "@/lib/supabase/server";
-import { local } from "@/lib/time";
+import { clock, local } from "@/lib/time";
 
 const me = cache(async () => {
   const [person, supabase, mine] = await Promise.all([requirePerson(), createClient(), getMe()]);
@@ -34,10 +34,12 @@ export const getMyLiveShift = cache(async (): Promise<{ id?: string; title: stri
 });
 
 // My open session from today, else my latest session today, plus this term's total.
-export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; liveId?: string; total: number; goal: number }> {
+export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; liveId?: string; next?: NextShift; total: number; goal: number }> {
   const { person, supabase, school } = await me();
   const tz = school.timezone;
-  const [sessions, hours, live] = await Promise.all([
+  const opensMin = Number(school.checkin_opens_minutes ?? 0);
+  const now = Date.now();
+  const [sessions, hours, live, later] = await Promise.all([
     supabase
       .from("sessions")
       .select("checked_in_at, checked_out_at, shifts(starts_at, ends_at, events(title, location))")
@@ -46,8 +48,23 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
       .limit(10),
     supabase.from("person_hours").select("hours").eq("person_id", person.id).maybeSingle(),
     getMyLiveShift(),
+    // My soonest confirmed shift that has not opened for check-in yet, so a too-early scan can say when it will.
+    supabase
+      .from("signups")
+      .select("shifts!inner(starts_at, ends_at, events(title, location))")
+      .eq("person_id", person.id)
+      .eq("state", "active")
+      .eq("slot", "confirmed")
+      .gt("shifts.starts_at", new Date(now + opensMin * 60_000).toISOString())
+      .lt("shifts.starts_at", new Date(now + 24 * 3_600_000).toISOString()),
   ]);
-  const today = local(Date.now(), tz).date;
+  const today = local(now, tz).date;
+  const soonest = ((later.data ?? []) as unknown as Joined[])
+    .filter((r) => r.shifts && local(r.shifts.starts_at, tz).date === today)
+    .sort((a, b) => a.shifts!.starts_at.localeCompare(b.shifts!.starts_at))[0]?.shifts;
+  const next: NextShift | undefined = soonest
+    ? { title: soonest.events?.title ?? "Shift", opens: clock(local(new Date(soonest.starts_at).getTime() - opensMin * 60_000, tz).time, true) }
+    : undefined;
   const rows = ((sessions.data ?? []) as unknown as (Joined & { checked_in_at: string; checked_out_at: string | null })[]).filter(
     (s) => local(s.checked_in_at, tz).date === today,
   );
@@ -58,7 +75,7 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
     inTime: local(s.checked_in_at, tz).time,
     minutes: s.checked_out_at ? (new Date(s.checked_out_at).getTime() - new Date(s.checked_in_at).getTime()) / 60_000 : null,
   };
-  return { visit, live: live?.title, liveId: live?.id, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
+  return { visit, live: live?.title, liveId: live?.id, next, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
 }
 
 // TODO(F3): move onto call() and Result when core.ts lands.
