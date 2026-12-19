@@ -44,8 +44,8 @@ export const TOUR_STEPS: TourStep[] = [
     clip: "add-students",
     href: "/teacher/students",
     behindMore: true,
-    line: "Students are your roster and every person's hours. Press G then U, or click it.",
-    phoneLine: "Students are your roster and every person's hours. Tap More, then Students.",
+    line: "People is your roster and every person's hours. Press G then U, or click it.",
+    phoneLine: "People is your roster and every person's hours. Tap More, then People.",
     done: { route: "/teacher/students" },
   },
   {
