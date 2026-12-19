@@ -7,7 +7,7 @@ import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { clock, dayShort, hours } from "@/lib/time";
 import { credit } from "./review-card";
-import { FLAG, missing, type Decision } from "./stage";
+import { cleanOpen, FLAG, missing, type Decision } from "./stage";
 import { useMod } from "@/lib/device";
 
 // One row per signup, the way the home page shows Review: who, when, how long, and the two marks on the right. A mark only stages
@@ -18,14 +18,17 @@ export function List({
   pick,
   set,
   onConfirm,
+  onMarkClean,
 }: {
   queue: SignupRow[];
   pick: (r: SignupRow) => Decision | undefined;
   set: (r: SignupRow, to: Decision | undefined) => void;
   onConfirm: () => void;
+  onMarkClean: (rows: SignupRow[]) => void;
 }) {
   const mod = useMod();
   const left = queue.filter((r) => !pick(r)).length;
+  const clean = cleanOpen(queue, pick);
   return (
     <div className="flex min-h-0 flex-1 flex-col max-[899px]:pb-24">
       <ul className="scroll-y flex-1 px-5 min-[900px]:px-4">
@@ -33,9 +36,14 @@ export function List({
           <Row key={r.id} r={r} state={pick(r)} set={(to) => set(r, to)} />
         ))}
       </ul>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-5 pt-2 pb-2 min-[900px]:px-4 min-[900px]:pt-3 min-[900px]:pb-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line px-5 pt-2 pb-2 min-[900px]:flex-nowrap min-[900px]:px-4 min-[900px]:pt-3 min-[900px]:pb-4">
+        {clean.length > 0 && (
+          <Button variant="quiet" onClick={() => onMarkClean(clean)} className="h-11 w-full border border-line text-[15px] min-[900px]:order-2 min-[900px]:ml-auto min-[900px]:h-8 min-[900px]:w-auto min-[900px]:text-[13px]">
+            Mark clean rows present ({clean.length})
+          </Button>
+        )}
         <span aria-live="polite" className="num text-[15px] text-ink-3 min-[900px]:text-[13px]">{left > 0 ? `${left} left` : ""}</span>
-        <Button variant="primary" size="md" onClick={onConfirm} disabled={left > 0} className="max-[899px]:h-11 max-[899px]:px-5 max-[899px]:text-[15px]">
+        <Button variant="primary" size="md" onClick={onConfirm} disabled={left > 0} className="min-[900px]:order-3 max-[899px]:h-11 max-[899px]:px-5 max-[899px]:text-[15px]">
           Confirm {queue.length}
           <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">{mod}↵</Kbd>
         </Button>

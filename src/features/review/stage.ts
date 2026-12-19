@@ -10,6 +10,41 @@ export const FLAG = { auto_closed: "Auto-closed", poster: "Poster code" } as con
 export const fallback = (r: Pick<SignupRow, "flag" | "attendance">): Decision | undefined =>
   r.flag ? undefined : missing(r) ? "absent" : "present";
 
+// The open rows the grid would lean present on (no flag, a check-out on file), which "Mark clean rows present" stages in one tap.
+// Flagged and missing-checkout rows are never in it: those are the ones a teacher has to look at.
+export const cleanOpen = <R extends Pick<SignupRow, "flag" | "attendance">>(rows: R[], pick: (r: R) => Decision | undefined) =>
+  rows.filter((r) => !pick(r) && fallback(r) === "present");
+
+// A row the server refused, with its own reason; the toast names who and why so the teacher knows what to fix.
+export type Skipped = { id: string; reason: string };
+const WHY: Record<string, string> = { shift_not_started: "the shift has not started", shift_cancelled: "the shift was cancelled", not_a_teacher: "admins only" };
+export const skipWhy = (reason: string) => WHY[reason] ?? "the server said no";
+export function skipLine(rows: { id: string; student: { name: string } }[], skipped: Skipped[]) {
+  const who = skipped.map((s) => ({ name: rows.find((r) => r.id === s.id)?.student.name ?? "A student", why: skipWhy(s.reason) }));
+  const shown = who.slice(0, 3).map((w) => `${w.name} (${w.why})`);
+  const more = who.length - shown.length;
+  return `Not saved, still in Review: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
+}
+
+// Marks and hours changes survive leaving Review mid-way: they sit in sessionStorage for the tab, and only rows still in the queue come back.
+export const packMarks = (staged: Record<string, Decision>, tweaks: Record<string, unknown>) => JSON.stringify({ staged, tweaks });
+export function unpackMarks<T extends { delta: number; reason: string }>(raw: string | null, ids: string[]) {
+  let v: { staged?: Record<string, unknown>; tweaks?: Record<string, unknown> } | null = null;
+  try {
+    v = raw ? JSON.parse(raw) : null;
+  } catch {}
+  if (!v || typeof v !== "object") return undefined;
+  const open = new Set(ids);
+  const staged: Record<string, Decision> = {};
+  const tweaks: Record<string, T> = {};
+  for (const [id, d] of Object.entries(v.staged ?? {})) if (open.has(id) && (d === "present" || d === "absent")) staged[id] = d;
+  for (const [id, t] of Object.entries(v.tweaks ?? {})) {
+    const x = t as T | null;
+    if (staged[id] && x && typeof x.delta === "number" && typeof x.reason === "string") tweaks[id] = x;
+  }
+  return Object.keys(staged).length ? { staged, tweaks } : undefined;
+}
+
 // Confirming sends two batches (present, absent), each claimed by its own id. The second id is the request id with its last
 // hex digit flipped, so a replay after the network dropped sends the very same two ids and the server skips work it already did; a fresh Retry from the sheet gets new ids and is safe because rows already marked come back as no change.
 export function pairId(id: string): string {
