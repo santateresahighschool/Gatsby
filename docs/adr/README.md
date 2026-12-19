@@ -76,3 +76,4 @@
 - [0079 The teacher who pasted the Canvas token holds the connection, picks the assignment and decides who sends grades](0079-canvas-token-holder.md)
 - [0080 AGENTS.md is a short router, and token rules for agents are standing repo rules](0080-lean-agent-context.md)
 - [0081 The mark is a two-piece S, and its animations close the two pieces together](0081-two-piece-s-mark.md)
+- [0083 Wave 5 product defaults: what Josh chose for adding, reviewing, calendar edits, signups, ledger and the kiosk PIN](0083-wave-5-product-defaults.md)
