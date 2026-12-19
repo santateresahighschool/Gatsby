@@ -110,3 +110,29 @@ test("period and group columns are recognised and never become a name or grade",
   const d = detectColumns(["Name", "Email", "Period", "Table Group"], [["Ana Ruiz", "ana@x.org", "5", "A"]]);
   assert.deepEqual(d.map((x: { field: string | null }) => x.field), ["name", "email", "period", "group"]);
 });
+
+test("a parent or guardian column is never mapped, whatever else its heading says", () => {
+  const d = detectColumns(["Student", "Parent Email", "Guardian Name", "Mom's Email", "ParentEmail", "Emergency Contact", "Grade"], [["Ana Ruiz", "p@gmail.com", "Rosa Ruiz", "m@gmail.com", "q@gmail.com", "555", "10"]]);
+  assert.deepEqual(d.map((x: { field: string | null }) => x.field), ["name", null, null, null, null, null, "grade"]);
+  assert.ok(d.every((x: { field: string | null; confidence: number }) => x.field !== null || x.confidence === 1 || x.confidence === 0.2));
+});
+
+test("a student email beside a parent email keeps the student's", () => {
+  const rows = parseRoster("Student,Email,Parent Email\nAna Ruiz,ana@sths.example,mom@gmail.com");
+  assert.deepEqual(rows, [{ name: "Ana Ruiz", email: "ana@sths.example", grade: "" }]);
+});
+
+test("an unquoted Ruiz, Ana shifts the columns; the addresses and names are still found", () => {
+  const rows = parseRoster("Name,Email,Grade\nRuiz, Ana,ana@sths.example,10\nCho, Ben,ben@sths.example,11\n");
+  assert.deepEqual(rows, [
+    { name: "Ana Ruiz", email: "ana@sths.example", grade: "10" },
+    { name: "Ben Cho", email: "ben@sths.example", grade: "11" },
+  ]);
+});
+
+test("realign leaves a healthy file and a file with no addresses alone", () => {
+  const ok = detectColumns(["Name", "Email"], [["Ana", "a@x.org"], ["Ben", "b@x.org"]]);
+  assert.deepEqual(ok.map((x: { field: string | null }) => x.field), ["name", "email"]);
+  const none = detectColumns(["Name", "Email"], [["Ana", "ana"], ["Ben", "ben"]]);
+  assert.deepEqual(none.map((x: { field: string | null }) => x.field), ["name", "email"]);
+});
