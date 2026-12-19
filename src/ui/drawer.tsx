@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { lazyIdle } from "@/lib/lazy";
 import { Dialog } from "./dialog";
+import { SheetLoading } from "./sheet-loading";
 
 export type SheetProps = {
   open: boolean;
@@ -13,7 +14,7 @@ export type SheetProps = {
   flush?: boolean;
 };
 
-const Impl = lazyIdle<SheetProps>(() => import("./sheet-impl"));
+const Impl = lazyIdle<SheetProps>(() => import("./sheet-impl"), (p) => (p.open ? <SheetLoading /> : null));
 
 // A floating sheet over a dimmed page, not a full-height modal (Linear mobile). The drawer library loads after first paint.
 export function Sheet(props: SheetProps) {

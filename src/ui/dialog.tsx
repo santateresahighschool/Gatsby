@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { lazyIdle } from "@/lib/lazy";
+import { SheetLoading } from "./sheet-loading";
 
 export type DialogProps = {
   open: boolean;
@@ -15,7 +16,7 @@ export type DialogProps = {
   close?: boolean;
 };
 
-const Impl = lazyIdle<DialogProps>(() => import("./dialog-impl"));
+const Impl = lazyIdle<DialogProps>(() => import("./dialog-impl"), (p) => (p.open ? <SheetLoading /> : null));
 
 // The dialog library loads after first paint, not with the page, and nothing mounts until a dialog first opens.
 export function Dialog(props: DialogProps) {
