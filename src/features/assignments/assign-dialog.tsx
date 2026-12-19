@@ -69,7 +69,7 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
   const [previous, setPrevious] = useState<{ date: string; ids: string[] } | null>(null);
   const [cur, setCur] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
-  const { signups } = useTeacher();
+  const { signups, addToShift } = useTeacher();
   // People already signed up (a seat or the waitlist) are on the shift: asking them again would only text someone who said yes.
   const onShift = useMemo(() => new Set(signups.filter((r) => r.shiftId === shift.id).map((r) => r.studentId)), [signups, shift.id]);
 
@@ -139,6 +139,16 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
       undoCommit: async () => (made.length ? unassign(made) : { ok: true }),
     });
   }
+
+  // "Add to shift" puts the picked people on it now (no text, no answer to wait for); the board's own write does the seats, the waitlist and the Undo toast.
+  function addNow() {
+    const ids = [...picked];
+    if (!ids.length) return;
+    choose(new Set());
+    addToShift(ids, shift.id);
+  }
+  const left = Math.max(0, shift.capacity - shift.filled);
+  const overflow = Math.max(0, picked.size - left);
 
   function withdraw(a: Assigned) {
     let id = a.id;
@@ -267,9 +277,17 @@ function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => voi
           This asks {picked.size} people, and texts the ones who opted in.
         </p>
       )}
+      {overflow > 0 && (
+        <p role="status" className="px-4 pb-1 text-ink-2 max-[899px]:px-5 max-[899px]:text-[15px]">
+          {left === 0 ? `This shift is full, so Add to shift puts ${picked.size === 1 ? "them" : `all ${picked.size}`} on the waitlist.` : `${left} ${left === 1 ? "seat is" : "seats are"} left, so Add to shift seats ${left} and waitlists ${overflow}.`}
+        </p>
+      )}
       <div className="flex items-center justify-end gap-3 p-3 max-[899px]:p-5">
         <Button variant="quiet" size="sheet" onClick={onClose} className="max-[899px]:w-auto">
           Done
+        </Button>
+        <Button variant="outline" size="sheet" disabled={picked.size === 0} onClick={addNow}>
+          Add to shift
         </Button>
         <Button variant="primary" size="sheet" disabled={picked.size === 0} onClick={send}>
           {picked.size ? `${sure ? "Yes, ask" : "Ask"} ${picked.size}` : "Ask"}
