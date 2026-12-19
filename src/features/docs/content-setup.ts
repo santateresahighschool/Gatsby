@@ -25,7 +25,7 @@ export const SETUP: Doc[] = [
       {
         heading: "Invite students and staff",
         body: [
-          "The home page of the console opens with a Set up checklist of five steps: add students, share the student link, connect Canvas, invite staff and make your first shift. Each has its button right there.",
+          "The home page of the console opens with a Set up checklist of three steps: add students, make your first shift and share the student link, with Connect Canvas and Invite staff as optional extras below. Each has its button right there, and the list goes away once the three are done and every student on the roster has joined.",
           "Links live in Settings under Invite. There is one link for students and one for staff, each with Copy and Rotate. Rotate kills the old link and makes a new one, which is what you do if a link ends up somewhere it should not be.",
         ],
         steps: [
