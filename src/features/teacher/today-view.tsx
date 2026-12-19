@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
-import { AppWindow } from "lucide-react";
+import { Monitor } from "lucide-react";
 import { openKioskWindow } from "@/features/kiosk/kiosk-menu";
 import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
@@ -118,7 +118,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                         onClick={() => openKioskWindow(s.id)}
                         className="relative z-10 ml-1 flex items-center rounded-control px-1.5 text-ink-3 hover:bg-line hover:text-ink"
                       >
-                        <AppWindow size={14} strokeWidth={1.5} />
+                        <Monitor size={14} strokeWidth={1.5} />
                       </button>
                     )}
                   </span>

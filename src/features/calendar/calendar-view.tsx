@@ -106,6 +106,7 @@ export function CalendarView() {
     <>
       <ViewHeader
         crumbs={["Calendar", weekLabel(start)]}
+        switcherTop
         switcher={
           <div className="flex items-center gap-0.5">
             <Tip label="Previous week">
@@ -115,7 +116,7 @@ export function CalendarView() {
             </Tip>
             {!thisWeek && (
               <Tip label="This week">
-                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
+                <Button onClick={() => setStart(weekStart(now.date))} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px] max-[359px]:hidden">Today</Button>
               </Tip>
             )}
             <Tip label="Next week">
@@ -184,12 +185,14 @@ export function CalendarView() {
                 />
               )}
               {byDay[i].map(({ shift, lane, lanes }) => (
-                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} />
+                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} nowMin={nowMin} />
               ))}
               {d === now.date && nowMin >= TOP && nowMin <= BOTTOM && (
-                <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10 h-px bg-accent" style={{ top: px(nowMin, span) }}>
-                  <span className="absolute -top-[3px] -left-[4px] size-[7px] rounded-full bg-accent" />
-                </div>
+                // The line runs under the blocks, and the live block draws its own behind its text, so no title reads as struck through.
+                <>
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 z-0 h-px bg-accent" style={{ top: px(nowMin, span) }} />
+                  <span aria-hidden className="pointer-events-none absolute -left-[4px] z-10 size-[7px] rounded-full bg-accent" style={{ top: px(nowMin, span) - 3 }} />
+                </>
               )}
             </div>
           ))}
@@ -237,20 +240,21 @@ function Agenda({ days, byDay }: { days: string[]; byDay: Placed[][] }) {
   );
 }
 
-function Block({ shift, lane, lanes, span }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span }) {
+function Block({ shift, lane, lanes, span, nowMin }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span; nowMin: number }) {
   const sc = useSchoolClock();
   const top = px(minutes(shift.start), span);
   const bottom = px(endMin(shift), span);
   const height = Math.max(20, bottom - top - 1);
   const live = sc.isLive(shift.date, shift.start, shift.end);
   const done = sc.isPast(shift.date, shift.end);
+  const nowAt = live ? px(nowMin, span) - top : -1;
+  const behind = live && "-mx-2 bg-wash px-2";
   return (
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=all`}
       className={cn(
         "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg px-2 py-1 text-[12px] leading-4 transition-colors",
-        live ? "bg-wash" : "bg-panel hover:bg-hover",
-        done && "text-ink-3",
+        live ? "bg-wash" : done ? "border border-line bg-bg text-ink-2 hover:bg-hover" : "bg-panel hover:bg-hover",
       )}
       style={{
         top,
@@ -259,13 +263,14 @@ function Block({ shift, lane, lanes, span }: { shift: ShiftWithCounts; lane: num
         width: `${100 / lanes}%`,
       }}
     >
-      <span className="flex items-start justify-between gap-1.5">
+      {nowAt >= 0 && nowAt < height && <span aria-hidden className="absolute inset-x-0 h-px bg-accent" style={{ top: nowAt }} />}
+      <span className={cn("relative flex items-start justify-between gap-1.5", behind)}>
         <span className={cn("font-medium", height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent")}>{shift.title}</span>
         <span className="num shrink-0 text-ink-3">
           {shift.filled}/{shift.capacity}
         </span>
       </span>
-      <span className="num truncate text-ink-3">{range(shift.start, shift.end)}</span>
+      <span className={cn("num relative truncate text-ink-3", behind)}>{range(shift.start, shift.end)}</span>
     </Link>
   );
 }
