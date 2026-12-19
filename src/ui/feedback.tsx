@@ -54,15 +54,21 @@ export function InlineError({ reason, onRetry, className }: { reason: string; on
 }
 
 // One line, plus the action and its key: "No shifts yet. Press C."
-export function Empty({ children, action, k, onAction, className }: { children: React.ReactNode; action?: string; k?: string; onAction?: () => void; className?: string }) {
+// `also` is a second button beside the first.
+export function Empty({ children, action, k, onAction, also, className }: { children: React.ReactNode; action?: string; k?: string; onAction?: () => void; also?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("m-auto flex flex-col items-center gap-3 py-10 text-center text-[13px] text-ink-3 max-[899px]:text-[15px]", className)}>
       <p>{children}</p>
-      {action && onAction && (
-        <Button variant="outline" onClick={onAction} className="max-[899px]:h-11 max-[899px]:px-4">
-          {action}
-          {k && <Kbd className="max-[899px]:hidden">{k}</Kbd>}
-        </Button>
+      {((action && onAction) || also) && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {action && onAction && (
+            <Button variant="outline" onClick={onAction} className="max-[899px]:h-11 max-[899px]:px-4">
+              {action}
+              {k && <Kbd className="max-[899px]:hidden">{k}</Kbd>}
+            </Button>
+          )}
+          {also}
+        </div>
       )}
     </div>
   );

@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import type { GroupWithMembers, StaffRow } from "@/db/types";
 import { Chip, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
 import { Empty as Start } from "@/ui/feedback";
+import { copy } from "@/features/teacher/setup-checklist";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { useListNav } from "@/features/teacher/use-list-nav";
@@ -18,6 +19,7 @@ import { notJoined, notJoinedCount } from "./joined";
 import { StaffList } from "./staff-list";
 import { GroupBand, NewGroup } from "./group-band";
 import { useGroups } from "./use-groups";
+import { noRowsLine } from "./empty-copy";
 
 // Phones get narrow number columns on the 20px gutter, and the behind-pace view trades Rank for Gap so the name keeps its room.
 const GRID = "grid items-center gap-3 px-4 max-[899px]:px-5";
@@ -28,7 +30,7 @@ const cols = (behind: boolean) =>
 // One decimal everywhere in the list, so the column lines up.
 const tenth = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
-export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: StaffRow[]; groups?: GroupWithMembers[] }) {
+export function StudentsView({ staff = [], groups: fromServer = [], studentToken }: { staff?: StaffRow[]; groups?: GroupWithMembers[]; studentToken?: string }) {
   const { students } = useTeacher();
   const router = useRouter();
   const [tab, setTab] = useQueryState("tab", "students");
@@ -135,11 +137,21 @@ export function StudentsView({ staff = [], groups: fromServer = [] }: { staff?: 
           <span className={cn("text-right", behind && "max-[899px]:hidden")}>Rank</span>
         </div>
         {students.length === 0 && (
-          <Start action="Import roster" onAction={() => router.push("/teacher/students/import")}>
+          <Start
+            action="Import roster"
+            onAction={() => router.push("/teacher/students/import")}
+            also={
+              studentToken && (
+                <Button variant="outline" onClick={() => void copy(studentToken)} className="max-[899px]:h-11 max-[899px]:px-4">
+                  Copy student link
+                </Button>
+              )
+            }
+          >
             No students yet.
           </Start>
         )}
-        {students.length > 0 && rows.length === 0 && <Empty>No students match.</Empty>}
+        {students.length > 0 && rows.length === 0 && <Empty>{noRowsLine(behind, !!(q.trim() || gradeOn || groupOn))}</Empty>}
         {rows.map((s) => (
           <Link
             key={s.id}
