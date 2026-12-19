@@ -13,7 +13,7 @@ import type { ShiftWithCounts } from "@/db";
 import { useFlag } from "@/features/settings/use-flags";
 import { drop, signUp, type DropResult, type SignUpResult } from "./actions";
 import { ordinal, retryable, say, type Reason } from "./errors";
-import { FLUSH_SHEET, dayHeading, lengthLabel } from "./fmt";
+import { FLUSH_SHEET, dayHeading } from "./fmt";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
 
@@ -174,8 +174,8 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
         {idle && <p className="num pt-4 text-ink-2">{idle}</p>}
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3 min-[900px]:pt-6 min-[900px]:pb-3">{dayHeading(date, sc.tz)}</h2>
-            <div className="min-[900px]:grid min-[900px]:grid-cols-3 min-[900px]:gap-3">
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayHeading(date, sc.tz)}</h2>
+            <div className="min-[900px]:max-w-[720px]">
               {items.map((s) => {
                 const { m, left } = state(s);
                 const full = !m && left <= 0;
@@ -184,33 +184,31 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
                     key={s.id}
                     onClick={() => setOpenId(s.id)}
                     className={cn(
-                      "flex min-h-16 w-full items-center gap-3.5 text-left active:opacity-60 min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:items-stretch min-[900px]:justify-between min-[900px]:gap-4 min-[900px]:rounded-sheet min-[900px]:border min-[900px]:border-line min-[900px]:p-4 min-[900px]:transition-colors min-[900px]:hover:bg-panel",
-                      m?.slot === "confirmed" && "min-[900px]:border-accent",
-                      full && "text-ink-3 min-[900px]:text-ink",
+                      "flex min-h-16 w-full items-center gap-3.5 py-2 text-left active:opacity-60 max-[259px]:flex-wrap max-[259px]:gap-y-0 min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3 min-[900px]:transition-colors min-[900px]:hover:bg-panel",
+                      full && "text-ink-3",
                     )}
                   >
-                    <span className="min-[900px]:hidden">
+                    <span className="shrink-0">
                       <Glyph state={glyph(s)} size={18} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{s.title}</span>
-                      <span className={cn("num block truncate", full ? "text-ink-3 min-[900px]:text-ink-2" : "text-ink-2")}>
-                        {range(s.start, s.end)}
-                        <span className="min-[900px]:hidden"> · {s.location}</span>
-                        <span className="max-[899px]:hidden"> · {lengthLabel(s.start, s.end)}</span>
+                      <span className="line-clamp-2 font-medium break-words">{s.title}</span>
+                      <span className={cn("num flex min-w-0 gap-x-1 max-[359px]:flex-col", full ? "text-ink-3" : "text-ink-2")}>
+                        <span className="shrink-0 whitespace-nowrap">{range(s.start, s.end)}</span>
+                        {s.location && (
+                          <span className="min-w-0 truncate">
+                            <span className="max-[359px]:hidden">· </span>
+                            {s.location}
+                          </span>
+                        )}
                       </span>
                     </span>
                     <span
                       className={cn(
-                        "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium min-[900px]:min-h-0 min-[900px]:justify-start",
-                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3 min-[900px]:text-ink-2" : left <= 3 ? "text-warn" : "text-ink-2",
+                        "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8",
+                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn" : "text-ink-2",
                       )}
                     >
-                      {m?.slot === "confirmed" && (
-                        <span className="mr-1.5 max-[899px]:hidden">
-                          <Glyph state="mine" size={13} />
-                        </span>
-                      )}
                       {m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full<span className="max-[899px]:hidden">&nbsp;· Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>

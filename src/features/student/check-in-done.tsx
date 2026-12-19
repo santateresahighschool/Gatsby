@@ -18,8 +18,8 @@ export function CheckInDone({ result, total, goal }: { result: CheckInResult; to
     if (ok) buzz();
   }, [ok]);
   return (
-    <div className={cn("student relative flex h-dvh flex-col px-6 pt-[env(safe-area-inset-top)]", ok ? "bg-accent text-white" : "bg-bg text-ink")}>
-      <div className="mx-auto flex w-full max-w-[382px] flex-1 flex-col justify-center pb-[20dvh]">
+    <div className={cn("student flex h-dvh flex-col px-6 pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+32px)]", ok ? "bg-accent text-white" : "bg-bg text-ink")}>
+      <div className="mx-auto flex w-full max-w-[382px] flex-1 flex-col justify-center pb-[12dvh]">
         {ok ? (
           <div className="rise grid size-[72px] place-items-center rounded-full border-2 border-white">
             <Tick size={34} stroke={1.6} />
@@ -32,17 +32,17 @@ export function CheckInDone({ result, total, goal }: { result: CheckInResult; to
         {result.kind === "in" && (
           <>
             <h1 className="display mt-7 text-[28px] leading-9">Checked in</h1>
-            <p className="mt-2 opacity-85">{result.title}</p>
-            <p className="num mt-1 opacity-85">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
+            <p className="mt-2">{result.title}</p>
+            <p className="num mt-1 opacity-90">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
             <p className="num mt-4 text-[20px] font-semibold">{fmtHours(total)} of {goal} h</p>
           </>
         )}
         {result.kind === "out" && (
           <>
             <h1 className="display mt-7 text-[28px] leading-9">Checked out</h1>
-            <p className="mt-2 opacity-85">{[result.title, result.room].filter(Boolean).join(" · ")}</p>
+            <p className="mt-2">{[result.title, result.room].filter(Boolean).join(" · ")}</p>
             <p className="num mt-4 text-[20px] font-semibold">{fmtDuration(result.minutes)}</p>
-            <p className="num mt-1 opacity-85">{fmtHours(total)} of {goal} h</p>
+            <p className="num mt-1 opacity-90">{fmtHours(total)} of {goal} h</p>
           </>
         )}
         {(result.kind === "none" || result.kind === "error") && (
@@ -77,7 +77,7 @@ function DoneButton({ accent }: { accent: boolean }) {
       type="button"
       onClick={done}
       className={cn(
-        "absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+32px)] mx-auto grid h-[52px] max-w-[382px] place-items-center rounded-sheet font-medium transition-transform active:scale-[0.98]",
+        "mx-auto grid h-[52px] w-full max-w-[382px] shrink-0 place-items-center rounded-sheet font-medium transition-transform active:scale-[0.98]",
         accent ? "bg-white text-accent" : "bg-ink text-bg",
       )}
     >

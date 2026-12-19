@@ -23,7 +23,7 @@ export function TabBar({ canScan }: { canScan: boolean }) {
         <Link
           href="/check-in"
           aria-label="Scan"
-          className="pointer-events-auto grid size-[60px] place-items-center rounded-full bg-accent text-white shadow-[0_6px_24px_oklch(0.5_0.13_290/0.3)] transition-transform ease-out-expo active:scale-95"
+          className="pointer-events-auto grid size-[60px] shrink-0 place-items-center max-[299px]:size-11 rounded-full bg-accent text-white shadow-[0_6px_24px_oklch(0.5_0.13_290/0.3)] transition-transform ease-out-expo active:scale-95"
         >
           <ScanLine size={24} strokeWidth={1.5} />
         </Link>

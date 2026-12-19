@@ -33,11 +33,11 @@ export function SignInPage({
         </div>
         <p className="mx-auto w-full max-w-[340px] text-left text-[13px] leading-5 text-pretty text-ink-3 lg:text-[12px]">
           By continuing, you agree to Gatsby&apos;s{" "}
-          <Link href="/terms" className="-my-2 inline-block py-2 underline underline-offset-2 hover:text-ink-2">
+          <Link href="/terms" className="-my-3 inline-block py-3 whitespace-nowrap underline underline-offset-2 hover:text-ink-2">
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" className="-my-2 inline-block py-2 underline underline-offset-2 hover:text-ink-2">
+          <Link href="/privacy" className="-my-3 inline-block py-3 whitespace-nowrap underline underline-offset-2 hover:text-ink-2">
             Privacy Policy
           </Link>
           .

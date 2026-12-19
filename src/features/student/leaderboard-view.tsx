@@ -110,13 +110,13 @@ function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string |
   return (
     <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
       <div className="flex min-w-0 items-center">
-        {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
+        {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3 max-[259px]:w-8">{r.rank}</span>}
         <div className="min-w-0 py-2">
           <div className={cn("truncate", r.me && "font-medium")}>{r.label}</div>
-          {r.me && catchUp && <div className="num truncate text-ink-2">{catchUp}</div>}
+          {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
         </div>
       </div>
-      <span className="num shrink-0 pl-4 font-medium">{fmtHours(r.hours)}</span>
+      <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHours(r.hours)}</span>
     </div>
   );
 }

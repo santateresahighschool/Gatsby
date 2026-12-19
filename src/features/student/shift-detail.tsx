@@ -52,16 +52,16 @@ export function ShiftDetail(p: Props) {
         <p>
           {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)} · {lengthLabel(shift.start, shift.end)}
         </p>
+        {shift.location && <p>{shift.location}</p>}
         <p>
-          {shift.location} ·{" "}
           {entry?.slot === "waitlist" ? (
             `Waitlist, you're ${ordinal(entry.position ?? 1)}`
+          ) : entry ? (
+            <span className="font-medium text-accent">{"You're in"}</span>
+          ) : left <= 0 ? (
+            `Full, ${shift.capacity} of ${shift.capacity} taken`
           ) : (
-            <>
-              {entry && <span className="font-medium text-accent">{"You're in"}</span>}
-              {entry && " · "}
-              {left <= 0 ? `Full, ${shift.capacity} of ${shift.capacity} taken` : `${left} of ${shift.capacity} left`}
-            </>
+            `${left} of ${shift.capacity} left`
           )}
         </p>
         <p className="text-ink-3">{shift.creditRule === "actual" ? "Hours count from your scan" : "Everyone gets the same hours"}</p>

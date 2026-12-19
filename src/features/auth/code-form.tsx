@@ -101,8 +101,14 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
     <div className="flex flex-col gap-4">
       <p className="text-[17px] text-ink-2">
         Code sent to{" "}
-        <button type="button" onClick={onBack} className="-my-3 min-h-11 max-w-full break-all py-3 text-left font-medium text-ink underline decoration-line underline-offset-4">
-          {email}
+        <button type="button" onClick={onBack} className="-my-3 min-h-11 max-w-full break-words py-3 text-left font-medium text-ink underline decoration-line underline-offset-4">
+          {/* Line breaks fall after the @ and the dots, never inside a word. */}
+          {email.replace(/([@.])/g, "$1\n").split("\n").map((part, i) => (
+            <span key={i}>
+              {i > 0 && <wbr />}
+              {part}
+            </span>
+          ))}
         </button>
       </p>
       <div className="flex flex-col gap-2">
