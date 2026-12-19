@@ -9,6 +9,7 @@ import { isWebmailEmail } from "@/features/auth/schools";
 import { getPerson, homeFor } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
+import { buttonVariants } from "@/ui/button-styles";
 import { Wordmark } from "@/ui/wordmark";
 
 // The page and its preview tags share one lookup.
@@ -36,10 +37,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
       {!info ? (
         <div className="mt-12 flex w-full flex-col gap-6">
           <p className="text-center text-[17px] text-balance text-ink-2">{words("link_invalid")}</p>
-          <Link href={person ? homeFor(person) : signedIn ? "/" : "/sign-in"} className="contents">
-            <Button variant="ink" size="lg" tabIndex={-1}>
-              {person ? (person.role === "student" ? "Go to my shifts" : "Go to my page") : signedIn ? "Go home" : "Sign in"}
-            </Button>
+          <Link href={person ? homeFor(person) : signedIn ? "/" : "/sign-in"} className={buttonVariants({ variant: "ink", size: "lg" })}>
+            {person ? (person.role === "student" ? "Go to my shifts" : "Go to my page") : signedIn ? "Go home" : "Sign in"}
           </Link>
         </div>
       ) : (
@@ -59,24 +58,25 @@ export default async function Page({ params }: { params: Promise<{ token: string
                 </form>
               ) : (
                 <>
-                  <form action={signOut} className="-mt-3 flex flex-col items-center gap-1">
+                  {/* The switch-email button sits under the name on screen but after Join in the Tab order. */}
+                  <div className="order-2">
+                    <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} groups={info.groups} />
+                  </div>
+                  <form action={signOut} className="order-1 -mt-3 flex flex-col items-center gap-1">
                     <input type="hidden" name="next" value={`/join/${token}`} />
                     <p className="text-[15px] break-all text-ink-2">Joining as {email}</p>
                     <button type="submit" className="hit text-[15px] text-ink-2 underline underline-offset-2">
                       Use a different email
                     </button>
                   </form>
-                  <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} groups={info.groups} />
                 </>
               )}
             </>
           ) : (
             <>
               <p className="-mt-3 text-center text-ink-2">Sign up for volunteer shifts and track your hours.</p>
-              <Link href={`/sign-in?next=${encodeURIComponent(`/join/${token}`)}`} className="contents">
-                <Button variant="ink" size="lg" tabIndex={-1}>
-                  Sign in with your school email
-                </Button>
+              <Link href={`/sign-in?next=${encodeURIComponent(`/join/${token}`)}`} className={buttonVariants({ variant: "ink", size: "lg" })}>
+                Sign in with your school email
               </Link>
             </>
           )}

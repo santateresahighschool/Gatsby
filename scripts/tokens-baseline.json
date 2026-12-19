@@ -24,7 +24,7 @@
   "src/features/teacher/group.tsx": 3,
   "src/features/teacher/header.tsx": 3,
   "src/features/teacher/shortcuts.tsx": 1,
-  "src/ui/button.tsx": 3,
+  "src/ui/button-styles.ts": 3,
   "src/ui/feedback.tsx": 1,
   "src/ui/switch.tsx": 1,
   "src/ui/toast.tsx": 3
