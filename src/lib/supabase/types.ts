@@ -1316,6 +1316,7 @@ export type Database = {
       }
       hours_requests: {
         Row: {
+          client_request_id: string | null
           created_at: string
           description: string
           hours: number
@@ -1330,6 +1331,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_request_id?: string | null
           created_at?: string
           description: string
           hours: number
@@ -1343,6 +1345,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          client_request_id?: string | null
           created_at?: string
           description?: string
           hours?: number
@@ -5589,8 +5592,9 @@ export type Database = {
         }
       }
       request_hours: {
-        Args: { p_description: string; p_hours: number }
+        Args: { p_description: string; p_hours: number } | { p_description: string; p_hours: number; p_request_id: string }
         Returns: {
+          client_request_id: string | null
           created_at: string
           description: string
           hours: number

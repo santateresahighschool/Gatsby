@@ -6,12 +6,46 @@ import { Button } from "@/ui/button";
 import type { JoinGroup } from "@/db/types";
 import { joinWithLink } from "./actions";
 import { failedCall, joinRefusal, words } from "./errors";
+import { arrowTarget, tabStop } from "./roving";
 import { missing } from "./missing";
 
 const GRADES = [9, 10, 11, 12];
 const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 const field = "h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
+
+// A row of numbered choices that works as one radio group: Tab stops once, arrows move and pick, and `clearable` lets a second tap unpick.
+function NumberChoices({ labelledBy, values, picked, onPick, className, size, buttonClass, clearable, idPrefix }: { labelledBy: string; values: number[]; picked: number | null; onPick: (n: number | null) => void; className: string; size: "lg" | "pill"; buttonClass?: string; clearable?: boolean; idPrefix?: string }) {
+  const stop = tabStop(picked === null ? -1 : values.indexOf(picked), values.length);
+  const key = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const at = Array.from(e.currentTarget.children).indexOf(e.target as HTMLElement);
+    const to = arrowTarget(e.key, at, values.length);
+    if (to === null) return;
+    e.preventDefault();
+    onPick(values[to]);
+    (e.currentTarget.children[to] as HTMLElement | undefined)?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className={className} onKeyDown={key}>
+      {values.map((n, i) => (
+        <Button
+          key={n}
+          id={idPrefix ? `${idPrefix}${n}` : undefined}
+          type="button"
+          role="radio"
+          aria-checked={picked === n}
+          tabIndex={i === stop ? 0 : -1}
+          variant={picked === n ? "ink" : "outline"}
+          size={size}
+          className={buttonClass}
+          onClick={() => onPick(clearable && picked === n ? null : n)}
+        >
+          {n}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 // One screen to join: a student confirms a name, taps a grade, optionally a class period and any groups the adviser made.
 // A member sees "Open" because the link has nothing left to confirm.
@@ -29,6 +63,10 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
   // A member with no grade yet (staff or a pending student opening the student link) is refused with bad_grade, and then gets the picker.
   const [askGrade, setAskGrade] = useState(false);
   const needsGrade = kind === "student" && (!member || askGrade);
+  // With a keyboard and an empty name, start in the name box. On a phone it would raise the keyboard over the choices.
+  useEffect(() => {
+    if (!member && !defaultName && matchMedia("(pointer: fine)").matches) nameRef.current?.focus();
+  }, [member, defaultName]);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   // A refusal can land below the fold on a phone, so bring it into view.
@@ -105,25 +143,18 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
       )}
       {needsGrade && <p id="join-grade" className="text-center text-[17px]">What grade are you in?</p>}
       {needsGrade && (
-        <div role="radiogroup" aria-labelledby="join-grade" className="grid grid-cols-4 gap-2">
-          {GRADES.map((g) => (
-            <Button
-              key={g}
-              id={`join-grade-${g}`}
-              type="button"
-              role="radio"
-              aria-checked={grade === g}
-              variant={grade === g ? "ink" : "outline"}
-              size="lg"
-              onClick={() => {
-                setGrade(g);
-                setMiss(null);
-              }}
-            >
-              {g}
-            </Button>
-          ))}
-        </div>
+        <NumberChoices
+          labelledBy="join-grade"
+          idPrefix="join-grade-"
+          values={GRADES}
+          picked={grade}
+          onPick={(g) => {
+            setGrade(g);
+            setMiss(null);
+          }}
+          className="grid grid-cols-4 gap-2"
+          size="lg"
+        />
       )}
       {miss === "grade" && (
         <p role="alert" className="-mt-2 text-center text-[15px] text-bad">
@@ -133,22 +164,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
       {needsGrade && (
         <>
           <p id="join-period" className="text-center text-[17px]">Your ASB period (skip if you don&apos;t know)</p>
-          <div role="radiogroup" aria-labelledby="join-period" className="grid grid-cols-7 gap-1.5">
-            {PERIODS.map((n) => (
-              <Button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={period === n}
-                variant={period === n ? "ink" : "outline"}
-                size="pill"
-                className="px-0"
-                onClick={() => setPeriod(period === n ? null : n)}
-              >
-                {n}
-              </Button>
-            ))}
-          </div>
+          <NumberChoices labelledBy="join-period" values={PERIODS} picked={period} onPick={setPeriod} className="grid grid-cols-7 gap-1.5" size="pill" buttonClass="px-0" clearable />
         </>
       )}
       {needsGrade && groups.length > 0 && (
