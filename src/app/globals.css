@@ -256,33 +256,22 @@
   animation: fill 600ms var(--ease) both;
 }
 
-/* The mark loader: quarters grow out from the center clockwise, the whole mark holds, clears, loops.
-   The clear runs on the group so the quarters' overlap never shows as a seam. */
-.mark-q {
-  transform-box: fill-box;
-  transform-origin: center;
+/* The mark loader: the two pieces of the S ease in from opposite corners and close along the wavy gap, the whole mark holds, clears, loops.
+   The clear runs on the group so both pieces leave together. */
+.mark-top,
+.mark-bottom {
   opacity: 0;
   animation: 1600ms var(--ease) infinite;
 }
-.mark-q0 { animation-name: mark-q0; }
-.mark-q1 { animation-name: mark-q1; }
-.mark-q2 { animation-name: mark-q2; }
-.mark-q3 { animation-name: mark-q3; }
-@keyframes mark-q0 {
-  0% { opacity: 0; transform: scale(0.5); }
-  14%, 100% { opacity: 1; transform: scale(1); }
+.mark-top { animation-name: mark-top; }
+.mark-bottom { animation-name: mark-bottom; }
+@keyframes mark-top {
+  0% { opacity: 0; transform: translate(-6px, -8px); }
+  40%, 100% { opacity: 1; transform: none; }
 }
-@keyframes mark-q1 {
-  0%, 12% { opacity: 0; transform: scale(0.5); }
-  26%, 100% { opacity: 1; transform: scale(1); }
-}
-@keyframes mark-q2 {
-  0%, 24% { opacity: 0; transform: scale(0.5); }
-  38%, 100% { opacity: 1; transform: scale(1); }
-}
-@keyframes mark-q3 {
-  0%, 36% { opacity: 0; transform: scale(0.5); }
-  50%, 100% { opacity: 1; transform: scale(1); }
+@keyframes mark-bottom {
+  0%, 8% { opacity: 0; transform: translate(6px, 8px); }
+  48%, 100% { opacity: 1; transform: none; }
 }
 .mark-build {
   animation: mark-clear 1600ms ease-in-out infinite;
@@ -291,9 +280,10 @@
   0%, 76% { opacity: 1; }
   94%, 100% { opacity: 0; }
 }
-/* The splash (src/ui/splash.tsx) builds the mark once in 300ms, then the overlay fades as soon as the app is ready. */
-.mark-once .mark-q {
-  animation-duration: 600ms; /* the fourth quarter lands at 300ms, the splash's floor */
+/* The splash (src/ui/splash.tsx) closes the mark once in 300ms, then the overlay fades as soon as the app is ready. */
+.mark-once .mark-top,
+.mark-once .mark-bottom {
+  animation-duration: 640ms; /* the lower piece lands at about 300ms, the splash's floor */
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
 }
@@ -311,7 +301,8 @@ html[data-splashed] .splash:not(.splash-out) {
   50% { opacity: 0.45; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mark-q,
+  .mark-top,
+  .mark-bottom,
   .mark-build {
     opacity: 1;
     transform: none;
