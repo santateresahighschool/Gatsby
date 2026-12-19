@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ScanLine } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useEffect, useRef, ViewTransition } from "react";
 import { signOut } from "@/features/auth/actions";
 import { isFeatureOn } from "@/features/settings/registry";
@@ -78,8 +78,8 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
             </div>
           ))}
           {canScan && (
-            <RailRow href="/check-in" icon={ScanLine}>
-              Scan
+            <RailRow href="/check-in" icon={LogIn}>
+              Check in
             </RailRow>
           )}
         </nav>

@@ -12,6 +12,9 @@ import { ordinal, say, type Reason } from "./errors";
 import { clashLabel, lengthLabel, whenDay } from "./fmt";
 import { earnsLine } from "./shift-facts";
 
+// Nothing else says how check-in works, so a confirmed place carries it.
+const AT_THE_DOOR = "At the door, scan the screen with your phone camera.";
+
 export type Entry = { id?: string; slot: "confirmed" | "waitlist"; position?: number };
 export type Failure = { shiftId: string; reason: Reason; retry?: () => void };
 
@@ -53,6 +56,7 @@ export function ShiftDetail(p: Props) {
         <p className="num mt-2 mb-3 break-words text-ink-2">
           {shift.title}, {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)}
         </p>
+        <p className="mb-3 text-ink-2">{AT_THE_DOOR}</p>
         <RemindToggle className="mt-2" fallback={<p className="mt-2 mb-3 text-ink-3">Reminders need Gatsby on your Home Screen.</p>} />
         <div className="mt-3">
           <CalendarButton shift={shift} />
@@ -89,7 +93,8 @@ export function ShiftDetail(p: Props) {
         </p>
         <p className="text-ink-3">{earnsLine(shift.creditRule, shift.fixedHours)}</p>
       </div>
-      {shift.description && <p className="mb-6 line-clamp-3 break-words text-ink-2">{shift.description}</p>}
+      {shift.description && <p className="mb-6 break-words whitespace-pre-line text-ink-2">{shift.description}</p>}
+      {entry?.slot === "confirmed" && !shift.cancelled && <p className="mb-6 text-ink-3">{AT_THE_DOOR}</p>}
       <Actions {...p} />
       {/* Signed up: open on the title, so a stray Enter cannot drop the signup. Otherwise open on the main button.
           Share is after the actions in the DOM, so Tab and the opening focus reach the main action first; drawn beside the title. */}

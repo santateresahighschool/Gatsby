@@ -10,8 +10,8 @@ export default function Loading() {
         <div className="grid size-[72px] place-items-center rounded-full border-2 border-line text-ink-3">
           <ScanLine size={30} strokeWidth={1.5} />
         </div>
-        <h1 className="display mt-8 text-[28px] leading-9">Checking you in</h1>
-        <MarkLoader size={20} label="Checking you in" className="mt-4" />
+        <h1 className="display mt-8 text-[28px] leading-9">One moment</h1>
+        <MarkLoader size={20} label="One moment" className="mt-4" />
       </div>
     </div>
   );
