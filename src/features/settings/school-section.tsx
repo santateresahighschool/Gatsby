@@ -55,9 +55,9 @@ export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boo
   }
 
   // One domain per line, under the label on a phone, so a long one reads whole instead of trailing off.
-  const domains = (list: string[]) => (
+  const domains = (list: string[], none = "None") => (
     <span className="flex min-w-0 flex-col text-ink-2 [overflow-wrap:anywhere] md:items-end md:text-right">
-      {list.length ? list.map((d) => <span key={d}>{d}</span>) : "None"}
+      {list.length ? list.map((d) => <span key={d}>{d}</span>) : none}
     </span>
   );
 
@@ -101,7 +101,7 @@ export function SchoolSection({ school, lit }: { school: SchoolProfile; lit: boo
         </div>
         <div className={cn(row, stack)}>
           <span className="shrink-0">Student emails</span>
-          {domains(school.studentDomains)}
+          {domains(school.studentDomains, "Anyone with a school address who opens your student link")}
         </div>
       </div>
     </section>

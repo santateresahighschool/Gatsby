@@ -15,7 +15,7 @@ import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
 import { useHotkeys } from "./use-hotkeys";
-import { SetupChecklist, type Setup } from "./setup-checklist";
+import { SetupChecklist, WaitingRow, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
 import { Tour } from "@/features/onboarding/tour";
 
@@ -58,6 +58,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
       <ViewHeader crumbs={["Today"]} />
       {personId && <Tour personId={personId} />}
       {alerts}
+      {setup && <WaitingRow count={setup.waiting} />}
       <div className="scroll-y flex-1">
         {/* With no shifts at all the checklist's own New shift step speaks, so the empty line stays quiet. */}
         {setup && <SetupChecklist setup={setup} />}

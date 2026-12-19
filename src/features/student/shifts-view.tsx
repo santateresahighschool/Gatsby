@@ -163,7 +163,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first }: { shifts: S
       <div className="px-5">
         {days.length === 0 && (
           <div className="pt-10">
-            <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet."}</p>
+            <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet. Your adviser hasn't posted any. Check back soon."}</p>
             {tab === "mine" && (
               <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={() => setTab("upcoming")}>
                 See Upcoming
