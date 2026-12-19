@@ -61,3 +61,4 @@
 - [0062 Ops baseline: a health route, mailed errors, an uptime check, mail records and a cron checklist](0062-ops-baseline.md)
 - [0063 ourgatsby.com DNS lives on Vercel](0063-ourgatsby-dns-on-vercel.md)
 - [0064 Legal pages say only what the code does, and districts get our side of the California agreement](0064-legal-pages-and-student-data-agreement.md)
+- [0065 Review is calm: a tall card, one small Undo, a quiet Grid, and a done state that settles](0065-review-calm.md)

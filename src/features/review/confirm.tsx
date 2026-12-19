@@ -91,7 +91,7 @@ export function Confirm({
       >
         <div className="flex flex-col gap-1 px-5 pt-6 pb-4">
           <h2 id="confirm-title" className="display text-[20px] leading-7">
-            Confirm {total} {total === 1 ? "decision" : "decisions"}
+            {total} marked
           </h2>
           <p className="num text-[13px] text-ink-3 max-[899px]:text-[15px]">
             {t.present} Present, {t.absent} Absent, {hours(t.hours)} hours
