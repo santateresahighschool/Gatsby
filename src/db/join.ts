@@ -2,7 +2,7 @@ import "server-only";
 import { getMe } from "@/features/auth/session";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
 import { createClient } from "@/lib/supabase/server";
-import type { JoinInfo, JoinKind, JoinLink, PendingMember } from "./types";
+import type { JoinInfo, JoinKind, JoinLink, JoinProfile, PendingMember } from "./types";
 
 type Rpc<T> = { data: T | null; error: unknown };
 const code = (e: unknown) => (e as { message?: string } | null)?.message ?? "error";
@@ -17,7 +17,7 @@ async function rpc<T>(fn: string, args?: object): Promise<Rpc<T>> {
 // What the join page shows for a token, for anyone. Null when the link is dead.
 export async function getJoinInfo(token: string): Promise<JoinInfo | null> {
   const { data } = await rpc<JoinInfo>("join_link_info", { p_token: token });
-  return data;
+  return data && { ...data, groups: data.groups ?? [] };
 }
 
 // The admin's two live links.
@@ -38,8 +38,10 @@ export async function listPendingMembers(): Promise<PendingMember[]> {
   return (data ?? []).map((p) => ({ id: p.id, name: p.full_name, email: p.email, role: p.role as PendingMember["role"], grade: p.grade }));
 }
 
-export async function joinWithLink(token: string, grade: number | null, name: string | null = null): Promise<Done<{ status: string; home: { is_admin: boolean; role: "student" | "staff" } }>> {
-  const r = await rpc<{ status: string; is_admin: boolean; role: "student" | "staff" }>("join_with_link", { p_token: token, p_grade: grade, p_name: name });
+export async function joinWithLink(token: string, grade: number | null, name: string | null = null, profile: JoinProfile = {}): Promise<Done<{ status: string; home: { is_admin: boolean; role: "student" | "staff" } }>> {
+  const r = await rpc<{ status: string; is_admin: boolean; role: "student" | "staff" }>("join_with_link", {
+    p_token: token, p_grade: grade, p_name: name, p_period: profile.period ?? null, p_group_ids: profile.groupIds?.length ? profile.groupIds : null,
+  });
   if (r.error || !r.data) return { ok: false, code: code(r.error) };
   return { ok: true, status: r.data.status, home: r.data };
 }

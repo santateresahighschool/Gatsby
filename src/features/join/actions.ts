@@ -10,8 +10,8 @@ import { words } from "./errors";
 const res = (r: { ok: boolean; code?: string }): Result => (r.ok ? { ok: true } : { ok: false, error: words(r.code ?? "") });
 
 // The code rides along so the form can name the signed-in email on a wrong-domain refusal without matching words.
-export async function joinWithLink(token: string, grade: number | null, name: string | null = null): Promise<Result & { code?: string }> {
-  const r = await join(String(token ?? ""), grade, name === null ? null : String(name));
+export async function joinWithLink(token: string, grade: number | null, name: string | null = null, period: number | null = null, groupIds: string[] = []): Promise<Result & { code?: string }> {
+  const r = await join(String(token ?? ""), grade, name === null ? null : String(name), { period, groupIds: groupIds.map(String).slice(0, 20) });
   if (!r.ok) return { ...res(r), code: r.code };
   redirect(r.status === "active" ? homeFor(r.home) : "/not-on-roster?why=pending");
 }

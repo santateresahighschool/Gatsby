@@ -70,7 +70,8 @@ begin
   insert into public.schedule_batches (id, school_id, actor, kind)
     values (gen_random_uuid(), s, adm, 'edit') returning id into x; perform pg_temp.put(p_tag, 'sbatch', x);
   insert into public.schedule_edits (batch_id, school_id, actor, shift_id, op) values (pg_temp.id(p_tag, 'sbatch'), s, adm, sh, 'delete');
-  insert into public.groups (school_id, name) values (s, 'Group ' || m);
+  insert into public.groups (school_id, name) values (s, 'Group ' || m) returning id into x; perform pg_temp.put(p_tag, 'group', x);
+  insert into public.group_members (group_id, person_id, school_id, self_reported) values (x, stu, s, true);
   insert into public.location_presets (school_id, match, location) values (s, 'gym ' || m, 'Gym');
   insert into public.shift_templates (school_id, name, roles) values (s, 'Template ' || m, '[]');
   insert into public.import_runs (school_id, kind, source_sha256) values (s, 'sug', 'sha' || m) returning id into x; perform pg_temp.put(p_tag, 'run', x);
@@ -256,6 +257,7 @@ create function pg_temp.pick(p_fn text, p_arg text) returns text language sql as
     when p_arg ~ 'entry' then 'entry' when p_arg ~ 'request' then 'request' when p_arg ~ 'room' then 'room'
     when p_arg ~ 'device' then 'device' when p_arg ~ 'assignment' then 'assignment' when p_arg ~ 'term' then 'term'
     when p_arg ~ 'school' then 'school' when p_arg ~ 'event' then 'event' when p_arg ~ 'grant' then 'grant'
+    when p_arg ~ 'group' then 'group'
     when p_arg ~ 'person' then 'student'
     else 'school' end
 $$;

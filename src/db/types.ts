@@ -105,7 +105,9 @@ export type JoinKind = "student" | "staff";
 export type JoinLink = { kind: JoinKind; token: string };
 // What Settings shows about the school itself: name and zone are editable by admins, the domains only by an operator (ADR 0039).
 export type SchoolProfile = { name: string; timezone: string; staffDomains: string[]; studentDomains: string[] };
-export type JoinInfo = { name: string; kind: JoinKind; member: boolean };
+export type JoinGroup = { id: string; name: string };
+export type JoinInfo = { name: string; kind: JoinKind; member: boolean; groups: JoinGroup[] };
+export type JoinProfile = { period?: number | null; groupIds?: string[] };
 // One line of the People page's Staff tab: admin and signed in are who can act today, listed is an address an admin added
 // that nobody has signed in with yet, and waiting is someone who asked to join and needs approval.
 export type StaffRow = { id: string; name: string; email: string; state: "admin" | "joined" | "listed" | "waiting" };
