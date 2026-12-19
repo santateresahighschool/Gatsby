@@ -11,15 +11,10 @@ import { touchFirst } from "@/lib/keyboard-inset";
 import { useSchoolClock } from "@/lib/school-clock";
 import { useFlag } from "@/features/settings/use-flags";
 import { MenuItem, Popover } from "@/features/teacher/popover";
-import { useTeacher, type Draft, type Series } from "@/features/teacher/store";
+import { useTeacher, type Draft } from "@/features/teacher/store";
+import { SERIES, expand, preview } from "./series";
 import { useMod } from "@/lib/device";
 import { defaultTimes, endFor, problem } from "./shift-draft";
-
-const SERIES: { id: Series; label: string }[] = [
-  { id: "none", label: "Does not repeat" },
-  { id: "weekly", label: "Weekly" },
-  { id: "tuth", label: "Every Tue and Thu" },
-];
 
 export function CreateShift() {
   const { creating, closeCreate } = useTeacher();
@@ -137,6 +132,7 @@ function Form() {
           onPick={(v) => set("creditRule", v)}
           className={!recurring ? "max-[899px]:col-span-2" : undefined}
         />
+        {recurring && d.series !== "none" && <p className="basis-full text-[13px] text-ink-3 max-[899px]:col-span-2">{preview(expand(d.date, d.series))}</p>}
       </div>
       {why && (
         <p role="status" className="border-t border-line px-5 py-2 text-[13px] text-ink-2">
