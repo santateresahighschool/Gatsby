@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { buzz } from "@/lib/device";
 import { pictureOf } from "@/features/kiosk/check-words";
-import { scanError } from "./check-in-result";
-import { tapWord } from "./word-action";
+import { tapWord, type Tapped } from "./word-action";
+import { NO_SIGNAL, problemClass, tapProblem } from "./word-problem";
 
 export type WordChoices = { shiftId: string; choices: string[] };
 
@@ -19,21 +19,24 @@ export function WordPicker({ shiftId, choices, tone = "light" }: WordChoices & {
 
   function tap(word: string) {
     if (busy) return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return setProblem(NO_SIGNAL);
     setPicked(word);
     setProblem("");
     buzz();
     start(async () => {
-      const r = await tapWord(shiftId, word);
+      let r: Tapped;
+      try {
+        r = await tapWord(shiftId, word);
+      } catch {
+        r = { ok: false, error: "offline" };
+      }
       if (r.ok) return router.replace(`/check-in?r=${r.status}`);
       setPicked(null);
-      if (r.error === "wrong_word") {
-        setProblem(r.left ? "Not that one. One try left." : "Not that one. Ask your adviser.");
-        // The adviser may have rotated the picture since this page loaded; the right choices are worth more than a second wrong guess.
-        router.refresh();
-      }
-      else if (r.error === "rate_limited") setProblem("Too many wrong taps. Ask your adviser.");
-      else if (["not_signed_up", "waitlisted", "no_shift", "wrong_room", "no_word", "paused"].includes(r.error)) router.replace(`/check-in?r=error:${r.error}`);
-      else setProblem(scanError(r.error));
+      const p = tapProblem(r);
+      if ("go" in p) router.replace(`/check-in?r=${p.go}`);
+      else setProblem(p.say);
+      // The adviser may have rotated the picture since this page loaded; the right choices are worth more than a second wrong guess.
+      if (r.error === "wrong_word") router.refresh();
     });
   }
 
@@ -59,7 +62,7 @@ export function WordPicker({ shiftId, choices, tone = "light" }: WordChoices & {
         ))}
       </div>
       {problem && (
-        <p role="alert" className="mt-3 text-bad">
+        <p role="alert" className={problemClass(tone)}>
           {problem}
         </p>
       )}
