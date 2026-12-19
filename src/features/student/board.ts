@@ -1,6 +1,7 @@
 // The leaderboard's ranking, done once in one sorted pass on the server so the phone gets only the lines it draws:
 // the top of the board, the viewer's own line wherever it falls, and the number that ties them to the rest.
-export type Line = { id: string; label: string; rank: string; hours: number; me: boolean };
+// `more` marks a gap line: that many students sit between the cut-off top of the board and my line, and it has no name or hours.
+export type Line = { id: string; label: string; rank: string; hours: number; me: boolean; more?: number };
 export type Board = { lines: Line[]; chase: { place: number; gap: number } | null };
 export type Boards = { viewerGrade: number | null; school: Board; grade: Board | null };
 type Row = { id: string; name: string; grade: number | null; hours: number };
@@ -26,6 +27,7 @@ export function buildBoard(scoped: Row[], viewerId: string, limit = LIMIT): Boar
     for (let m = i; m < j; m++) {
       const me = earned[m].r.id === viewerId;
       if (me) chaseAt = prevStart;
+      if (me && m > limit) lines.push({ id: "gap", label: "", rank: "", hours: 0, me: false, more: m - limit });
       if (m < limit || me) lines.push({ id: earned[m].r.id, label: me ? "You" : earned[m].r.name, rank: `${j - i > 1 ? "=" : ""}${i + 1}`, hours: earned[m].r.hours, me });
     }
     prevStart = i;
@@ -36,6 +38,7 @@ export function buildBoard(scoped: Row[], viewerId: string, limit = LIMIT): Boar
   if (mineZero) chaseAt = earned.length ? runStart : -1;
   // A cut-off board has no honest end to hang the zero line on, so only the viewer's own zero line is kept.
   if (zeros.length && (earned.length <= limit || mineZero)) {
+    if (mineZero && earned.length > limit) lines.push({ id: "gap", label: "", rank: "", hours: 0, me: false, more: earned.length - limit });
     if (zeros.length === 1) lines.push({ id: zeros[0].r.id, label: mineZero ? "You" : zeros[0].r.name, rank: String(earned.length + 1), hours: 0, me: mineZero });
     else lines.push({ id: "zeros", label: mineZero ? `You and ${zeros.length - 1} more` : `${zeros.length} students`, rank: `=${earned.length + 1}`, hours: 0, me: mineZero });
   }

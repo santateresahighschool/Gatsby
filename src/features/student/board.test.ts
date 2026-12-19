@@ -36,9 +36,20 @@ test("a long board keeps the top, plus my real rank wherever I am", () => {
   const top = buildBoard(rows, "s0", 50);
   assert.equal(top.lines.length, 50);
   const far = buildBoard(rows, "s120", 50);
-  assert.equal(far.lines.length, 51);
+  assert.equal(far.lines.length, 52);
+  assert.deepEqual(far.lines.at(-2), { id: "gap", label: "", rank: "", hours: 0, me: false, more: 70 });
   assert.deepEqual(far.lines.at(-1), { id: "s120", label: "You", rank: "121", hours: 80, me: true });
   assert.deepEqual(far.chase, { place: 120, gap: 1 });
+});
+
+test("a gap line stands between the cut-off top and my line, and only when students are skipped", () => {
+  const rows = Array.from({ length: 200 }, (_, i) => p(`s${i}`, 200 - i));
+  assert.equal(buildBoard(rows, "s50", 50).lines.some((l: { more?: number }) => l.more), false);
+  assert.equal(buildBoard(rows, "s51", 50).lines.at(-2)?.more, 1);
+  assert.equal(buildBoard(rows, "s10", 50).lines.some((l: { more?: number }) => l.more), false);
+  const zeros = [...Array.from({ length: 60 }, (_, i) => p(`s${i}`, 60 - i)), p("z1", 0)];
+  assert.equal(buildBoard(zeros, "z1", 50).lines.at(-2)?.more, 10);
+  assert.equal(buildBoard(zeros.slice(0, 40).concat(p("z1", 0)), "z1", 50).lines.some((l: { more?: number }) => l.more), false);
 });
 
 test("a cut-off board drops the zero line unless it is mine", () => {

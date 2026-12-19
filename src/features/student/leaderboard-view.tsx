@@ -57,7 +57,12 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
       )}
       <div className="px-5 pt-2">
         {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your adviser." : "No one yet."}</p>}
-        {list.map((r) => (
+        {list.map((r) =>
+          r.more ? (
+            <p key={r.id} className={cn("num py-1 text-ink-3", ranks && "pl-12 max-[259px]:pl-8")}>
+              {r.more} more
+            </p>
+          ) : (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
             <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
             {r.me && r.hours === 0 && (
@@ -66,7 +71,8 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
               </Link>
             )}
           </div>
-        ))}
+          ),
+        )}
       </div>
       {pin && pinned && (
         <div
