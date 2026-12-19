@@ -10,5 +10,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [{ visit, live, liveId, next, total, goal }, { r }] = await Promise.all([getMyCheckIn(), searchParams]);
   // The four pictures appear only while the adviser has one up for a shift I am confirmed on.
   const choices = liveId ? await getCheckChoices(liveId).catch(() => []) : [];
-  return <CheckInDone result={resolveCheckIn({ r, visit, live, next })} total={total} goal={goal} word={liveId && choices.length === 4 ? { shiftId: liveId, choices } : undefined} />;
+  return <CheckInDone result={resolveCheckIn({ r, visit, live, liveId, next })} total={total} goal={goal} word={liveId && choices.length === 4 ? { shiftId: liveId, choices } : undefined} />;
 }

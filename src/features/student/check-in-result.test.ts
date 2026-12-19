@@ -30,7 +30,7 @@ test("kiosk error codes become plain words", () => {
   assert.equal(errorCode("in"), null);
   assert.equal(errorCode(undefined), null);
   const r = resolveCheckIn({ r: "error:ticket_expired" });
-  assert.deepEqual(r, { kind: "error", message: "This code expired. Point your camera at the screen and scan again.", retry: true, live: undefined });
+  assert.deepEqual(r, { kind: "error", message: "This code expired. Point your camera at the screen and scan again.", action: "retry", live: undefined });
   assert.equal(resolveCheckIn({ r: "error:ticket_used", visit: open }).kind, "in");
   const unknown = resolveCheckIn({ r: "error:weird_thing" });
   assert.equal(unknown.kind === "error" && unknown.message, "That scan didn't go through. Scan the screen again.");
@@ -55,13 +55,13 @@ test("every scan failure the database can return has its own plain line", () => 
   for (const [code, line] of Object.entries(lines)) {
     assert.equal(scanError(code), line);
     const r = resolveCheckIn({ r: `error:${code}` });
-    assert.deepEqual(r, { kind: "error", message: line, retry: false, live: undefined });
+    assert.deepEqual(r, { kind: "error", message: line, action: ["wrong_room", "device_in_use"].includes(code) ? "done" : "find", live: undefined });
   }
 });
 
 test("a failed scan after a finished shift shows the error, not a checkout", () => {
   const r = resolveCheckIn({ r: "error:not_signed_up", visit: closed, live: "Bake sale" });
-  assert.deepEqual(r, { kind: "error", message: "Not on this shift. Ask your adviser.", retry: false, live: "Bake sale" });
+  assert.deepEqual(r, { kind: "error", message: "Not on this shift. Ask your adviser.", action: "find", live: "Bake sale" });
   assert.equal(resolveCheckIn({ r: "error:wrong_room", visit: closed }).kind, "error");
   // A plain visit or a successful scan still shows the checkout, and so does a repeat of the code that did the checkout.
   assert.equal(resolveCheckIn({ visit: closed }).kind, "out");
@@ -71,22 +71,35 @@ test("a failed scan after a finished shift shows the error, not a checkout", () 
   assert.equal(resolveCheckIn({ r: "error:not_signed_up", visit: open }).kind, "in");
 });
 
-test("only a fresh scan can fix a bad, expired or used code, so only those say Try again", () => {
-  for (const code of ["bad_code", "ticket_expired", "ticket_used"]) {
-    const r = resolveCheckIn({ r: `error:${code}` });
-    assert.equal(r.kind === "error" && r.retry, true);
-    assert.match(scanError(code), /camera/);
-  }
-  for (const code of ["not_signed_up", "no_shift", "rate_limited", "wrong_room"]) {
-    const r = resolveCheckIn({ r: `error:${code}` });
-    assert.equal(r.kind === "error" && r.retry, false);
-  }
+test("the error button matches the fix: scan again, find another shift, or just leave", () => {
+  const action = (code: string, next?: { title: string; opens: string }) => {
+    const r = resolveCheckIn({ r: `error:${code}`, next });
+    return r.kind === "error" ? r.action : null;
+  };
+  for (const code of ["bad_code", "ticket_expired", "ticket_used", "rate_limited", "offline", "weird_thing"]) assert.equal(action(code), "retry", code);
+  for (const code of ["not_signed_up", "overlap", "shift_full", "grade_not_allowed", "no_shift"]) assert.equal(action(code), "find", code);
+  for (const code of ["paused", "no_word", "wrong_room", "device_in_use", "waitlisted"]) assert.equal(action(code), "done", code);
+  // Too early for my own shift is a wait, not a shift to find.
+  assert.equal(action("no_shift", { title: "Library shelving", opens: "3:15 PM" }), "done");
+  for (const code of ["bad_code", "ticket_expired", "ticket_used"]) assert.match(scanError(code), /camera/);
+});
+
+test("a second shift the same day shows its picture, not the first shift's checkout", () => {
+  const first = { ...closed, shiftId: "s1" };
+  // Shift 2 is live and I have not checked in: no stale "Checked out".
+  assert.deepEqual(resolveCheckIn({ visit: first, live: "Bake sale", liveId: "s2" }), { kind: "none", live: "Bake sale" });
+  assert.deepEqual(resolveCheckIn({ visit: first, r: "error:wrong_word", live: "Bake sale", liveId: "s2" }).kind, "error");
+  // The same shift still shows its checkout, and so does a visit with no live shift.
+  assert.equal(resolveCheckIn({ visit: first, live: "Library shelving", liveId: "s1" }).kind, "out");
+  assert.equal(resolveCheckIn({ visit: first }).kind, "out");
+  // An open session on shift 2 still wins.
+  assert.equal(resolveCheckIn({ visit: { ...open, shiftId: "s2" }, liveId: "s2" }).kind, "in");
 });
 
 test("scanning before check-in opens says when the student's own shift opens", () => {
   const next = { title: "Library shelving", opens: "3:15 PM" };
   const r = resolveCheckIn({ r: "error:no_shift", next });
-  assert.deepEqual(r, { kind: "error", message: "Check-in for Library shelving opens at 3:15 PM.", retry: false, live: undefined });
+  assert.deepEqual(r, { kind: "error", message: "Check-in for Library shelving opens at 3:15 PM.", action: "done", live: undefined });
   assert.equal(resolveCheckIn({ r: "error:no_shift" }).kind === "error" && scanError("no_shift"), "No shift is open here right now.");
   // Other errors keep their own line even when a later shift exists.
   const wrong = resolveCheckIn({ r: "error:wrong_room", next });

@@ -58,7 +58,7 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
   const [sessions, hours, live, later] = await Promise.all([
     supabase
       .from("sessions")
-      .select("checked_in_at, checked_out_at, shifts(starts_at, ends_at, events(title, location))")
+      .select("checked_in_at, checked_out_at, shifts(id, starts_at, ends_at, events(title, location))")
       .eq("person_id", person.id)
       .order("checked_in_at", { ascending: false })
       .limit(10),
@@ -86,6 +86,7 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
   );
   const s = rows.find((x) => !x.checked_out_at) ?? rows[0];
   const visit: Visit | undefined = s && {
+    shiftId: s.shifts?.id,
     title: s.shifts?.events?.title ?? "Shift",
     room: s.shifts?.events?.location ?? "",
     inTime: local(s.checked_in_at, tz).time,
