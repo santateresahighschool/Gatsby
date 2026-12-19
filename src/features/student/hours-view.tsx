@@ -121,7 +121,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
 
   return (
     <>
-      <Header title="Hours" />
+      <Header title="Hours" install />
       <div className="px-5 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,360px)_minmax(0,1fr)] min-[900px]:items-start min-[900px]:gap-x-24">
         <div>
         <div className="display num mt-8 text-[56px] leading-[60px] tracking-[-0.02em]">

@@ -138,6 +138,63 @@ export const RUNNING: Doc[] = [
     ],
   },
   {
+    slug: "home-screen",
+    group: "For students",
+    title: "Add Gatsby to your Home Screen",
+    description: "Put your school's Gatsby on your phone's Home Screen, where it opens full screen like any other app.",
+    sections: [
+      {
+        heading: "iPhone Safari",
+        platform: "iphone-safari",
+        body: ["On iOS 18 or earlier the Share button sits right in the bottom bar, so tap it and start at step 3."],
+        steps: [
+          "Open your school's Gatsby in Safari and tap the three dots beside the address bar.",
+          "Tap Share.",
+          "Scroll down the list and tap Add to Home Screen.",
+          "Leave Open as Web App on and tap Add.",
+          "Open Gatsby from your Home Screen and sign in once more with Email me a code.",
+        ],
+        art: ["safari-more", "safari-menu", "share-sheet", "add-switch", "home"],
+      },
+      {
+        heading: "iPhone Chrome",
+        platform: "iphone-chrome",
+        body: ["Chrome can add to the Home Screen on iOS 16.4 and later, and on iOS 26 the icon opens as its own app just as it does from Safari."],
+        steps: [
+          "Open your school's Gatsby in Chrome and tap the Share button at the right end of the address bar.",
+          "Scroll down the list and tap Add to Home Screen.",
+          "Leave Open as Web App on if it is there, and tap Add.",
+          "Open Gatsby from your Home Screen and sign in once more with Email me a code.",
+        ],
+        art: ["chrome-share", "share-sheet", "add-switch", "home"],
+      },
+      {
+        heading: "Android Chrome",
+        platform: "android",
+        body: ["Chrome sometimes offers an Install banner at the bottom of the screen first, which does the same thing in one tap."],
+        steps: [
+          "Open your school's Gatsby in Chrome and tap the three dots at the top right.",
+          "Tap Add to home screen, or Install app if Chrome names it that.",
+          "Tap Install.",
+          "Open Gatsby from your Home Screen and sign in once more with Email me a code.",
+        ],
+        art: ["android-menu", "android-row", "android-install", "home"],
+      },
+      {
+        heading: "Sign in once more",
+        body: [
+          "The Home Screen app keeps its own sign-in, apart from your browser, so it asks you once when you first open it. Choose Email me a code and type the six-digit code from your school email into the app, because a sign-in link opened from your email finishes in the browser instead of the app. After that it remembers you.",
+        ],
+      },
+      {
+        heading: "If it does not work",
+        body: [
+          "If Add to Home Screen is missing, you are probably inside another app's browser, such as Instagram or Gmail, so open the page in Safari or Chrome itself. If the icon opens an ordinary browser tab, delete it and add it again with Open as Web App left on.",
+        ],
+      },
+    ],
+  },
+  {
     slug: "settings",
     group: "Settings and trust",
     title: "Settings and API keys",

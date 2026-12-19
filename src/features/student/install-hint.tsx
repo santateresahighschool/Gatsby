@@ -1,23 +1,28 @@
 "use client";
 
-import { X } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { isStandalone, useDeviceChoice } from "@/lib/device";
 import { Button } from "@/ui/button";
 
-// Safari on an iPhone, not another browser's shell or an app's in-app browser, which cannot add to the Home Screen the same way.
-const IN_APP = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Snapchat|Line\//;
-const eligible = () => /iPhone|iPod/.test(navigator.userAgent) && /Safari\//.test(navigator.userAgent) && !IN_APP.test(navigator.userAgent) && !isStandalone();
+// Safari or Chrome on an iPhone, or Chrome on Android; an app's in-app browser cannot add to the Home Screen, so it never sees the line, nor do Edge, Samsung Internet and Opera on Android, whose menus the guide does not draw.
+const IN_APP = /FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Snapchat|Line\/|; wv\)|EdgA|SamsungBrowser|OPR\//;
+const phone = (ua: string) => (/iPhone|iPod/.test(ua) && /Safari\//.test(ua)) || (/Android/.test(ua) && /Chrome\//.test(ua));
+const eligible = () => phone(navigator.userAgent) && !IN_APP.test(navigator.userAgent) && !isStandalone();
 const noop = () => () => {};
 
-// iOS has no install prompt, so a signed-in student in iPhone Safari sees this one line until they close it (ADR 0069).
+// A signed-in student on a phone browser sees this one line, which opens the drawn guide, until they close it (ADR 0069).
 export function InstallHint() {
   const show = useSyncExternalStore(noop, eligible, () => false);
   const [seen, setSeen] = useDeviceChoice("install-hint", "new", ["new", "closed"]);
   if (!show || seen === "closed") return null;
   return (
     <div className="mx-5 mt-3 flex items-center gap-2 rounded-control bg-panel py-1 pl-3 text-[13px] text-ink-2 min-[900px]:hidden">
-      <p className="min-w-0 flex-1">Tap Share, then Add to Home Screen.</p>
+      <Link href="/docs/home-screen" className="flex min-h-11 min-w-0 flex-1 items-center gap-1 font-medium text-ink active:opacity-60">
+        Add Gatsby to your Home Screen
+        <ChevronRight size={14} aria-hidden className="shrink-0 text-ink-3" />
+      </Link>
       <Button aria-label="Close" className="size-11 shrink-0 px-0" onClick={() => setSeen("closed")}>
         <X size={16} aria-hidden />
       </Button>
