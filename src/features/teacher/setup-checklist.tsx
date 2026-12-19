@@ -16,14 +16,9 @@ import { inviteMessage, shareLabel } from "@/features/join/invite-link";
 import { useSchoolName } from "./school-identity";
 import { PosterActions } from "@/features/join/qr-poster";
 import { useTeacher } from "./store";
+import { setupDone, setupProgress, stillArriving, type Setup } from "./setup-steps";
 
-// What the checklist reads from the database that the console store does not hold.
-export type Setup = { staff: number; waiting: number; studentsIn: number; canvas: boolean; studentToken?: string; staffToken?: string };
-
-// Every step's done state is a count of real rows: students and shifts from the console store, staff from the page's read.
-export function setupDone(setup: Setup, students: number, shifts: number) {
-  return { students: students > 0, share: setup.studentsIn > 0, canvas: setup.canvas, staff: setup.staff > 1, shift: shifts > 0 };
-}
+export type { Setup };
 
 const link = (token: string) => `${window.location.origin}/join/${token}`;
 
@@ -121,25 +116,24 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   const [course, setCourse] = useState<string | null | undefined>(undefined);
   const connected = course === undefined ? setup.canvas : course !== null;
   const done = setupDone({ ...setup, canvas: connected }, students.length, shifts.length);
-  const left = Object.values(done).filter((d) => !d).length;
-  const required = ["students", "shift", "share"] as const;
-  const now = required.find((k) => !done[k]);
+  const progress = setupProgress(done);
+  const now = progress.now;
   const clipOf = { students: "add-students", shift: "first-shift", share: "share-join-link" } as const;
   // The corner clip teaches the step to do now; the Canvas panel plays its own clip inline.
   useClipClaim("checklist", 1, panel || !now ? null : clipOf[now]);
+  // Once the first student is in, the share step keeps its buttons until the whole roster has joined, for the second wave.
+  const arriving = stillArriving(setup, students.length);
   // Connecting the last open step keeps the panel up so its success screen shows before the list goes away.
-  if (!left && !panel) return null;
+  if (progress.finished && !arriving && !panel) return null;
 
   const nowClip = now ? clipFor(clipOf[now]) : null;
-  // Once the first student is in, the share step keeps its buttons until the whole roster has joined, for the second wave.
-  const arriving = done.share && setup.studentsIn < students.length;
-  const mode = (k: (typeof required)[number]): Mode => (k === now ? "now" : k === "share" && arriving ? "optional" : "later");
+  const mode = (k: keyof typeof clipOf): Mode => (k === now ? "now" : k === "share" && arriving ? "optional" : "later");
 
   return (
     <section aria-label="Set up">
       <div className="flex h-8 items-center justify-between bg-panel pr-3 pl-3 text-[13px] max-[899px]:h-12 max-[899px]:text-[16px]">
         <span className="font-medium">Set up</span>
-        <span className="num text-ink-3">{5 - left}/5</span>
+        <span className="num text-ink-3">{progress.done}/{progress.total}</span>
       </div>
       <Step done={done.students} label="Add students" mode={mode("students")}>
         <Button variant="primary" onClick={() => router.push("/teacher/students/import")} className={btn}>
@@ -165,21 +159,23 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
       </Step>
       {/* On a phone the corner player is hidden, so the clip for the step to do now plays here. */}
       {nowClip && !panel && <ClipVideo key={nowClip.key} clip={nowClip} className="mx-3 my-2 max-w-[320px] min-[900px]:hidden" />}
-      <Heading>Optional</Heading>
-      <Step done={done.canvas} label="Connect Canvas" mode="optional">
-        {!done.canvas && (
-          <Button variant="outline" onClick={() => setPanel(true)} className={btn}>
-            Connect
-          </Button>
-        )}
-      </Step>
-      <Step done={done.staff} label="Invite staff" mode="optional">
-        {!done.staff && (
-          <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken, school, "staff", canShare)} className={btn}>
-            {verb}
-          </Button>
-        )}
-      </Step>
+      <div className="max-[899px]:hidden">
+        <Heading>Optional</Heading>
+        <Step done={done.canvas} label="Connect Canvas" mode="optional">
+          {!done.canvas && (
+            <Button variant="outline" onClick={() => setPanel(true)} className={btn}>
+              Connect
+            </Button>
+          )}
+        </Step>
+        <Step done={done.staff} label="Invite staff" mode="optional">
+          {!done.staff && (
+            <Button variant="outline" disabled={!setup.staffToken} onClick={() => void copy(setup.staffToken, school, "staff", canShare)} className={btn}>
+              {verb}
+            </Button>
+          )}
+        </Step>
+      </div>
       {panel && <CanvasPanel courseName={course ?? null} onClose={() => setPanel(false)} onChange={setCourse} />}
       {qr && setup.studentToken && <QrDialog token={setup.studentToken} onClose={() => setQr(false)} />}
     </section>

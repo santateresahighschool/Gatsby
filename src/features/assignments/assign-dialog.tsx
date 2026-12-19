@@ -9,7 +9,6 @@ import { dayShort, range } from "@/lib/time";
 import { write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
-import { Kbd } from "@/ui/kbd";
 import { GradeChip } from "@/ui/grade-chip";
 import { useTeacher } from "@/features/teacher/store";
 import { assign, loadRoster, unassign } from "./actions";
@@ -27,24 +26,16 @@ export function AssignDialog({ open, shiftId, onPick, onClose }: { open: boolean
   const upcoming = useMemo(() => t.shifts.filter((s) => !sc.isPast(s.date, s.end)), [t.shifts, sc]);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Assign people" sheet top="10vh" className="w-[460px]">
-      {shift ? <Roster key={shift.id} shift={shift} onClose={onClose} /> : <ShiftList shifts={upcoming} onPick={onPick} onNew={() => (onClose(), t.openCreate())} />}
+      {shift ? <Roster key={shift.id} shift={shift} onClose={onClose} /> : <ShiftList shifts={upcoming} onPick={onPick} />}
     </Dialog>
   );
 }
 
-function ShiftList({ shifts, onPick, onNew }: { shifts: ShiftWithCounts[]; onPick: (id: string) => void; onNew: () => void }) {
+function ShiftList({ shifts, onPick }: { shifts: ShiftWithCounts[]; onPick: (id: string) => void }) {
   return (
     <div className="scroll-y flex max-h-80 flex-col p-1.5">
       <p className="px-2 pt-2 pb-1.5 text-[13px] font-medium text-ink-2 max-[899px]:text-[15px]">Which shift?</p>
-      {shifts.length === 0 && (
-        <div className="flex flex-col items-start gap-3 px-2 py-6 text-ink-3">
-          <p>No upcoming shifts.</p>
-          <Button variant="outline" onClick={onNew} className="max-[899px]:h-11 max-[899px]:px-4">
-            New shift
-            <Kbd className="max-[899px]:hidden">C</Kbd>
-          </Button>
-        </div>
-      )}
+      {shifts.length === 0 && <p className="px-2 py-6 text-ink-3">No upcoming shifts. Press C to make one.</p>}
       {shifts.map((s) => (
         <button key={s.id} onClick={() => onPick(s.id)} className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]">
           <span className="truncate">{s.title}</span>
