@@ -4,7 +4,7 @@ import { LegalPage } from "@/features/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "The plain rules for using Gatsby, the sign-up, check-in and volunteer hours product from Antiwhisper.",
+  description: "The plain rules for using Gatsby, the sign-up, check-in and volunteer hours product.",
 };
 
 export default function Page() {
@@ -12,7 +12,7 @@ export default function Page() {
     <LegalPage
       title="Terms"
       updated="December 18, 2026"
-      intro="Gatsby is run by Antiwhisper for the schools and organizations that use it. By signing in you agree to these plain rules."
+      intro="Gatsby is run for the schools and organizations that use it. By signing in you agree to these plain rules."
       sections={[
         {
           heading: "Who can use it",
@@ -35,7 +35,7 @@ export default function Page() {
         {
           heading: "For schools and districts",
           body: [
-            "The staff member who starts a school on Gatsby confirms that a teacher or administrator there approves its use for people with the school's email addresses, and the school decides who is on its roster. The school owns its students' records. Antiwhisper holds them only to run Gatsby for the school, under the school's direction, as a school official under FERPA, and the school gives any consent that COPPA asks of it for students under 13. We never sell student information, use it for advertising or build profiles from it, we delete it when the school asks or stops using Gatsby, and we tell the school promptly if it is ever exposed.",
+            "The staff member who starts a school on Gatsby confirms that a teacher or administrator there approves its use for people with the school's email addresses, and the school decides who is on its roster. The school owns its students' records. Gatsby holds them only to run Gatsby for the school, under the school's direction, as a school official under FERPA, and the school gives any consent that COPPA asks of it for students under 13. We never sell student information, use it for advertising or build profiles from it, we delete it when the school asks or stops using Gatsby, and we tell the school promptly if it is ever exposed.",
             <>
               The details, and our side of the California student data privacy agreement that a district can countersign, are on the{" "}
               <Link href="/student-data" className="font-medium text-ink underline decoration-line underline-offset-4">
@@ -55,7 +55,7 @@ export default function Page() {
         },
         {
           heading: "As is",
-          body: ["Gatsby is provided as is. Schedules and hours can contain mistakes, the service can be down, and Antiwhisper or your school or organization may change or stop it. To the extent the law allows, Antiwhisper is not responsible for indirect losses from using Gatsby, and nothing here limits any right you have under the law. These terms are governed by California law. If they change, the new version is posted here with a new date."],
+          body: ["Gatsby is provided as is. Schedules and hours can contain mistakes, the service can be down, and we or your school or organization may change or stop it. To the extent the law allows, Gatsby and its operator, Antiwhisper, are not responsible for indirect losses from using Gatsby, and nothing here limits any right you have under the law. These terms are governed by California law. If they change, the new version is posted here with a new date."],
         },
         {
           heading: "Privacy and contact",
@@ -65,7 +65,7 @@ export default function Page() {
               <Link href="/privacy" className="font-medium text-ink underline decoration-line underline-offset-4">
                 privacy policy
               </Link>
-              . Questions go to hello@antiwhisper.com.
+              . Questions go to hello@ourgatsby.com.
             </>,
           ],
         },

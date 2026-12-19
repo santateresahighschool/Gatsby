@@ -13,6 +13,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "" }:
   const [who, setWho] = useState(defaultName);
   const [grade, setGrade] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [code, setCode] = useState("");
   const [busy, start] = useTransition();
   const needsGrade = kind === "student" && !member;
   const nameOk = clean(who).length >= 2;
@@ -21,7 +22,10 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "" }:
     start(async () => {
       // A success redirects, so only a refusal comes back here.
       const r = await joinWithLink(token, grade, member ? null : clean(who));
-      if (r && !r.ok) setError(r.error);
+      if (r && !r.ok) {
+        setError(r.error);
+        setCode(r.code ?? "");
+      }
     });
 
   return (
@@ -65,7 +69,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "" }:
       </Button>
       {error && (
         <p role="alert" className="text-center text-[15px] text-ink-2">
-          {error.startsWith("That email can't join") ? `${email} can't join ${name}. Use your school email.` : error}
+          {code === "domain_not_allowed" ? `${email} can't join ${name}. Use your school email.` : error}
         </p>
       )}
     </div>

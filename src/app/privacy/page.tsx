@@ -4,7 +4,7 @@ import { LegalPage } from "@/features/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "What Gatsby, the sign-up, check-in and volunteer hours product from Antiwhisper, collects, why, who processes it, and how long it is kept.",
+  description: "What Gatsby, the sign-up, check-in and volunteer hours product, collects, why, who processes it, and how long it is kept.",
 };
 
 const List = ({ items }: { items: string[] }) => (
@@ -20,12 +20,12 @@ export default function Page() {
     <LegalPage
       title="Privacy policy"
       updated="December 18, 2026"
-      intro="Gatsby is a sign-up, check-in and volunteer hours product that Antiwhisper runs for the schools and organizations that use it. This page says exactly what it collects, including the Google account data it receives when you sign in with Google, why, who handles it for us, how long it is kept, and how to have it removed."
+      intro="Gatsby is a sign-up, check-in and volunteer hours product run for the schools and organizations that use it. This page says exactly what it collects, including the Google account data it receives when you sign in with Google, why, who handles it for us, how long it is kept, and how to have it removed."
       sections={[
         {
           heading: "Who we are",
           body: [
-            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while Antiwhisper runs the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@antiwhisper.com. We reply within 5 business days and finish any request within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
+            "Gatsby, at ourgatsby.com, is operated by Antiwhisper (antiwhisper.com). A school or organization decides to use Gatsby and directs how it is used, and its admins manage it for its students, staff and volunteers, while we run the service and processes the information on that school or organization's behalf. For any question about this policy, or to ask us to access, correct or delete your data, email hello@ourgatsby.com. We reply within 5 business days and finish any request within 30 days. You can also ask your own school or organization, whose admins can reach us for you.",
           ],
         },
         {
@@ -114,9 +114,9 @@ export default function Page() {
         {
           heading: "Students, parents and FERPA",
           body: [
-            "Most Gatsby users are students under 18. Gatsby is used only as part of a school's activities program and at the school's direction. The school, not the student, decides to use it, and acts as the consenting party in the place of a parent for this school purpose, consistent with the Children's Online Privacy Protection Act (COPPA). Under the Family Educational Rights and Privacy Act (FERPA), the school uses Gatsby, and Antiwhisper acts as a school official with a legitimate educational interest, and the information stays under the school's direction. Student information is not used for advertising, is not used to build profiles beyond the school's own purposes, and is never sold, in line with California's Student Online Personal Information Protection Act (SOPIPA). Gatsby does not ask for more information than the activity needs.",
+            "Most Gatsby users are students under 18. Gatsby is used only as part of a school's activities program and at the school's direction. The school, not the student, decides to use it, and acts as the consenting party in the place of a parent for this school purpose, consistent with the Children's Online Privacy Protection Act (COPPA). Under the Family Educational Rights and Privacy Act (FERPA), the school uses Gatsby, and Gatsby acts as a school official with a legitimate educational interest, and the information stays under the school's direction. Student information is not used for advertising, is not used to build profiles beyond the school's own purposes, and is never sold, in line with California's Student Online Personal Information Protection Act (SOPIPA). Gatsby does not ask for more information than the activity needs.",
             "Gatsby is built for high schools. If a school uses it with a student under 13, the school gives consent for that school purpose in place of the parent, as the Federal Trade Commission's COPPA guidance allows, and we use that student's information only for the school and never for any commercial purpose of our own. We do not knowingly collect information from a child under 13 outside a school's use of Gatsby, and if we learn we have, we delete it.",
-            "A parent or guardian may ask the school or its admins, or us directly, to review what Gatsby holds about their student, correct it, turn off texts, or delete it, and may refuse any further collection. Email hello@antiwhisper.com.",
+            "A parent or guardian may ask the school or its admins, or us directly, to review what Gatsby holds about their student, correct it, turn off texts, or delete it, and may refuse any further collection. Email hello@ourgatsby.com.",
             <>
               Schools and districts can read our full student data commitments, and our side of the California student data privacy agreement, on the{" "}
               <Link href="/student-data" className="font-medium text-ink underline decoration-line underline-offset-4">
@@ -136,14 +136,14 @@ export default function Page() {
           heading: "How long we keep it, and deleting it",
           body: [
             "Hours and signups are kept while a student is enrolled or a staff member works at the school or organization, because the hours count toward grades and stipends. They are deleted when the school no longer needs them or when you ask, as described below. Some records are deleted on a schedule: text messages after 180 days, door scans and check-out questions after 90 days, staff alerts after 180 days, settings history and paper scans after 1 year, and a device's IP address and browser details after 30 days. Sign-in attempt records are kept for at most one day, and a phone confirmation code expires within minutes.",
-            "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing hello@antiwhisper.com from the address you signed in with or having a parent or guardian do so. You can also turn off texts by replying STOP, which deletes your number, and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what your school or organization must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
+            "You can ask at any time to see, correct or delete your information, or to remove your phone number or Google account details, by emailing hello@ourgatsby.com from the address you signed in with or having a parent or guardian do so. You can also turn off texts by replying STOP, which deletes your number, and turn off browser notifications in your browser. We confirm who is asking, act within 30 days, and delete the information from Gatsby and its database, except for what your school or organization must keep as a record, such as a grade already posted to Canvas. Deleting your account also deletes the Google details Supabase holds for it. You can also revoke Gatsby's access to your Google account any time at myaccount.google.com/permissions.",
             <>
               To start a request now, email us to{" "}
-              <a href={`mailto:hello@antiwhisper.com?subject=${encodeURIComponent("Gatsby data export request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
+              <a href={`mailto:hello@ourgatsby.com?subject=${encodeURIComponent("Gatsby data export request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
                 get a copy of your data
               </a>{" "}
               or to{" "}
-              <a href={`mailto:hello@antiwhisper.com?subject=${encodeURIComponent("Gatsby data deletion request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
+              <a href={`mailto:hello@ourgatsby.com?subject=${encodeURIComponent("Gatsby data deletion request")}`} className="font-medium text-ink underline decoration-line underline-offset-4">
                 delete it
               </a>
               . A copy comes back as a spreadsheet of your profile, signups, check-ins and hours.
@@ -166,7 +166,7 @@ export default function Page() {
           heading: "Contact",
           body: [
             <>
-              Questions go to hello@antiwhisper.com. The rules for using Gatsby are in the{" "}
+              Questions go to hello@ourgatsby.com. The rules for using Gatsby are in the{" "}
               <Link href="/terms" className="font-medium text-ink underline decoration-line underline-offset-4">
                 terms
               </Link>

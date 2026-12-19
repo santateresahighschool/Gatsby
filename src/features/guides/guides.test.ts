@@ -62,7 +62,7 @@ test("the index lists every article and the sitemap lists the index and every ar
   assert.match(sitemap, /GUIDES\.map\(\(g\) => \(\{ url: `\$\{SITE\}\/guides\/\$\{g\.slug\}`/);
 });
 
-test("the articles route is public and labeled Articles", () => {
+test("the articles route is public and labeled Guides", () => {
   assert.match(read("../../proxy.ts"), /pathname === "\/guides" \|\| pathname\.startsWith\("\/guides\/"\)/);
-  assert.match(read("../../app/guides/page.tsx"), /title: "Articles"/);
+  assert.match(read("../../app/guides/page.tsx"), /title: "Guides"/);
 });

@@ -343,7 +343,7 @@ export const CHECKIN: Guide[] = [
     ],
     fits: [
       "Gatsby collects roster details from the school, shift activity such as sign-ups and check-in times, the hours credited, and a phone number only if a student chooses to add one. It does not collect home addresses, precise location, payment details or Social Security numbers.",
-      "There is no advertising, no analytics trackers, no selling data, and no showing one school's students to another. Phone numbers are readable only by the student and the server that sends texts, and teachers see only whether a student opted in. The school decides to use Gatsby and directs how it is used, and Antiwhisper runs it on the school's behalf, so requests to see, correct or delete data go to hello@antiwhisper.com and are answered within 30 days.",
+      "There is no advertising, no analytics trackers, no selling data, and no showing one school's students to another. Phone numbers are readable only by the student and the server that sends texts, and teachers see only whether a student opted in. The school decides to use Gatsby and directs how it is used, and Antiwhisper runs it on the school's behalf, so requests to see, correct or delete data go to hello@ourgatsby.com and are answered within 30 days.",
     ],
     faq: [
       {

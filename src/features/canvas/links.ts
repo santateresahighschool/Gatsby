@@ -9,7 +9,7 @@ export function publicHost(host: string): boolean {
 // The docs section that explains why Gatsby asks for a token (ADR 0066).
 export const WHY_TOKEN_HREF = "/docs/connect-canvas#why-a-token";
 
-export const TOKENS_OFF_MAIL = "mailto:hello@antiwhisper.com?subject=Canvas%20grade%20file%20instead%20of%20a%20token";
+export const TOKENS_OFF_MAIL = "mailto:hello@ourgatsby.com?subject=Canvas%20grade%20file%20instead%20of%20a%20token";
 
 // The Canvas settings page of the site an adviser typed in their course address, or null until the address names a site.
 export function settingsHref(address: string): string | null {

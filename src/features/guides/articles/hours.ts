@@ -469,7 +469,7 @@ export const HOURS: Guide[] = [
     faq: [
       {
         q: "Is Gatsby free for students?",
-        a: "Yes, forever. Schools are free during the limited beta, districts can write to hello@antiwhisper.com, and student data is never sold, shown to another school or used for ads.",
+        a: "Yes, forever. Schools are free during the limited beta, districts can write to hello@ourgatsby.com, and student data is never sold, shown to another school or used for ads.",
       },
     ],
     related: ["track-volunteer-hours-high-school", "signup-com-alternative", "student-privacy-in-sign-up-tools"],
