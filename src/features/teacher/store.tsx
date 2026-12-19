@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import type { Attendance, CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { useSchoolClock } from "@/lib/school-clock";
-import { addDays, dayShort, duration, weekdayShort } from "@/lib/time";
+import type { CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
+import { addDays, dayShort, weekdayShort } from "@/lib/time";
 import { createShifts as saveShifts, undoShifts } from "@/features/calendar/actions";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
+import { useWrites } from "./use-writes";
 
 export type Series = "none" | "weekly" | "tuth";
 export type Draft = {
@@ -20,7 +20,6 @@ export type Draft = {
   series: Series;
 };
 export type StudentRow = StudentWithHours & { goal: number };
-type StudentPatch = { grade?: StudentWithHours["grade"]; goal?: number };
 export type RowActions = { present: () => void; absent: () => void };
 
 type Store = {
@@ -30,13 +29,14 @@ type Store = {
   students: StudentRow[];
   extraLedger: Record<string, HoursEntry[]>;
   reviewCount: number;
-  update: (ids: string[], fn: (r: SignupRow) => Partial<SignupRow>, label: string, quiet?: boolean) => () => void;
-  mark: (ids: string[], to: Attendance, quiet?: boolean) => () => void;
+  mark: (ids: string[], to: "present" | "absent", quiet?: boolean) => Promise<boolean>;
   remove: (ids: string[]) => void;
   addToShift: (studentIds: string[], shiftId: string) => void;
+  addHours: (studentIds: string[], delta: number, reason: string) => void;
+  setTime: (id: string, key: "checkedIn" | "checkedOut", v: string) => void;
+  setGrade: (id: string, grade: number) => void;
   createShifts: (d: Draft) => void;
   addLedger: (studentId: string, delta: number, reason: string) => void;
-  patchStudent: (id: string, patch: StudentPatch, label: string) => void;
   creating: { open: boolean; prefill: Partial<Draft> };
   openCreate: (prefill?: Partial<Draft>) => void;
   closeCreate: () => void;
@@ -56,15 +56,6 @@ export function useTeacher() {
   if (!v) throw new Error("useTeacher outside TeacherProvider");
   return v;
 }
-
-const verb: Record<Attendance, string> = {
-  signed_up: "signed up",
-  here: "here",
-  review: "in review",
-  missing_checkout: "missing check-out",
-  present: "present",
-  absent: "absent",
-};
 
 function expand(d: Draft): string[] {
   if (d.series === "none") return [d.date];
@@ -90,12 +81,17 @@ export function TeacherProvider({
   students: StudentWithHours[];
   children: React.ReactNode;
 }) {
-  const clock = useSchoolClock();
   const [made, setMade] = useState<Shift[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()); // made shifts an Undo took back, even once the base data carries them
   const [signups, setSignups] = useState(baseSignups);
   const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
-  const [patches, setPatches] = useState<Record<string, StudentPatch>>({});
+  const [grades, setGrades] = useState<Record<string, number>>({});
+  // Fresh server data already carries saved hours, so the local additions are dropped with it.
+  const [seenStudents, setSeenStudents] = useState(baseStudents);
+  if (seenStudents !== baseStudents) {
+    setSeenStudents(baseStudents);
+    setExtra({});
+  }
   const [creating, setCreating] = useState<{ open: boolean; prefill: Partial<Draft> }>({ open: false, prefill: {} });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -120,98 +116,15 @@ export function TeacherProvider({
   const students = useMemo<StudentRow[]>(() => {
     const all = baseStudents.map((s) => {
       const extra = (extraLedger[s.id] ?? []).filter((e) => !e.voidedReason).reduce((n, e) => n + e.hours, 0);
-      const p = patches[s.id] ?? {};
-      return { ...s, grade: p.grade ?? s.grade, goal: p.goal ?? goal, hours: s.hours + extra, rank: 0 };
+      return { ...s, grade: grades[s.id] ?? s.grade, goal, hours: s.hours + extra, rank: 0 };
     });
     all.sort((a, b) => b.hours - a.hours);
     return all.map((s, i) => ({ ...s, rank: i + 1 }));
-  }, [baseStudents, extraLedger, patches, goal]);
+  }, [baseStudents, extraLedger, grades, goal]);
 
-  const update = useCallback<Store["update"]>(
-    (ids, fn, label, quiet) => {
-      const set = new Set(ids);
-      const prev = signups.filter((r) => set.has(r.id));
-      setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r)));
-      const undo = () => setSignups((cur) => cur.map((r) => prev.find((p) => p.id === r.id) ?? r));
-      const redo = () => setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r)));
-      if (!quiet) toast(label, undo, redo);
-      return undo;
-    },
-    [signups],
-  );
-
-  const mark = useCallback<Store["mark"]>(
-    (ids, to, quiet) => {
-      const label = `${ids.length === 1 ? "1 signup" : `${ids.length} signups`} marked ${verb[to]}`;
-      return update(
-        ids,
-        (r) =>
-          to === "present"
-            ? { attendance: to, credit: r.credit ?? duration(r.shift.start, r.shift.end) }
-            : to === "absent"
-              ? { attendance: to, credit: undefined }
-              : { attendance: to },
-        label,
-        quiet,
-      );
-    },
-    [update],
-  );
-
-  const remove = useCallback(
-    (ids: string[]) => {
-      const set = new Set(ids);
-      const before = signups;
-      const gone = before.filter((r) => set.has(r.id));
-      const order = new Map(before.map((r, i) => [r.id, i]));
-      const drop = () => setSignups((cur) => cur.filter((r) => !set.has(r.id)));
-      drop();
-      toast(
-        gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`,
-        () =>
-          setSignups((cur) => {
-            const have = new Set(cur.map((r) => r.id));
-            return [...cur, ...gone.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
-          }),
-        drop,
-      );
-    },
-    [signups],
-  );
-
-  const addToShift = useCallback<Store["addToShift"]>(
-    (studentIds, shiftId) => {
-      const shift = shifts.find((s) => s.id === shiftId);
-      if (!shift) return;
-      const have = new Set(signups.filter((r) => r.shiftId === shiftId).map((r) => r.studentId));
-      let filled = shift.filled;
-      let waiting = shift.waitlist;
-      const fresh: SignupRow[] = [...new Set(studentIds)]
-        .filter((id) => !have.has(id) && students.some((s) => s.id === id))
-        .map((id) => {
-          const seat = filled < shift.capacity;
-          if (seat) filled++;
-          else waiting++;
-          return {
-            id: `su-new-${++counter.current}`,
-            shiftId,
-            studentId: id,
-            slot: seat ? "confirmed" : "waitlist",
-            waitlistPosition: seat ? undefined : waiting,
-            attendance: "signed_up",
-            student: students.find((s) => s.id === id)!,
-            shift,
-          };
-        });
-      if (!fresh.length) return toast(`Already on ${shift.title}`);
-      const ids = new Set(fresh.map((r) => r.id));
-      setSignups((cur) => [...cur, ...fresh]);
-      toast(`Added ${fresh.length === 1 ? fresh[0].student.name : `${fresh.length} students`} to ${shift.title}`, () =>
-        setSignups((cur) => cur.filter((r) => !ids.has(r.id))),
-      );
-    },
-    [shifts, signups, students],
-  );
+  const names = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.name])), [students]);
+  const gradeOf = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.grade])), [students]);
+  const { mark, remove, addToShift, addHours, setTime, setGrade } = useWrites({ signups, setSignups, setExtra, setGrades, shifts, grades: gradeOf, names });
 
   const createShifts = useCallback((d: Draft) => {
     const title = d.title.trim();
@@ -264,29 +177,7 @@ export function TeacherProvider({
     });
   }, []);
 
-  const addLedger = useCallback((studentId: string, delta: number, reason: string) => {
-    const entry: HoursEntry = {
-      id: `h-${studentId}-adj-${++counter.current}`,
-      studentId,
-      date: clock.now().date,
-      label: "Teacher adjustment",
-      hours: delta,
-      reason,
-    };
-    setExtra((cur) => ({ ...cur, [studentId]: [entry, ...(cur[studentId] ?? [])] }));
-    toast("Hours updated", () =>
-      setExtra((cur) => ({ ...cur, [studentId]: (cur[studentId] ?? []).filter((e) => e.id !== entry.id) })),
-    );
-  }, [clock]);
-
-  const patchStudent = useCallback(
-    (id: string, patch: StudentPatch, label: string) => {
-      const prev = patches[id];
-      setPatches((cur) => ({ ...cur, [id]: { ...cur[id], ...patch } }));
-      toast(label, () => setPatches((cur) => ({ ...cur, [id]: prev ?? {} })));
-    },
-    [patches],
-  );
+  const addLedger = useCallback((studentId: string, delta: number, reason: string) => addHours([studentId], delta, reason), [addHours]);
 
   const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill }), []);
   const closeCreate = useCallback(() => setCreating((c) => ({ ...c, open: false })), []);
@@ -308,13 +199,14 @@ export function TeacherProvider({
     students,
     extraLedger,
     reviewCount,
-    update,
     mark,
     remove,
     addToShift,
+    addHours,
+    setTime,
+    setGrade,
     createShifts,
     addLedger,
-    patchStudent,
     creating,
     openCreate,
     closeCreate,

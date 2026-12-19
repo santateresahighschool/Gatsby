@@ -1,0 +1,262 @@
+"use client";
+
+import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
+import type { HoursEntry, ShiftWithCounts, Signup, SignupRow } from "@/db/types";
+import { addHours as saveHours, addSignups, removeSignups, reviewSignups, setTimes, undoSignupBatch, type Skip } from "@/features/signups/actions";
+import { setGrade as saveGrade } from "@/features/students/grade-action";
+import { useSchoolClock } from "@/lib/school-clock";
+import { clock as clockText, duration } from "@/lib/time";
+import { toast } from "@/ui/toast";
+import { wordsFor } from "@/features/signups/words";
+import { write } from "@/lib/write";
+
+type Setter<T> = Dispatch<SetStateAction<T>>;
+type Deps = {
+  signups: SignupRow[];
+  setSignups: Setter<SignupRow[]>;
+  setExtra: Setter<Record<string, HoursEntry[]>>;
+  setGrades: Setter<Record<string, number>>;
+  shifts: ShiftWithCounts[];
+  grades: Record<string, number | null>;
+  names: Record<string, string>;
+};
+
+// A row just added still has a temporary id until the database answers; acting on it now would name a row that does not exist yet.
+const saving = (ids: string[]) => ids.some((i) => i.startsWith("su-new-")) && (toast.info("Still saving that row. Try again in a second."), true);
+
+const count = (n: number, one: string, many = `${one}s`) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+// Every console write is optimistic: the screen changes at once, the server call follows, and Undo is the server's own undo of that batch.
+// Rows the server skipped are put back and named, so the screen never keeps a change the database refused.
+export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, grades, names }: Deps) {
+  const clock = useSchoolClock();
+  const counter = useRef(0);
+
+  const mark = useCallback(
+    (ids: string[], to: "present" | "absent", quiet?: boolean): Promise<boolean> => {
+      if (saving(ids)) return Promise.resolve(false);
+      const set = new Set(ids);
+      const prev = signups.filter((r) => set.has(r.id));
+      if (!prev.length) return Promise.resolve(false);
+      const fn = (r: SignupRow): Partial<SignupRow> => (to === "present" ? { attendance: "present", credit: r.credit ?? duration(r.shift.start, r.shift.end) } : { attendance: "absent", credit: undefined });
+      let batch = "";
+      return write({
+        label: `${prev.length === 1 ? prev[0].student.name : count(ids.length, "signup")} marked ${to}`,
+        key: "signups",
+        fail: `Could not mark ${count(ids.length, "signup")} ${to}`,
+        quiet,
+        apply: () => setSignups((cur) => cur.map((r) => (set.has(r.id) ? { ...r, ...fn(r) } : r))),
+        revert: () => setSignups((cur) => cur.map((r) => prev.find((p) => p.id === r.id) ?? r)),
+        commit: async (id) => {
+          const r = await reviewSignups(id, ids, to === "present");
+          if (!r.ok) return r;
+          batch = r.batchId;
+          putBack(r.skipped, prev, setSignups, `could not be marked ${to}`);
+          return { ok: true };
+        },
+        undoCommit: async () => (batch ? undoSignupBatch(batch) : { ok: true }),
+      });
+    },
+    [signups, setSignups],
+  );
+
+  const remove = useCallback(
+    (ids: string[]) => {
+      if (saving(ids)) return;
+      const set = new Set(ids);
+      const gone = signups.filter((r) => set.has(r.id));
+      if (!gone.length) return;
+      const order = new Map(signups.map((r, i) => [r.id, i]));
+      const back = (rows: SignupRow[]) =>
+        setSignups((cur) => {
+          const have = new Set(cur.map((r) => r.id));
+          return [...cur, ...rows.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+        });
+      let batch = "";
+      void write({
+        label: gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`,
+        key: "signups",
+        fail: gone.length === 1 ? `Could not remove ${gone[0].student.name}` : `Could not remove ${gone.length} signups`,
+        apply: () => setSignups((cur) => cur.filter((r) => !set.has(r.id))),
+        revert: () => back(gone),
+        commit: async (id) => {
+          const r = await removeSignups(id, ids);
+          if (!r.ok) return r;
+          batch = r.batchId;
+          if (r.skipped.length) {
+            const skip = new Set(r.skipped.map((s) => s.id));
+            back(gone.filter((g) => skip.has(g.id)));
+            toast.info(`${count(r.skipped.length, "signup")} could not be removed. ${wordsFor(r.skipped[0].reason)}`);
+          }
+          return { ok: true };
+        },
+        undoCommit: async () => (batch ? undoSignupBatch(batch) : { ok: true }),
+      });
+    },
+    [signups, setSignups],
+  );
+
+  const addToShift = useCallback(
+    (studentIds: string[], shiftId: string) => {
+      const shift = shifts.find((s) => s.id === shiftId);
+      if (!shift) return;
+      const have = new Set(signups.filter((r) => r.shiftId === shiftId).map((r) => r.studentId));
+      let filled = shift.filled;
+      let waiting = shift.waitlist;
+      const who = [...new Set(studentIds)].filter((id) => !have.has(id) && id in names);
+      const fresh: SignupRow[] = who.map((id) => {
+        const seat = filled < shift.capacity;
+        if (seat) filled++;
+        else waiting++;
+        return {
+          id: `su-new-${++counter.current}`,
+          shiftId,
+          studentId: id,
+          slot: seat ? "confirmed" : "waitlist",
+          waitlistPosition: seat ? undefined : waiting,
+          attendance: "signed_up",
+          student: { id, name: names[id], grade: grades[id] ?? null },
+          shift,
+        };
+      });
+      if (!fresh.length) return toast(`Already on ${shift.title}`);
+      // `mine` is what this write put on screen; a save swaps the temporary ids for the real ones and drops people the database refused.
+      let mine = fresh;
+      let batch = "";
+      const ours = new Set(who);
+      const mineOnScreen = (r: SignupRow) => r.shiftId === shiftId && ours.has(r.studentId);
+      void write({
+        label: `Added ${fresh.length === 1 ? fresh[0].student.name : `${fresh.length} students`} to ${shift.title}`,
+        key: "signups",
+        fail: `Could not add to ${shift.title}`,
+        apply: () => setSignups((cur) => [...cur.filter((r) => !mineOnScreen(r)), ...mine]),
+        revert: () => setSignups((cur) => cur.filter((r) => !mineOnScreen(r))),
+        commit: async (id) => {
+          const r = await addSignups(id, shiftId, who);
+          if (!r.ok) return r;
+          batch = r.batchId;
+          // The write is in; if its new ids could not be read back, the rows stay as shown until the next load.
+          if (r.applied > 0 && !r.items.length) return { ok: true };
+          const real = new Map(r.items.map((i) => [i.personId, i]));
+          const swap = (rows: SignupRow[]) =>
+            rows.flatMap((row) => {
+              const it = real.get(row.studentId);
+              if (!it?.signupId) return [];
+              const slot: Signup["slot"] = it.slot === "waitlist" ? "waitlist" : "confirmed";
+              return [{ ...row, id: it.signupId, slot, waitlistPosition: slot === "waitlist" ? row.waitlistPosition ?? 1 : undefined }];
+            });
+          mine = swap(mine);
+          setSignups((cur) => [...cur.filter((x) => !mineOnScreen(x)), ...mine]);
+          if (r.skipped.length) toast.info(`${count(r.skipped.length, "student")} could not be added to ${shift.title}. ${wordsFor(r.skipped[0].reason)}`);
+          return { ok: true };
+        },
+        undoCommit: async () => (batch ? undoSignupBatch(batch) : { ok: true }),
+      });
+    },
+    [shifts, signups, names, grades, setSignups],
+  );
+
+  const addHours = useCallback(
+    (studentIds: string[], delta: number, reason: string) => {
+      const who = [...new Set(studentIds)].filter((id) => id in names);
+      if (!who.length) return;
+      const date = clock.now().date;
+      let mine: HoursEntry[] = who.map((studentId) => ({ id: `h-${studentId}-adj-${++counter.current}`, studentId, date, label: reason, hours: delta, reason }));
+      let batch = "";
+      const ours = () => new Set(mine.map((e) => e.id));
+      void write({
+        label: who.length === 1 ? "Hours updated" : `Hours updated for ${who.length} students`,
+        key: who.length === 1 ? `hours:${who[0]}` : "hours:batch",
+        fail: "Could not update hours",
+        apply: () =>
+          setExtra((cur) => {
+            const next = { ...cur };
+            for (const e of mine) next[e.studentId] = [e, ...(next[e.studentId] ?? []).filter((x) => x.id !== e.id)];
+            return next;
+          }),
+        revert: () => {
+          const gone = ours();
+          setExtra((cur) => Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, v.filter((e) => !gone.has(e.id))])));
+        },
+        commit: async (id) => {
+          const r = await saveHours(id, who, delta, reason);
+          if (!r.ok) return r;
+          batch = r.batchId;
+          if (r.applied > 0 && !r.items.length) return { ok: true };
+          const real = new Map(r.items.map((i) => [i.personId, i.entryId]));
+          const before = ours();
+          const next = mine.flatMap((e) => (real.get(e.studentId) ? [{ ...e, id: real.get(e.studentId)! }] : []));
+          setExtra((cur) => {
+            const out = Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, v.filter((e) => !before.has(e.id))]));
+            for (const e of next) out[e.studentId] = [e, ...(out[e.studentId] ?? [])];
+            return out;
+          });
+          mine = next;
+          if (r.skipped.length) toast.info(`${count(r.skipped.length, "student")} could not get hours. ${wordsFor(r.skipped[0].reason)}`);
+          return { ok: true };
+        },
+        undoCommit: async () => (batch ? undoSignupBatch(batch) : { ok: true }),
+      });
+    },
+    [clock, names, setExtra],
+  );
+
+  const setTime = useCallback(
+    (id: string, key: "checkedIn" | "checkedOut", v: string) => {
+      if (saving([id])) return;
+      const row = signups.find((r) => r.id === id);
+      if (!row) return;
+      const prev = { checkedIn: row.checkedIn, checkedOut: row.checkedOut };
+      if (!v && key === "checkedIn") return void toast.error("A check-in cannot be cleared. Set a new time instead.");
+      if (!prev.checkedIn && key === "checkedOut") return void toast.error("Set a check-in first.");
+      const next = { ...prev, [key]: v || undefined };
+      const label = key === "checkedIn" ? "Check-in" : "Check-out";
+      void write({
+        label: v ? `${label} set to ${clockText(v)}` : `${label} cleared`,
+        key: "signups",
+        fail: `Could not set ${label.toLowerCase()}`,
+        apply: () => setSignups((cur) => cur.map((r) => (r.id === id ? { ...r, ...next } : r))),
+        revert: () => setSignups((cur) => cur.map((r) => (r.id === id ? { ...r, ...prev } : r))),
+        commit: async () => setTimes(id, row.shift.date, next.checkedIn!, next.checkedOut ?? null),
+        // A first check-in creates the session, and nothing takes a session back, so that one has no Undo.
+        undoCommit: prev.checkedIn ? async () => setTimes(id, row.shift.date, prev.checkedIn!, prev.checkedOut ?? null) : undefined,
+      });
+    },
+    [signups, setSignups],
+  );
+
+  const setGrade = useCallback(
+    (id: string, grade: number) => {
+      const was = grades[id] ?? null;
+      if (was === grade) return;
+      const put = (g: number | null) => {
+        setGrades((cur) => {
+          const rest = { ...cur };
+          delete rest[id];
+          return g === null ? rest : { ...rest, [id]: g };
+        });
+        setSignups((cur) => cur.map((r) => (r.studentId === id ? { ...r, student: { ...r.student, grade: g } } : r)));
+      };
+      void write({
+        label: `Grade set to ${grade}`,
+        key: `student:${id}:grade`,
+        fail: "Could not set the grade",
+        apply: () => put(grade),
+        revert: () => put(was),
+        commit: async () => saveGrade(id, grade),
+        undoCommit: was === null ? undefined : async () => saveGrade(id, was),
+      });
+    },
+    [grades, setGrades, setSignups],
+  );
+
+  return { mark, remove, addToShift, addHours, setTime, setGrade };
+}
+
+// Rows the server skipped go back to how they were, and the toast names the reason of the first one.
+function putBack(skipped: Skip[], prev: SignupRow[], setSignups: Setter<SignupRow[]>, said: string) {
+  if (!skipped.length) return;
+  const skip = new Set(skipped.map((s) => s.id));
+  setSignups((cur) => cur.map((r) => (skip.has(r.id) ? prev.find((p) => p.id === r.id) ?? r : r)));
+  toast.info(`${count(skipped.length, "signup")} ${said}. ${wordsFor(skipped[0].reason)}`);
+}
