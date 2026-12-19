@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { setRailFocus } from "./rail-focus";
 
 // J and K move one current row; the row scrolls into view without animating.
 export function useListNav(ids: string[]) {
@@ -16,6 +17,11 @@ export function useListNav(ids: string[]) {
 
   useEffect(() => {
     if (current) document.querySelector(`[data-row="${CSS.escape(current)}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [current]);
+
+  useEffect(() => {
+    setRailFocus(current);
+    return () => setRailFocus(null);
   }, [current]);
 
   return { current, setCurrent, move };
