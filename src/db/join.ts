@@ -87,3 +87,9 @@ export async function setMyProfile(profile: { name?: string | null; period?: num
   const r = await rpc<unknown>("set_my_profile", { p_name: profile.name ?? null, p_period: profile.period ?? null, p_group_ids: profile.groupIds?.length ? profile.groupIds : null });
   return r.error ? { ok: false, code: code(r.error) } : { ok: true };
 }
+
+// A student who signed in with no grade gives their own, once; the database refuses a grade the school does not offer.
+export async function setMyGrade(grade: number): Promise<Done> {
+  const r = await rpc<unknown>("set_my_grade", { p_grade: grade });
+  return r.error ? { ok: false, code: code(r.error) } : { ok: true };
+}

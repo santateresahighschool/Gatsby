@@ -27,3 +27,7 @@ test("only a link_invalid error is a dead link, and its copy tells a typo from a
   assert.equal(isDeadLink(null), false);
   assert.match(words("link_invalid"), /old or cut off/);
 });
+
+test("a grade the school does not offer says so in plain words", () => {
+  assert.equal(words("grade_not_offered"), "Pick a grade your school offers.");
+});

@@ -20,6 +20,8 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const hideOnBoard = (me?.person as { hide_on_board?: boolean } | undefined)?.hide_on_board === true;
   // Accounts made before names were asked for carry their email as a name; ask once, on this open.
   const needsName = !!me && me.person.full_name.trim().toLowerCase() === me.person.email;
+  // A student who signed in from a school address and never saw the join form has no grade either.
+  const needsGrade = !!me && me.person.role === "student" && me.person.grade === null;
   const suggestion = needsName ? await getSignInName() : "";
   return (
     <>
@@ -27,7 +29,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       <Suspense fallback={<StudentShell school={who.school} name={who.name} grade={who.grade} canScan={false} loading />}>
         <Frame who={who} hideOnBoard={hideOnBoard}>{children}</Frame>
       </Suspense>
-      {needsName && <NamePrompt suggestion={suggestion} />}
+      {(needsName || needsGrade) && <NamePrompt suggestion={suggestion} needsName={needsName} needsGrade={needsGrade} />}
     </>
   );
 }

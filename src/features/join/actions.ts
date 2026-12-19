@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { approveMember, declineMember, joinWithLink as join, requeueMember, rotateJoinLink, setMyProfile } from "@/db/join";
+import { approveMember, declineMember, joinWithLink as join, requeueMember, rotateJoinLink, setMyGrade, setMyProfile } from "@/db/join";
 import type { JoinKind } from "@/db/types";
 import { homeFor } from "@/features/auth/session";
 import type { Result } from "@/lib/write";
@@ -28,4 +28,14 @@ export const requeue = async (id: string): Promise<Result> => res(await requeueM
 // A student who joined before names were asked for gives theirs on the next open; it only ever replaces an email.
 export async function saveMyName(name: string): Promise<Result> {
   return res(await setMyProfile({ name: String(name ?? "") }));
+}
+
+// "Finish joining": a student who signed in straight from their school address gives the grade and class period the join
+// link would have asked for, and a name if theirs is still their email. Grade first, because a refusal there saves nothing.
+export async function saveMyProfile(name: string | null, grade: number | null, period: number | null): Promise<Result> {
+  if (grade !== null) {
+    const g = await setMyGrade(Number(grade));
+    if (!g.ok) return res(g);
+  }
+  return res(await setMyProfile({ name: name === null ? null : String(name), period: period === null ? null : Number(period) }));
 }
