@@ -15,10 +15,10 @@ import { useFlag } from "@/features/settings/use-flags";
 import { askForHours, reportWrong } from "./actions";
 import { attempt } from "./attempt";
 import { useCountUp } from "./count-up";
-import { FLUSH_SHEET, fmtHours } from "./fmt";
+import { FLUSH_SHEET } from "./fmt";
 import { say } from "./errors";
 import { Header } from "./header";
-import { fmtHoursMinutes, goalLines, hoursHint, parseHours, waitingLabel } from "./hours-text";
+import { fmtHoursMinutes, goalLines, hoursHint, hoursParts, parseHours, waitingLabel } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn-text" },
@@ -51,7 +51,7 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
         )}
       </div>
       <span className="flex shrink-0 items-center gap-1">
-        <span className={cn("num font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHours(it.hours)}</span>
+        <span className={cn("num font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHoursMinutes(it.hours)}</span>
         {onTap && <ChevronRight aria-hidden size={18} strokeWidth={1.5} className="shrink-0 text-ink-3" />}
       </span>
     </>
@@ -80,6 +80,7 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
   const [note, setNote] = useState("");
   const [shown, setShown] = useState<Set<string>>(new Set());
   const counted = useCountUp(total);
+  const { h: shownH, m: shownM } = hoursParts(counted);
 
   const current = items.filter((i) => i.term === term);
   // Hours not yet credited, drawn as a hatched stretch of the bar right after what is credited.
@@ -132,7 +133,10 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
         <div>
         <div className="display num mt-8 text-[56px] leading-[60px] tracking-[-0.02em]">
           <span className="sr-only">{fmtHoursMinutes(total)} of {goal} hours</span>
-          <span aria-hidden>{fmtHours(counted)}</span>
+          <span aria-hidden>
+            {(shownH > 0 || shownM === 0) && <>{shownH}<span className="ml-1 mr-2 text-[20px] font-medium text-ink-3">h</span></>}
+            {shownM > 0 && <>{shownM}<span className="ml-1 text-[20px] font-medium text-ink-3">m</span></>}
+          </span>
           <span aria-hidden className="ml-2 text-[20px] font-medium text-ink-3">/ {goal} h</span>
         </div>
         <div className="relative mt-5 h-1.5 overflow-hidden rounded-[3px] bg-line">
@@ -145,7 +149,7 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
           )}
         </div>
         {goalLines(total, goal, booked).map((l, i) => <div key={l} className={cn("num", i === 0 ? "mt-3 font-medium" : "mt-1 text-ink-2")}>{l}</div>)}
-        {waiting > 0 && <div className="num mt-1 text-ink-3">{fmtHours(waiting)} h waiting</div>}
+        {waiting > 0 && <div className="num mt-1 text-ink-3">{fmtHoursMinutes(waiting)} waiting</div>}
         {requests && (
           <button onClick={() => setOpen(true)} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60 min-[900px]:hover:opacity-80">
             Request hours
@@ -186,7 +190,7 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
                 onClick={() => setShown((p) => { const n = new Set(p); if (on) n.delete(name); else n.add(name); return n; })}
                 className="num flex min-h-12 w-full items-center text-left text-ink-2 active:opacity-60 min-[900px]:hover:text-ink max-[899px]:justify-between"
               >
-                <span>{name} · {fmtHours(sum)} h</span>
+                <span>{name} · {fmtHoursMinutes(sum)}</span>
                 <ChevronDown size={20} strokeWidth={1.5} className={cn("text-ink-3 transition-transform min-[900px]:ml-2 min-[900px]:size-[15px]", on && "rotate-180")} />
               </button>
               {on && list.map((it) => <Row key={it.id} it={it} onTap={tap(it)} onAgain={again(it)} />)}
