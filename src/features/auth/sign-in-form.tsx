@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { CodeForm } from "./code-form";
 import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, looksLikeEmail } from "./email";
 import { NOTICE } from "./google-error";
+import { isStandalone } from "@/lib/device";
+
+const noop = () => () => {};
 
 // Email step, then code step, on the same route. The step lives in the URL so a reload or a trip to Mail keeps its place.
 export function SignInForm({
@@ -29,6 +32,8 @@ export function SignInForm({
   const [email, setEmail] = useState(initialEmail);
   const destination = next;
   const starting = cleanNext(next)?.startsWith("/start");
+  // The CSS below hides Google on first paint in the installed app; this keeps its script from loading there at all.
+  const standalone = useSyncExternalStore(noop, isStandalone, () => false);
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
@@ -66,18 +71,23 @@ export function SignInForm({
           {NOTICE[notice]}
         </p>
       )}
-      <GoogleButton
-        fallback={<GoogleRedirect next={destination} />}
-        next={destination}
-        onMiss={() => {
-          setNotice("failed");
-          document.getElementById("signin-email")?.focus();
-        }}
-      />
-      <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
-        <span aria-hidden className="h-px flex-1 bg-line" />
-        or
-        <span aria-hidden className="h-px flex-1 bg-line" />
+      {/* In a Home Screen app the Google round trip can finish in a Safari sheet that does not share the app's cookies, so the app signs in by email code only (ADR 0069). */}
+      <div className="flex flex-col gap-3 [@media(display-mode:standalone)]:hidden">
+        {!standalone && (
+          <GoogleButton
+            fallback={<GoogleRedirect next={destination} />}
+            next={destination}
+            onMiss={() => {
+              setNotice("failed");
+              document.getElementById("signin-email")?.focus();
+            }}
+          />
+        )}
+        <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
+          <span aria-hidden className="h-px flex-1 bg-line" />
+          or
+          <span aria-hidden className="h-px flex-1 bg-line" />
+        </div>
       </div>
       <EmailForm
         initial={email}

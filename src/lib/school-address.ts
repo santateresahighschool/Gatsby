@@ -81,3 +81,10 @@ export function addressUrl(currentHost: string, root: string, slug: string | nul
   const scheme = proto === "http" || proto === "https" ? proto : root === "localhost" ? "http" : "https";
   return `${scheme}://${slug ? `${slug}.` : ""}${root}${port}${path}`;
 }
+
+// The label under a school's Home Screen icon (ADR 0069). iOS cuts a label past about 12 characters, so a long name
+// becomes its address in capitals ("STHS"), which is how students already say it.
+export function appLabel(name: string | null | undefined, slug: string): string {
+  const clean = name?.trim() ?? "";
+  return clean && clean.length <= 12 ? clean : slug.toUpperCase();
+}

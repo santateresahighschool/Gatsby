@@ -24,7 +24,8 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
   },
-  appleWebApp: { capable: true, title: "Gatsby", statusBarStyle: "default" },
+  // No title here: iOS names a saved app from the manifest, which is per school (ADR 0069), and a static title would override it.
+  appleWebApp: { capable: true, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
@@ -32,7 +33,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  // The page background (--bg), so the status bar and the Home Screen launch blend into the app.
+  themeColor: "#fefdfc",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

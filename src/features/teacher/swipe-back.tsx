@@ -4,15 +4,11 @@ import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { layerOpen } from "./use-hotkeys";
 import { useBack } from "./nav";
+import { isStandalone } from "@/lib/device";
 
 const EDGE = 20;
 const COMMIT = 0.35;
 const FLICK = 0.5; // px per ms
-
-// The installed app has no browser back gesture, so an edge swipe drags the view away like iOS does. In Safari the browser's own gesture runs instead.
-function installed() {
-  return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
 
 function blocked(el: EventTarget | null) {
   for (let n = el instanceof Element ? el : null; n && n !== document.body; n = n.parentElement) {
@@ -29,6 +25,7 @@ function rest(el: HTMLElement | null) {
   el.style.transform = "";
 }
 
+// The installed app (isStandalone) has no browser back gesture, so an edge swipe drags the view away like iOS does. In Safari the browser's own gesture runs instead.
 export function SwipeBack({ target }: { target: React.RefObject<HTMLElement | null> }) {
   const { target: back, back: go } = useBack();
   const pathname = usePathname();
@@ -60,7 +57,7 @@ export function SwipeBack({ target }: { target: React.RefObject<HTMLElement | nu
 
     const start = (e: TouchEvent) => {
       g = null;
-      if (e.touches.length !== 1 || !live.current.can || !installed() || layerOpen()) return;
+      if (e.touches.length !== 1 || !live.current.can || !isStandalone() || layerOpen()) return;
       const p = e.touches[0];
       if (p.clientX > EDGE || blocked(e.target)) return;
       g = { x: p.clientX, y: p.clientY, dx: 0, t: e.timeStamp, v: 0, drag: false };

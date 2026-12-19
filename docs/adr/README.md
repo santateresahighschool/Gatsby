@@ -65,3 +65,4 @@
 - [0066 How-to docs live at ourgatsby.com/docs, not on a subdomain](0066-docs-at-slash-docs.md)
 - [0067 Roster import maps the columns it is given, and grade is optional](0067-roster-import-mapper-grade-optional.md)
 - [0068 Public pages paint still and whole on the first frame](0068-public-pages-paint-still.md)
+- [0069 Gatsby's phone app is the website saved to the Home Screen](0069-home-screen-app.md)
