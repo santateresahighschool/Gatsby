@@ -4,12 +4,8 @@ export type CourseRef = { baseUrl: string; courseId: number };
 export const COURSE_URL_HELP = "Paste the course address from your browser, like https://yourschool.instructure.com/courses/12345.";
 
 import { lookup as dnsLookup } from "node:dns/promises";
-
-// A Canvas site is a public https hostname: no IP literal, no single-label or internal name, no port or login in the address.
-function publicHost(host: string): boolean {
-  if (!host.includes(".") || /^[\d.]+$/.test(host) || host.includes(":")) return false;
-  return !/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(host) && !host.split(".").includes("");
-}
+// @ts-expect-error Node's test runner needs the extension that tsc does not allow
+import { publicHost } from "./links.ts";
 
 // Loopback, private, link-local, CGNAT and unspecified addresses, v4 and v6 (including v4-mapped).
 export function privateAddress(addr: string): boolean {
@@ -35,27 +31,53 @@ export function parseCourseUrl(raw: string): CourseRef | null {
   return { baseUrl: `https://${hostname}`, courseId: Number(id) };
 }
 
-export type CanvasCheck = ({ ok: true } & CourseRef & { courseName: string }) | { ok: false; code: CanvasCode };
-export type CanvasCode = "bad_url" | "no_token" | "bad_token" | "wrong_course" | "no_permission" | "unreachable" | "not_canvas";
+// students is Canvas's own count for the course, or null when Canvas does not report one to this token.
+export type CanvasCheck = ({ ok: true } & CourseRef & { courseName: string; students: number | null }) | { ok: false; code: CanvasCode };
+export type CanvasCode = "bad_url" | "no_course" | "no_token" | "bad_token" | "wrong_course" | "no_permission" | "unreachable" | "timeout" | "busy" | "not_canvas";
 
 // One plain sentence per way this can fail, each naming what to do next.
 export const CANVAS_COPY: Record<CanvasCode, string> = {
   bad_url: COURSE_URL_HELP,
+  no_course: "That address has no course number in it. Open your course in Canvas, then copy the address from the browser bar.",
   no_token: "Paste the access token Canvas showed you.",
-  bad_token: "Canvas did not accept that token. Copy it again, with nothing before or after it, or generate a new one.",
+  bad_token: "Canvas did not accept that token. Copy it again with nothing before or after it, or generate a new one. If a fresh token is refused too, your district may have turned tokens off.",
   wrong_course: "Canvas has no course with that number. Open your course in Canvas and paste its address from the browser bar.",
-  no_permission: "That token cannot manage grades in this course. Use a token from the teacher of the course.",
+  no_permission: "That token works, but it cannot manage grades in this course. Make the token while signed in as the teacher of the course.",
   unreachable: "Could not reach Canvas. Check the address and try again.",
+  timeout: "Canvas took too long to answer. Your token is fine to reuse, so try again in a minute.",
+  busy: "Canvas asked us to slow down. Wait a minute and try again.",
   not_canvas: "That address did not answer like Canvas. Paste the course address from your browser.",
 };
 
-type CourseJson = { id?: number; name?: string; permissions?: { manage_grades?: boolean } };
+type CourseJson = { id?: number; name?: string; total_students?: number; permissions?: { manage_grades?: boolean } };
+
+// A course address that is a real Canvas site but names no course (the dashboard, a profile page) gets its own sentence.
+function urlProblem(raw: string): CanvasCode {
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === "https:" && !u.port && !u.username && publicHost(u.hostname.replace(/\.+$/, "")) ? "no_course" : "bad_url";
+  } catch {
+    return "bad_url";
+  }
+}
+
+// A body that cannot be read is treated as empty, except a timeout, which must still read as a timeout.
+const keepTimeout = (e: unknown) => {
+  if ((e as Error)?.name === "TimeoutError") throw e;
+  return null;
+};
+
+// Canvas answers 401 both for a token it does not know and for a known token that may not see this course.
+async function unauthorized(res: Response): Promise<CanvasCode> {
+  const body = (await res.text().catch(keepTimeout)) ?? "";
+  return /not authorized/i.test(body) && !/invalid access token/i.test(body) ? "no_permission" : "bad_token";
+}
 
 // Reads one course with the token, the same call Gatsby will use for hours (ADR 0012): the token must be accepted, the
 // course must exist and the token's owner must be allowed to write grades in it. Read-only; nothing is changed in Canvas.
 export async function checkCanvas(courseUrl: string, token: string, fetcher: typeof fetch = fetch, resolve: Lookup = resolveAll): Promise<CanvasCheck> {
   const ref = parseCourseUrl(courseUrl);
-  if (!ref) return { ok: false, code: "bad_url" };
+  if (!ref) return { ok: false, code: urlProblem(courseUrl) };
   const bearer = token.trim();
   if (!bearer) return { ok: false, code: "no_token" };
   let res: Response;
@@ -63,20 +85,29 @@ export async function checkCanvas(courseUrl: string, token: string, fetcher: typ
     // A public name can still point inside a network; refuse any address that is not public before the token leaves.
     const addrs = await resolve(new URL(ref.baseUrl).hostname);
     if (!addrs.length || addrs.some((a) => privateAddress(a.address))) return { ok: false, code: "not_canvas" };
-    res = await fetcher(`${ref.baseUrl}/api/v1/courses/${ref.courseId}?include[]=permissions`, {
+    res = await fetcher(`${ref.baseUrl}/api/v1/courses/${ref.courseId}?include[]=permissions&include[]=total_students`, {
       headers: { Authorization: `Bearer ${bearer}`, Accept: "application/json" },
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });
-  } catch {
-    return { ok: false, code: "unreachable" };
+  } catch (e) {
+    return { ok: false, code: (e as Error)?.name === "TimeoutError" ? "timeout" : "unreachable" };
   }
-  if (res.status === 401) return { ok: false, code: "bad_token" };
+  try {
+    return await judge(res, ref);
+  } catch (e) {
+    return { ok: false, code: (e as Error)?.name === "TimeoutError" ? "timeout" : "unreachable" };
+  }
+}
+
+async function judge(res: Response, ref: CourseRef): Promise<CanvasCheck> {
+  if (res.status === 401) return { ok: false, code: await unauthorized(res) };
   if (res.status === 404) return { ok: false, code: "wrong_course" };
-  if (res.status === 403) return { ok: false, code: "no_permission" };
+  if (res.status === 429) return { ok: false, code: "busy" };
+  if (res.status === 403) return { ok: false, code: /rate limit/i.test((await res.text().catch(keepTimeout)) ?? "") ? "busy" : "no_permission" };
   if (!res.ok) return { ok: false, code: res.status >= 500 ? "unreachable" : "not_canvas" };
-  const course = (await res.json().catch(() => null)) as CourseJson | null;
+  const course = (await res.json().catch(keepTimeout)) as CourseJson | null;
   if (!course || typeof course.id !== "number" || typeof course.name !== "string") return { ok: false, code: "not_canvas" };
   if (course.permissions?.manage_grades !== true) return { ok: false, code: "no_permission" };
-  return { ok: true, ...ref, courseName: course.name };
+  return { ok: true, ...ref, courseName: course.name, students: typeof course.total_students === "number" ? course.total_students : null };
 }
