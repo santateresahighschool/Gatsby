@@ -101,3 +101,12 @@ export function tally<R extends { id: string }>(rows: R[], pick: (r: R) => Decis
   }
   return { present, absent, hours: Math.round(hours * 100) / 100 };
 }
+
+// The List cursor after a mark: the next row still open below it, else the first open one above, else it stays put.
+export const nextOpen = (ids: string[], open: (id: string) => boolean, from: string) => {
+  const i = ids.indexOf(from);
+  return [...ids.slice(i + 1), ...ids.slice(0, Math.max(i, 0))].find(open) ?? from;
+};
+
+// What Confirm says when it cannot go yet, so a key press that does nothing still answers.
+export const openLine = (n: number) => (n === 1 ? "1 row still needs present or absent." : `${n} rows still need present or absent.`);

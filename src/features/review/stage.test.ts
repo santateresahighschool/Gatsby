@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanOpen, creditOf, fallback, groupTweaks, packMarks, pairId, skipLine, tally, unpackMarks } from "./stage.ts";
+import { cleanOpen, creditOf, fallback, groupTweaks, nextOpen, openLine, packMarks, pairId, skipLine, tally, unpackMarks } from "./stage.ts";
 
 test("pairId flips the last hex digit, is its own inverse and never equals the input", () => {
   const id = "0b8f3c1e-4d2a-4a77-9c10-5e6d7f8a9b0c";
@@ -83,4 +83,15 @@ test("creditOf follows the server: fixed shifts pay their hours, actual ones pay
   assert.equal(creditOf({ checkedIn: "16:40", shift: actual }), 0);
   assert.equal(creditOf({ checkedIn: "15:06", checkedOut: "16:26", shift: { ...actual, creditRule: "fixed", fixedHours: 2 } }), 2);
   assert.equal(creditOf({ credit: 0.75, checkedIn: "15:06", shift: actual }), 0.75);
+});
+
+test("nextOpen moves the List cursor to the next open row, wraps to the top, and stays when nothing is open", () => {
+  const ids = ["a", "b", "c", "d"];
+  const open = (set: string[]) => (id: string) => set.includes(id);
+  assert.equal(nextOpen(ids, open(["c", "d"]), "a"), "c");
+  assert.equal(nextOpen(ids, open(["a"]), "c"), "a");
+  assert.equal(nextOpen(ids, open(["b", "d"]), "b"), "d");
+  assert.equal(nextOpen(ids, open([]), "b"), "b");
+  assert.equal(openLine(1), "1 row still needs present or absent.");
+  assert.equal(openLine(3), "3 rows still need present or absent.");
 });

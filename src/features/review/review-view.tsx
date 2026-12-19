@@ -8,6 +8,7 @@ import { useDeviceChoice } from "@/lib/device";
 import { Segmented, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
+import { useListNav } from "@/features/teacher/use-list-nav";
 import { confirmReview, type Confirmed } from "./actions";
 import { Confirm } from "./confirm";
 import { Caught, Deck } from "./deck";
@@ -16,7 +17,7 @@ import { Grid } from "./grid";
 import { HoursSheet, type Tweak } from "./hours-sheet";
 import { List } from "./list";
 import { credit, type CardHandle } from "./review-card";
-import { fallback, groupTweaks, packMarks, skipLine, unpackMarks, type Decision } from "./stage";
+import { fallback, groupTweaks, nextOpen, openLine, packMarks, skipLine, unpackMarks, type Decision } from "./stage";
 
 const MODES = [
   { id: "list", label: "List" },
@@ -214,9 +215,39 @@ export function ReviewView() {
 
   const openMore = () => front && !fling.current?.busy() && setMore(front);
   const send = (dir: 1 | -1) => fling.current?.fling(dir);
+  // List's cursor: J and K move it, A and D (or N, as on Signups) mark its row and step to the next open one, H opens its hours.
+  // With no cursor yet a mark lands on the first open row, so A A A works from a cold start.
+  const ids = queue.map((r) => r.id);
+  const nav = useListNav(list ? ids : []);
+  const at = () => nav.current ?? queue.find((r) => !pick(r))?.id;
+  const markAt = (to: Decision) => {
+    const id = at();
+    if (!id) return;
+    setStaged((s) => ({ ...s, [id]: to }));
+    nav.setCurrent(nextOpen(ids, (x) => x !== id && !pick(queue.find((r) => r.id === x)!), id));
+  };
+  // Confirm with rows still open says how many and puts the cursor on the first, instead of doing nothing.
+  const tryConfirm = () => {
+    if (document.querySelector("[role=dialog]")) return;
+    if (allDecided) return setPhase("confirm");
+    const open = queue.filter((r) => !pick(r));
+    toast.info(openLine(open.length));
+    if (list && open[0]) nav.setCurrent(open[0].id);
+  };
+  const listKeys = {
+    j: () => nav.move(1),
+    k: () => nav.move(-1),
+    a: (e: KeyboardEvent) => !e.repeat && markAt("present"),
+    d: (e: KeyboardEvent) => !e.repeat && markAt("absent"),
+    n: (e: KeyboardEvent) => !e.repeat && markAt("absent"),
+    h: () => {
+      const r = queue.find((q) => q.id === at());
+      if (r && pick(r) !== "absent") setMore(r);
+    },
+  };
   useHotkeys(
     grid || list
-      ? { "mod+enter": () => allDecided && !document.querySelector("[role=dialog]") && setPhase("confirm") }
+      ? { "mod+enter": tryConfirm, ...(list ? listKeys : {}) }
       : { d: (e) => !e.repeat && send(1), arrowright: (e) => !e.repeat && send(1), a: (e) => !e.repeat && send(-1), arrowleft: (e) => !e.repeat && send(-1), w: (e) => !e.repeat && openMore(), arrowup: (e) => !e.repeat && openMore(), s: (e) => !e.repeat && trail.length > 0 && back(), arrowdown: (e) => !e.repeat && trail.length > 0 && back() },
     phase === "stage" && !more,
   );
@@ -241,6 +272,8 @@ export function ReviewView() {
             pick={pick}
             was={was}
             onHours={openHours}
+            cursor={nav.current}
+            onCursor={nav.setCurrent}
             set={(r, to) => {
               setStaged((s) => (to ? { ...s, [r.id]: to } : Object.fromEntries(Object.entries(s).filter(([k]) => k !== r.id))));
               if (!to) setTrail((t) => t.filter((x) => x !== r.id));
