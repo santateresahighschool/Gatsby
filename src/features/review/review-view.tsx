@@ -16,7 +16,7 @@ import { Grid } from "./grid";
 import { HoursSheet, type Tweak } from "./hours-sheet";
 import { List } from "./list";
 import { credit, type CardHandle } from "./review-card";
-import { fallback, groupTweaks, type Decision } from "./stage";
+import { fallback, groupTweaks, packMarks, skipLine, unpackMarks, type Decision } from "./stage";
 
 const MODES = [
   { id: "list", label: "List" },
@@ -39,6 +39,16 @@ const useWide = () => useSyncExternalStore(onWidth, () => window.matchMedia(WIDE
 // fades and rises away in place and the done state settles in where the cards were (ADR 0059, 0065).
 type Phase = "stage" | "confirm" | "saving" | "leaving" | "dissolve";
 
+// Marks and hours changes wait in this tab's sessionStorage, so a tap over to Today and back finds them as they were.
+const SAVED = "review-marks";
+const saved = () => {
+  try {
+    return sessionStorage.getItem(SAVED);
+  } catch {
+    return null;
+  }
+};
+
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const WAIT = "Could not save. Try again.";
 
@@ -52,6 +62,7 @@ export function ReviewView() {
   const [error, setError] = useState<string>();
   const [tweaks, setTweaks] = useState<Record<string, Tweak>>({});
   const [more, setMore] = useState(false);
+  const [ready, setReady] = useState(false);
   const [done, setDone] = useState<{ present: number; absent: number }>();
   const fling = useRef<CardHandle>(null);
   const finish = useRef<(() => void) | null>(null);
@@ -71,6 +82,28 @@ export function ReviewView() {
   // A staged hours change shows on its card and in the confirm sheet as the shift's new credit; the rows themselves stay as the server has them.
   const shown = (r: SignupRow): SignupRow => (tweaks[r.id] ? { ...r, credit: Math.round((credit(r) + tweaks[r.id].delta) * 100) / 100 } : r);
   const allDecided = queue.length > 0 && queue.every((r) => pick(r));
+
+  // Once the queue is in, the marks left behind by an earlier visit come back, for the rows still waiting. It says nothing (ADR 0065): the rows and the count show them.
+  useEffect(() => {
+    if (ready || !queue.length) return;
+    const back = unpackMarks<Tweak>(saved(), queue.map((r) => r.id));
+    if (back) {
+      // sessionStorage is only there on the client, so the first paint matches the server and the marks land right after it.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStaged(back.staged);
+      setTweaks(back.tweaks);
+      setTrail(Object.keys(back.staged));
+      if (mode === "deck" && queue.every((r) => back.staged[r.id])) setPhase("confirm");
+    }
+    setReady(true);
+  }, [ready, queue, mode]);
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      if (Object.keys(staged).length) sessionStorage.setItem(SAVED, packMarks(staged, tweaks));
+      else sessionStorage.removeItem(SAVED);
+    } catch {}
+  }, [ready, staged, tweaks]);
 
   const decide = (to: Decision) => {
     if (!front) return;
@@ -97,7 +130,6 @@ export function ReviewView() {
   // student sees "2h shift" and "minus 1h, left early" in their history. Rows that share a change and a reason go in one call.
   const applyTweaks = (ids: string[]) => {
     for (const g of groupTweaks(queue, tweaks, ids)) store.addHours(g.who, g.delta, g.reason);
-    setTweaks({});
   };
 
   const confirm = () => {
@@ -126,17 +158,20 @@ export function ReviewView() {
           setPhase("confirm");
           return { ok: true };
         }
-        const left = new Set(r.skipped);
+        const left = new Set(r.skipped.map((s) => s.id));
         const settle = () => {
           const keep = (l: string[]) => l.filter((i) => !left.has(i));
+          const stays = <V,>(o: Record<string, V>) => Object.fromEntries(Object.entries(o).filter(([k]) => left.has(k)));
           setDone({ present: keep(yes).length, absent: keep(no).length });
           if (yes.length) store.mark(keep(yes), "present", true);
           if (no.length) store.mark(keep(no), "absent", true);
           applyTweaks(keep(yes));
-          setStaged({});
-          setTrail([]);
-          if (left.size) toast.info(`${left.size} could not be saved and stay in Review.`);
-          setPhase("stage");
+          // Rows the server refused keep the mark and hours change the teacher chose, so a fix on the other side is one more Confirm.
+          setStaged(stays);
+          setTweaks(stays);
+          setTrail((t) => t.filter((i) => left.has(i)));
+          if (left.size) toast.info(skipLine(queue, r.skipped));
+          setPhase(left.size && mode === "deck" ? "confirm" : "stage");
         };
         if (alive.current) {
           finish.current = settle;
@@ -202,6 +237,7 @@ export function ReviewView() {
               if (!to) setTrail((t) => t.filter((x) => x !== r.id));
             }}
             onConfirm={() => setPhase("confirm")}
+            onMarkClean={(rows) => setStaged((s) => ({ ...s, ...Object.fromEntries(rows.map((r) => [r.id, "present" as const])) }))}
           />
         ) : grid ? (
           <Grid
