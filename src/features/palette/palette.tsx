@@ -20,8 +20,6 @@ const PAGES = [
   { label: "Switch school", href: "/schools", keys: [] },
 ];
 
-const INVITE = ["Invite students", "Invite staff", "Pending members"];
-
 export function Palette() {
   const t = useTeacher();
   return (
@@ -36,6 +34,7 @@ function Body() {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const kiosk = useFlag("kiosk");
+  const behindPace = useFlag("behind_pace");
 
   const run = (fn: () => void) => () => {
     t.setPaletteOpen(false);
@@ -62,12 +61,21 @@ function Body() {
           ))}
         </Command.Group>
 
-        <Command.Group heading="Invite">
-          {INVITE.map((l) => (
-            <Item key={l} value={`invite ${l}`} onSelect={run(() => router.push("/teacher/settings#invite"))}>
-              {l}
+        <Command.Group heading="Views">
+          <Item value="view missing check-out" onSelect={run(() => router.push("/teacher/signups?view=missing"))}>
+            Missing check-out
+          </Item>
+          {behindPace && (
+            <Item value="view behind pace" onSelect={run(() => router.push("/teacher/students?view=behind-pace"))}>
+              Behind pace
             </Item>
-          ))}
+          )}
+        </Command.Group>
+
+        <Command.Group heading="Invite">
+          <Item value="invite students staff pending members" onSelect={run(() => router.push("/teacher/settings#invite"))}>
+            Invite
+          </Item>
         </Command.Group>
 
         <Command.Group heading="Create">

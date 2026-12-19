@@ -203,6 +203,7 @@ function Rail() {
       <RailRow href="/teacher/calendar" icon={Calendar} active={is("/teacher/calendar")}>Calendar</RailRow>
       <RailRow href="/teacher/students" icon={Users} active={is("/teacher/students")}>Students</RailRow>
       <RailRow href="/teacher/paper" icon={FileScan} active={is("/teacher/paper")}>Paper</RailRow>
+      {kiosk && <RailRow href="/kiosk" icon={Monitor}>Kiosk</RailRow>}
 
       <div className="mt-5 mb-1 px-2 text-[12px] text-ink-3">Views</div>
       <RailRow href="/teacher/signups?view=missing" icon={ListFilter} active={is("/teacher/signups", "missing")}>Missing check-out</RailRow>
@@ -211,7 +212,6 @@ function Rail() {
       <div className="mt-auto flex flex-col gap-0.5">
         <SyncStatus />
         <RailRow href="/teacher/settings" icon={Settings} active={pathname.startsWith("/teacher/settings")}>Settings</RailRow>
-        {kiosk && <RailRow href="/kiosk" icon={Monitor}>Kiosk</RailRow>}
         <form action={signOut}>
           <button type="submit" className="flex h-7 w-full items-center gap-2 rounded-control px-2 text-[13px] text-ink-2 hover:bg-black/[0.04]">
             <span aria-hidden className="w-[15px] shrink-0" />

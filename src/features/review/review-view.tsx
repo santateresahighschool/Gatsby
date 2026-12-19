@@ -71,10 +71,11 @@ export function ReviewView() {
     ...(grid
       ? { "mod+enter": confirmAll }
       : {
-          a: () => decide("present"),
-          arrowright: () => decide("present"),
-          n: () => decide("absent"),
-          arrowleft: () => decide("absent"),
+          d: (e) => !e.repeat && decide("present"),
+          arrowright: (e) => !e.repeat && decide("present"),
+          a: (e) => !e.repeat && decide("absent"),
+          n: (e) => !e.repeat && decide("absent"),
+          arrowleft: (e) => !e.repeat && decide("absent"),
         }),
   });
 
@@ -134,10 +135,10 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
       </div>
       <div className="flex items-center gap-2 max-[899px]:hidden">
         <Button variant="outline" size="md" onClick={() => onDecide("absent")}>
-          Absent <Kbd>N</Kbd>
+          Absent <Kbd>A</Kbd>
         </Button>
         <Button variant="primary" size="md" onClick={() => onDecide("present")}>
-          Present <Kbd className="border-white/30 bg-transparent text-white/80">A</Kbd>
+          Present <Kbd className="border-white/30 bg-transparent text-white/80">D</Kbd>
         </Button>
       </div>
     </div>

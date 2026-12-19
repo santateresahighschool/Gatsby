@@ -30,8 +30,8 @@ export function ViewHeader({
   const { target, isRoot, back } = useBack();
   const pathname = usePathname();
   const trail = crumbs.map((c) => (typeof c === "string" ? { label: c } : c));
-  // On a phone each screen keeps one loud thing, so New shift only shows where shifts are listed, as a quiet round plus.
-  const phoneCreate = CREATE_ON_PHONE.includes(pathname);
+  // New shift only shows where shifts are listed (a quiet round plus on a phone); C and the palette work everywhere.
+  const showCreate = CREATE_SHIFT_ON.includes(pathname);
   const big = isRoot || !target;
   return (
     <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-4 max-[899px]:h-auto max-[899px]:flex-wrap max-[899px]:gap-x-2 max-[899px]:gap-y-4 max-[899px]:border-b-0 max-[899px]:px-5 max-[899px]:pt-4 max-[899px]:pb-3">
@@ -79,12 +79,14 @@ export function ViewHeader({
         </span>
         <span className="contents max-[899px]:hidden">{display}</span>
         {switcher && <span className="flex max-[899px]:order-5">{switcher}</span>}
-        <span className={cn("max-[899px]:order-3", !phoneCreate && "max-[899px]:hidden")}>
-          <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
-            <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:hidden">
-              New shift
-            </Button>
-          </Tip>
+        <span className={cn("max-[899px]:order-3", !showCreate && "max-[899px]:hidden")}>
+          {showCreate && (
+            <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
+              <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:hidden">
+                New shift
+              </Button>
+            </Tip>
+          )}
           <button
             onClick={() => openCreate()}
             aria-label="New shift"
@@ -99,7 +101,7 @@ export function ViewHeader({
   );
 }
 
-const CREATE_ON_PHONE = ["/teacher", "/teacher/calendar", "/teacher/signups"];
+const CREATE_SHIFT_ON = ["/teacher", "/teacher/calendar", "/teacher/signups"];
 
 export function Chip({
   children,
