@@ -20,14 +20,22 @@ self.addEventListener("push", (e) => {
   );
 });
 
+// Tapping a reminder opens its page: an open Gatsby window is sent there, and with none (or one that cannot navigate) a new window opens.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || "/shifts";
   e.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
-      // An open app window goes to the shift the reminder is about; focus alone would leave it on whatever tab it was on.
-      const open = all.find((c) => c.url.startsWith(self.location.origin) && "navigate" in c);
-      if (open) return open.navigate(url).then((c) => (c || open).focus(), () => self.clients.openWindow(url));
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (all) => {
+      const mine = all.filter((c) => c.url.startsWith(self.location.origin + "/") && "navigate" in c);
+      const open = mine.find((c) => c.focused) || mine[0];
+      if (open) {
+        try {
+          const there = await open.navigate(url);
+          return await (there || open).focus();
+        } catch {
+          // A window that cannot navigate (uncontrolled or cross-origin) falls through to a new window.
+        }
+      }
       return self.clients.openWindow(url);
     }),
   );
