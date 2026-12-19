@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
-import { isWebmailEmail } from "@/features/auth/schools";
-import { getMe } from "@/features/auth/session";
+import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
+import { WhoAreYou } from "@/features/join/who-are-you";
 import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/ui/button";
 
-export const metadata = { title: "Not on the roster" };
+export const metadata = { title: "Welcome to Gatsby" };
 
-// One door (ADR 0072): everyone signs in first, and this screen says what to do next when the sign-in has no school.
-// Students and teachers always join through their adviser's invite link or QR, so every case points there.
-const INVITE = "Student or teacher? Open the invite link or QR code from your adviser.";
+// One door (ADR 0072): everyone signs in first. A sign-in with no school gets the fork "joining or starting?"; the other reasons keep one message and one next step.
 const COPY: Record<string, string> = {
-  pending: "is waiting for {school} to approve it. Ask an admin there, or pick another school.",
-  not_on_roster: "isn't on {school} yet. Open the invite link or QR code from your adviser, or ask them to add you.",
-  domain_not_allowed: `isn't on a school here. ${INVITE} Advisers start a school with their school email.`,
-  disabled: "has been turned off. Ask a teacher.",
-  email_already_claimed: "is already linked to another sign-in. Ask a teacher.",
-  error: "couldn't be signed in. Try again.",
+  pending: "You're in line. Your adviser approves new people in Settings. Come back and tap Check again.",
+  disabled: "This account has been turned off. Ask your ASB adviser.",
+  email_already_claimed: "You signed in a different way before. Go back and use Continue with Google if you used a code last time, or the code if you used Google.",
+  error: "Couldn't sign you in. Try again.",
 };
 
 export default async function Page({
@@ -27,48 +24,48 @@ export default async function Page({
   const { why = "" } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const email = (data?.claims?.email as string | undefined) ?? "This account";
-  // A school address no school holds yet can start its own; a personal one cannot.
-  const canStart = (!why || why === "domain_not_allowed") && email.includes("@") && !(await isWebmailEmail(email));
-  // A pending member has a roster row, so their school is known; anyone else gets "this school".
-  const school = (await getMe())?.school?.name ?? "this school";
-  const text = canStart ? "isn't on a school here yet. Adviser? Start your school now." : (COPY[why] ?? COPY.domain_not_allowed).replace("{school}", () => school);
+  const email = (data?.claims?.email as string | undefined) ?? "";
+  const fork = !COPY[why];
+  const webmail = fork && !!email && (await isWebmailEmail(email));
+  // "Pick another school" only does something for a login with more than one school; with one it bounces straight back here.
+  const several = why === "pending" && (await listSchoolChoices()).length > 1;
+  const swap = (
+    <form action={signOut}>
+      <input type="hidden" name="again" value="1" />
+      <button type="submit" className="hit text-[15px] text-ink-2 underline underline-offset-2">
+        Use a different email
+      </button>
+    </form>
+  );
   return (
-    <div className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
-      <div className="flex flex-col items-center gap-6 text-center">
-        <Wordmark className="text-[28px]" />
-        <p className="text-[17px] text-balance text-ink-2">
-          <span className="font-medium break-all text-ink">{email}</span> {text}
-        </p>
-        {canStart && <p className="text-[17px] text-balance text-ink-2">{INVITE}</p>}
+    <main className="student mx-auto flex min-h-dvh max-w-[430px] flex-col px-6 pt-[calc(env(safe-area-inset-top)+12dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Wordmark className="mb-6 text-[28px]" />
+        {fork && <h1 className="display text-[28px] leading-9">Welcome to Gatsby</h1>}
+        {email && <p className="text-[17px] break-all text-ink-2">{email}</p>}
+        {fork ? swap : <p className="mt-3 text-[17px] text-balance text-ink-2">{COPY[why]}</p>}
       </div>
-      <div className="flex flex-col gap-2">
-        {canStart && (
-          <Link
-            href="/start"
-            className="flex h-[52px] w-full items-center justify-center rounded-sheet bg-accent font-medium text-white active:scale-[0.98]"
-          >
-            Start your school
-          </Link>
+      <div className="mt-8 flex flex-col gap-2">
+        {fork ? (
+          <WhoAreYou webmail={webmail} />
+        ) : (
+          <>
+            {why === "pending" && (
+              <Link href="/sign-in" className="contents">
+                <Button variant="ink" size="lg" tabIndex={-1}>
+                  Check again
+                </Button>
+              </Link>
+            )}
+            {several && (
+              <Link href="/schools" className="flex h-[52px] w-full items-center justify-center font-medium text-ink-2">
+                Pick another school
+              </Link>
+            )}
+            <div className="flex justify-center">{swap}</div>
+          </>
         )}
-        {why === "pending" && (
-          <Link
-            href="/schools"
-            className="flex h-[52px] w-full items-center justify-center font-medium text-ink-2"
-          >
-            Pick another school
-          </Link>
-        )}
-        <form action={signOut}>
-          {why === "domain_not_allowed" && !canStart && <input type="hidden" name="again" value="1" />}
-          <button
-            type="submit"
-            className="flex h-[52px] w-full items-center justify-center rounded-sheet border border-line bg-bg font-medium active:scale-[0.98]"
-          >
-            {why === "domain_not_allowed" && !canStart ? "Use your school email" : "Sign out"}
-          </button>
-        </form>
       </div>
-    </div>
+    </main>
   );
 }
