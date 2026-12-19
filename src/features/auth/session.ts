@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { homeAddress } from "./host";
+import { signInHref } from "./email";
+import { homeAddress, requestHost } from "./host";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 
@@ -33,7 +34,8 @@ export function homeFor(p: Pick<Person, "is_admin" | "role">) {
 // subdomain send a signed-in person to the same page on theirs.
 export async function requirePerson(): Promise<Person> {
   const me = await getMe();
-  if (!me) redirect("/");
+  // Signed out on a deep link: sign in, then come back to the page (#49).
+  if (!me) redirect(signInHref((await requestHost()).path));
   const there = await homeAddress(me.school?.slug);
   if (there) redirect(there);
   if (me.person.status !== "active") redirect(`/not-on-roster?why=${me.person.status}`);

@@ -1,5 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { schoolDomains } from "./email";
+import { requestHost } from "./host";
 import { untypedRpc } from "./untyped-rpc";
 
 export type SchoolChoice = { id: string; slug: string; name: string; active: boolean };
@@ -12,16 +15,18 @@ export async function listSchoolChoices(): Promise<SchoolChoice[]> {
   return data ?? [];
 }
 
-// Every school email domain, student ones first, for the sign-in form's typo fixer, plus each student domain's address shape.
+// The email domains of the school whose own address this is, student ones first, plus the student address shape, for the sign-in form's typo fixer.
+// On the apex there is no school, so the list is empty and the form never shows one school's domains to another's students.
 export async function listSignInDomains(): Promise<{ domains: string[]; shapes: Record<string, string> }> {
-  const supabase = await createClient();
-  const { data, error } = await untypedRpc<{ domain: string; shape: string | null }[]>(supabase as never, "sign_in_domains");
+  const { slug } = await requestHost();
+  if (!slug) return schoolDomains(null);
   // A missing list only turns the typo fixer off; sign-in itself never depends on it.
-  const rows = error ? [] : (data ?? []);
-  return {
-    domains: rows.map((d) => d.domain),
-    shapes: Object.fromEntries(rows.flatMap((d) => (d.shape ? [[d.domain, d.shape]] : []))),
-  };
+  try {
+    const { data } = await createAdminClient().from("schools").select("student_domains, staff_domains, student_email_shape").eq("slug", slug).maybeSingle();
+    return schoolDomains(data);
+  } catch {
+    return schoolDomains(null); // no service key on a preview: the fixer turns off, sign-in does not
+  }
 }
 
 // True for a personal mailbox (gmail.com and the like), which can sign in from a roster but never start a school.

@@ -19,7 +19,12 @@ function distance(a: string, b: string) {
   return prev[b.length];
 }
 
-// A corrected address when the typed one is a likely slip, otherwise null. `domains` come from the schools table, student ones first.
+// Personal mailboxes whose slips ("gmial.com") are worth fixing anywhere, since they name no school.
+const COMMON = ["gmail.com", "yahoo.com", "outlook.com", "icloud.com", "hotmail.com"];
+
+// A corrected address when the typed one is a likely slip, otherwise null. `domains` are the domains of the school whose
+// address this is, student ones first, and are empty on the apex: there only a mailbox typo ("gmial", ".con") gets a fix,
+// so the form never names another school's domain (#36).
 export function suggestEmail(raw: string, domains: readonly string[]): string | null {
   const value = normalizeEmail(raw);
   if (!value) return null;
@@ -34,6 +39,9 @@ export function suggestEmail(raw: string, domains: readonly string[]): string | 
     const stem = (d: string) => d.slice(0, d.lastIndexOf("."));
     if (distance(domain, target) <= 2 || distance(stem(domain), stem(target)) <= 2) return `${local}@${target}`;
   }
+  if (COMMON.includes(domain)) return null;
+  // Two edits cover a transposition (gmial); the shared .com keeps short names from matching strangers.
+  for (const target of COMMON) if (domain.endsWith(".com") && distance(domain, target) <= 2) return `${local}@${target}`;
   return null;
 }
 
@@ -70,3 +78,38 @@ export function safeNext(next: string | null | undefined, home: string): string 
   if (home !== "/teacher" && /^\/(teacher|kiosk)(\/|\?|$)/.test(path)) return home;
   return path;
 }
+
+// The domains one school publishes at sign-in, student ones first, with the student shape when it has one. Empty without a school.
+export function schoolDomains(row: { student_domains: string[]; staff_domains: string[]; student_email_shape: string | null } | null | undefined) {
+  if (!row) return { domains: [] as string[], shapes: {} as Record<string, string> };
+  const student = row.student_domains.map((d) => d.toLowerCase());
+  const staff = row.staff_domains.map((d) => d.toLowerCase()).filter((d) => !student.includes(d));
+  const shape = row.student_email_shape;
+  return { domains: [...student, ...staff], shapes: shape ? Object.fromEntries(student.map((d) => [d, shape])) : {} };
+}
+
+// Where a signed-out visit to a page on the apex goes: sign-in, keeping the page it wanted (#49).
+export const signInHref = (path: string | null | undefined) => {
+  const next = cleanNext(path);
+  return next && next !== "/" ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in";
+};
+
+// The sign-in heading follows what the person was doing when they were sent here (#5).
+export function signInHeading(next: string | null | undefined): { title: string; sub: string } {
+  const path = cleanNext(next) ?? "";
+  if (/^\/start(\/|\?|$)/.test(path)) return { title: "Start your school", sub: "Use your school email, since a personal address like Gmail can't start a school." };
+  if (path.startsWith("/join/")) return { title: "Sign in to join your school", sub: "Use your school email." };
+  if (/^\/(c\/|kiosk|check-in)/.test(path)) return { title: "Sign in to check in", sub: "Use your school email." };
+  return { title: "Sign in to Gatsby", sub: "Students, teachers and advisers all sign in here with their school email, even on their first visit." };
+}
+
+// Google refuses to sign in from an app's built-in browser. Other browsers (Firefox, Edge, Samsung) are fine, so this is narrower than the install hint's list.
+const EMBEDDED = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|TikTok|musical_ly|Bytedance|LinkedInApp|Pinterest|Twitter|; wv\)/;
+export const inAppBrowser = (ua: string): string | null => {
+  if (!EMBEDDED.test(ua)) return null;
+  if (/Instagram/.test(ua)) return "Instagram";
+  if (/FBAN|FBAV|FB_IAB/.test(ua)) return "Facebook";
+  if (/Snapchat/.test(ua)) return "Snapchat";
+  if (/TikTok|musical_ly|Bytedance/.test(ua)) return "TikTok";
+  return "This app";
+};

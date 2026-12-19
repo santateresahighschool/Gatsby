@@ -5,7 +5,7 @@ import { CodeForm } from "./code-form";
 import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
-import { cleanNext, looksLikeEmail } from "./email";
+import { cleanNext, inAppBrowser, looksLikeEmail, signInHeading } from "./email";
 import { NOTICE } from "./google-error";
 import { isStandalone } from "@/lib/device";
 
@@ -31,9 +31,11 @@ export function SignInForm({
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
   const destination = next;
-  const starting = cleanNext(next)?.startsWith("/start");
+  const { title, sub } = signInHeading(next);
   // The CSS below hides Google on first paint in the installed app; this keeps its script from loading there at all.
   const standalone = useSyncExternalStore(noop, isStandalone, () => false);
+  // Google refuses an app's built-in browser, so there the button is replaced by a line that says what to do instead (#3).
+  const inApp = useSyncExternalStore(noop, () => inAppBrowser(navigator.userAgent), () => null);
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);
@@ -61,10 +63,8 @@ export function SignInForm({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 pb-4">
-        <h1 className="display text-[28px] leading-9">{starting ? "Start your school" : "Sign in to Gatsby"}</h1>
-        <p className="text-base text-ink-2">
-          {starting ? "Use your school email, since a personal address like Gmail can't start a school." : "Students, teachers and advisers all sign in here with their school email, even on their first visit."}
-        </p>
+        <h1 className="display text-[28px] leading-9">{title}</h1>
+        <p className="text-base text-ink-2">{sub}</p>
       </div>
       {notice && (
         <p role="status" className="text-base text-ink-2">
@@ -72,23 +72,27 @@ export function SignInForm({
         </p>
       )}
       {/* In a Home Screen app the Google round trip can finish in a Safari sheet that does not share the app's cookies, so the app signs in by email code only (ADR 0069). */}
-      <div className="flex flex-col gap-3 [@media(display-mode:standalone)]:hidden">
-        {!standalone && (
-          <GoogleButton
-            fallback={<GoogleRedirect next={destination} />}
-            next={destination}
-            onMiss={() => {
-              setNotice("failed");
-              document.getElementById("signin-email")?.focus();
-            }}
-          />
-        )}
-        <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
-          <span aria-hidden className="h-px flex-1 bg-line" />
-          or
-          <span aria-hidden className="h-px flex-1 bg-line" />
+      {inApp ? (
+        <p className="pb-1 text-base text-ink-2">{inApp}&apos;s browser can&apos;t use Google. Get a code by email, or open this page in Safari.</p>
+      ) : (
+        <div className="flex flex-col gap-3 [@media(display-mode:standalone)]:hidden">
+          {!standalone && (
+            <GoogleButton
+              fallback={<GoogleRedirect next={destination} />}
+              next={destination}
+              onMiss={() => {
+                setNotice("failed");
+                document.getElementById("signin-email")?.focus();
+              }}
+            />
+          )}
+          <div className="flex items-center gap-3 py-1 text-[13px] text-ink-3">
+            <span aria-hidden className="h-px flex-1 bg-line" />
+            or
+            <span aria-hidden className="h-px flex-1 bg-line" />
+          </div>
         </div>
-      </div>
+      )}
       <EmailForm
         initial={email}
         autoFocus={notice === "blocked" || notice === "failed"}

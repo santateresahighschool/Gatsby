@@ -9,6 +9,7 @@ import { cleanCode } from "./email";
 import { useBusy } from "./use-busy";
 
 const COOLDOWN = 60;
+const SEND_FAILED = "Email isn't sending right now. Try again in a minute.";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -89,28 +90,31 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
       try {
         const res = await sendCode(email, check.token);
         check.reset();
-        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : res.reason === "challenge" ? "Couldn't confirm you're a person. Reload the page and try again." : "Email isn't sending right now. Ask your admin for a code.");
+        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : res.reason === "challenge" ? "Couldn't confirm you're a person. Reload the page and try again." : SEND_FAILED);
       } catch {
         check.reset();
-        setError(navigator.onLine ? "Email isn't sending right now. Ask your admin for a code." : "You're offline.");
+        setError(navigator.onLine ? SEND_FAILED : "You're offline.");
       }
     });
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[17px] text-ink-2">
-        Code sent to{" "}
-        <button type="button" onClick={onBack} className="-my-3 min-h-11 max-w-full break-words py-3 text-left font-medium text-ink underline decoration-line underline-offset-4">
-          {/* Line breaks fall after the @ and the dots, never inside a word. */}
-          {email.replace(/([@.])/g, "$1\n").split("\n").map((part, i) => (
-            <span key={i}>
-              {i > 0 && <wbr />}
-              {part}
-            </span>
-          ))}
-        </button>
-      </p>
+      <div className="flex flex-col gap-2 text-[17px] text-ink-2">
+        <p>
+          Code sent to{" "}
+          <span className="max-w-full font-medium break-words text-ink">
+            {/* Line breaks fall after the @ and the dots, never inside a word. */}
+            {email.replace(/([@.])/g, "$1\n").split("\n").map((part, i) => (
+              <span key={i}>
+                {i > 0 && <wbr />}
+                {part}
+              </span>
+            ))}
+          </span>
+        </p>
+        <p>Open your school email, copy the 6-digit code, and come back here.</p>
+      </div>
       <div className="flex flex-col gap-2">
         <input
           ref={input}
@@ -151,15 +155,16 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
         </Button>
       )}
       <div className="flex flex-col text-base text-ink-2">
-        {resends >= 3 ? (
-          <p className="py-3">Ask your admin for a code.</p>
-        ) : (
+        {resends < 3 && (
           <button type="button" onClick={resend} disabled={wait > 0 || pending || !check.ready} className="min-h-11 self-start text-left disabled:text-ink-3">
             {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
           </button>
         )}
+        <button type="button" onClick={onBack} className="min-h-11 self-start text-left underline decoration-line underline-offset-4">
+          Wrong email?
+        </button>
         {check.widget}
-        {slow && <p className="py-2">No email? Check Spam, or ask your admin for a code.</p>}
+        {(slow || resends >= 3) && <p className="py-2">Nothing yet? Check Spam. School email sometimes blocks new senders, so you can also tap Wrong email and choose Continue with Google instead, or try again in a minute.</p>}
       </div>
     </div>
   );
