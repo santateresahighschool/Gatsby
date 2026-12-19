@@ -95,6 +95,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `No shifts today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : `on ${weekdayShort(firstDate)}`}.` : ""}` : null;
 
   const open = shifts.find((s) => s.id === openId);
+  const askedShifts = Object.fromEntries(shifts.map((s) => [s.id, { full: waitlist && !state(s).m && state(s).left <= 0 }]));
   const glyph = (s: ShiftWithCounts): GlyphState => {
     const { m, left, filled } = state(s);
     if (s.cancelled) return "full";
@@ -174,7 +175,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
         ]}
       />
       <div className="px-5">
-        {tab === "upcoming" && <AskedOfYou items={asked} />}
+        {tab === "upcoming" && <AskedOfYou items={asked} shifts={askedShifts} onOpen={setOpenId} />}
         {days.length === 0 && (
           <div className="pt-10">
             <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet. Your adviser hasn't posted any. Check back soon."}</p>
