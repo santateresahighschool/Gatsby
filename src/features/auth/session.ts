@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { homeAddress } from "./host";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 
@@ -28,11 +29,15 @@ export function homeFor(p: Pick<Person, "is_admin" | "role">) {
   return "/shifts";
 }
 
+// Tenancy (ADR 0055): a school's pages open only on that school's own address, so the apex and another school's
+// subdomain send a signed-in person to the same page on theirs.
 export async function requirePerson(): Promise<Person> {
-  const person = await getPerson();
-  if (!person) redirect("/");
-  if (person.status !== "active") redirect(`/not-on-roster?why=${person.status}`);
-  return person;
+  const me = await getMe();
+  if (!me) redirect("/");
+  const there = await homeAddress(me.school?.slug);
+  if (there) redirect(there);
+  if (me.person.status !== "active") redirect(`/not-on-roster?why=${me.person.status}`);
+  return me.person;
 }
 
 // Each guard sends a wrong-surface visit to that person's own home, which never routes back to the same guard.

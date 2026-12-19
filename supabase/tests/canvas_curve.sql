@@ -229,7 +229,7 @@ declare
   h numeric[] := array[40.25,7.0,40.5,14.5,3.5,25.5,7.0,38.5,21.5,5.0,43.5,41.0,13.25,6.75,16.75,30.25,15.75,22.0,43.75,43.25,32.25,3.25,20.75,35.5,44.5,15.25,7.0,7.5,25.0,8.5,13.75,44.0,13.0,21.0,11.75,27.25,0,5.5,142.0,39.25,22.75,39.0,22.0,21.0,31.5,6.0,36.5,29.5,26.25,34.0,30.5,29.75,30.0,8.5,19.25,19.25,17.0,0,14.75,22.75,5.5,22.5,36.25,42.25,17.25,24.25,8.25,3.0,41.25,154.5,19.75,28.75,20.25,20.75,0,23.0,18.0,43.0,20.25,18.0,40.0,37.25,11.75,22.25,43.75,27.5,20.0,29.25,16.0,23.75,23.5,22.0,34.5,39.75,20.75,9.75];
 begin
   insert into public.schools (slug, name, timezone)
-  values ('curve-test-' || substr(md5(random()::text), 1, 10), 'Curve Test School', 'America/Los_Angeles') returning id into v_t;
+  values ('curve-' || substr(md5(random()::text), 1, 10), 'Curve Test School', 'America/Los_Angeles') returning id into v_t;
   perform pg_temp.put('T', v_t);
   insert into public.terms (school_id, name, starts_on, ends_on) values (v_t, 'Spring', v_today - 100, v_today + 80) returning id into v_id;
   perform pg_temp.put('term', v_id);

@@ -271,9 +271,9 @@ declare
   tz constant text := 'America/Los_Angeles'; v_today date := (now() at time zone tz)::date;
   v_t uuid; v_o uuid; v_id uuid; k text;
 begin
-  insert into public.schools (slug, name, timezone) values ('kiosk-test-' || substr(md5(random()::text), 1, 10), 'Kiosk Test', tz)
+  insert into public.schools (slug, name, timezone) values ('kiosk-t-' || substr(md5(random()::text), 1, 10), 'Kiosk Test', tz)
   returning id into v_t;
-  insert into public.schools (slug, name, timezone) values ('kiosk-other-' || substr(md5(random()::text), 1, 10), 'Kiosk Other', tz)
+  insert into public.schools (slug, name, timezone) values ('kiosk-o-' || substr(md5(random()::text), 1, 10), 'Kiosk Other', tz)
   returning id into v_o;
   perform pg_temp.put('T', v_t); perform pg_temp.put('O', v_o);
   insert into public.terms (school_id, name, starts_on, ends_on) values (v_t, 'Spring', v_today - 7, v_today + 120) returning id into v_id;

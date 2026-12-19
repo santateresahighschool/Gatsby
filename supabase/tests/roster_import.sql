@@ -88,12 +88,12 @@ do $$
 declare v_t uuid; v_o uuid; v_e uuid; v_s uuid;
 begin
   insert into public.schools (slug, name, timezone, student_domains)
-  values ('roster-test-' || substr(md5(random()::text), 1, 10), 'Roster Test School', 'America/Los_Angeles', '{school-test.invalid}')
+  values ('roster-' || substr(md5(random()::text), 1, 10), 'Roster Test School', 'America/Los_Angeles', '{school-test.invalid}')
   returning id into v_t;
   perform pg_temp.put('T', v_t);
   insert into public.terms (school_id, name, starts_on, ends_on) values (v_t, 'Now', current_date - 60, current_date + 60);
   insert into public.schools (slug, name, timezone, student_domains)
-  values ('roster-other-' || substr(md5(random()::text), 1, 10), 'Other School', 'America/Los_Angeles', '{other-test.invalid}')
+  values ('roster-o-' || substr(md5(random()::text), 1, 10), 'Other School', 'America/Los_Angeles', '{other-test.invalid}')
   returning id into v_o;
   perform pg_temp.put('O', v_o);
   perform pg_temp.mkp('adm', v_t, 'staff');

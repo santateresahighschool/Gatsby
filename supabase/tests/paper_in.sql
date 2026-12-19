@@ -88,7 +88,7 @@ do $$
 declare v_t uuid; v_e uuid; v_s uuid;
 begin
   insert into public.schools (slug, name, timezone)
-  values ('paper-test-' || substr(md5(random()::text), 1, 10), 'Paper Test School', 'America/Los_Angeles')
+  values ('paper-' || substr(md5(random()::text), 1, 10), 'Paper Test School', 'America/Los_Angeles')
   returning id into v_t;
   perform pg_temp.put('T', v_t);
   insert into public.terms (school_id, name, starts_on, ends_on) values (v_t, 'Now', current_date - 60, current_date + 60);

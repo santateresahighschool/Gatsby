@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInPage } from "@/features/auth/sign-in-page";
-import { claimAndRoute } from "@/features/auth/claim";
-import { cleanNext, looksLikeEmail, normalizeEmail, safeNext } from "@/features/auth/email";
+import { landing } from "@/features/auth/claim";
+import { cleanNext, looksLikeEmail, normalizeEmail } from "@/features/auth/email";
 import { createClient } from "@/lib/supabase/server";
 import { listSignInDomains } from "@/features/auth/schools";
 
@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   const next = cleanNext(params.next) ?? "";
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (data?.claims) redirect(safeNext(next, await claimAndRoute()));
+  if (data?.claims) redirect(await landing(next));
 
   const email = normalizeEmail(params.email ?? "");
   const { domains, shapes } = await listSignInDomains();

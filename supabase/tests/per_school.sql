@@ -20,7 +20,7 @@ create function pg_temp.mk(p_key text, p_tz text) returns void language plpgsql 
 declare v_id uuid;
 begin
   insert into public.schools (slug, name, timezone)
-  values ('per-school-' || p_key || '-' || substr(md5(random()::text), 1, 10), 'Per School ' || p_key, p_tz)
+  values ('ps-' || p_key || '-' || substr(md5(random()::text), 1, 8), 'Per School ' || p_key, p_tz)
   returning id into v_id;
   insert into fx (k, v) values (p_key, v_id);
 end $$;

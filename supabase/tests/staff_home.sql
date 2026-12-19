@@ -99,7 +99,7 @@ do $$
 declare v_t uuid; v_e uuid; d timestamptz := date_trunc('hour', now()) + interval '4 days';
 begin
   insert into public.schools (slug, name, timezone)
-  values ('staffhome-test-' || substr(md5(random()::text), 1, 10), 'Staff Home Test', 'America/Los_Angeles')
+  values ('staff-' || substr(md5(random()::text), 1, 10), 'Staff Home Test', 'America/Los_Angeles')
   returning id into v_t;
   perform pg_temp.put('T', v_t);
   perform pg_temp.mkp('t1', v_t, 'staff');
@@ -264,7 +264,7 @@ declare v_s uuid; v_a1 uuid := gen_random_uuid(); v_a2 uuid := gen_random_uuid()
   v_t uuid; v_e uuid; v_sh uuid; d timestamptz := now() + interval '5 days';
 begin
   insert into public.schools (slug, name, timezone)
-  values ('staffrace-' || substr(md5(random()::text), 1, 10), 'Staff Race', 'America/Los_Angeles') returning id into v_s;
+  values ('srace-' || substr(md5(random()::text), 1, 10), 'Staff Race', 'America/Los_Angeles') returning id into v_s;
   insert into auth.users (id, aud, role, email) values
     (v_a0, 'authenticated', 'authenticated', 'sr-t@pilot-test.invalid'),
     (v_a1, 'authenticated', 'authenticated', 'sr-1@pilot-test.invalid'),
