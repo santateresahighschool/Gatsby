@@ -125,6 +125,8 @@ test("rosterWhy: only a missing school gets the join-or-start fork", () => {
   assert.equal(rosterWhy("disabled"), "disabled");
   assert.equal(rosterWhy("account_disabled"), "disabled");
   assert.equal(rosterWhy("email_already_claimed"), "email_already_claimed");
+  assert.equal(rosterWhy("scan"), "scan");
+  assert.equal(rosterWhy("not_a_member"), "not_a_member");
   assert.equal(rosterWhy("error"), "error");
   assert.equal(rosterWhy("canceling statement due to statement timeout"), "error");
 });
