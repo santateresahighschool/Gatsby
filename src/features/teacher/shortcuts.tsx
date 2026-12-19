@@ -11,6 +11,7 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
       ["New shift", ["C"]],
       ["Go to Today, Review, Signups", ["G", "T / R / S"]],
       ["Go to Calendar, Students, Paper", ["G", "C / U / P"]],
+      ["Go to Settings", ["G", ","]],
       ["Shortcuts", ["?"]],
       ["Back one layer", ["Esc"]],
     ],
@@ -31,8 +32,8 @@ const SECTIONS: { title: string; rows: [string, string[]][] }[] = [
   {
     title: "Review",
     rows: [
-      ["Present", ["A", "→"]],
-      ["Absent", ["N", "←"]],
+      ["Present", ["D", "→"]],
+      ["Absent", ["A", "←"]],
       ["Undo", ["Z"]],
     ],
   },
