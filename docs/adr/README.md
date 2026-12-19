@@ -68,3 +68,4 @@
 - [0069 Gatsby's phone app is the website saved to the Home Screen](0069-home-screen-app.md)
 - [0070 A drawn Home Screen guide, and the install line is for students only](0070-home-screen-guide.md)
 - [0071 Builders test against a cloud staging project, not Docker](0071-staging-not-docker.md)
+- [0072 One door: every public call to action is "Sign in"](0072-one-door.md)

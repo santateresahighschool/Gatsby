@@ -36,7 +36,8 @@ export async function signOut(form?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
   const next = cleanNext(String(form?.get("next") ?? ""));
-  redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/");
+  if (next) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  redirect(form?.get("again") ? "/sign-in" : "/");
 }
 
 export type SendResult =

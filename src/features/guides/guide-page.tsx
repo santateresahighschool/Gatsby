@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter, SiteHeader, TalkLink, inkPill, pill } from "@/features/home/site-chrome";
+import { SiteFooter, SiteHeader, SignInLink, EmailUs, inkPill, pill } from "@/features/home/site-chrome";
 import { bySlug } from "./guides";
 import { Toc } from "./toc";
 import { SITE, UPDATED, type Guide } from "./types";
@@ -154,14 +154,9 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
           <section className="flex flex-col items-start gap-4 border-t border-line pt-8">
             <p className={prose}>Gatsby is free for students forever and free for schools during the limited beta.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/start?from=${g.slug}`} className={`${pill} ${inkPill} h-11 px-6`}>
-                Start your school
-              </Link>
-              <Link href="/sign-in" className="hit flex h-11 items-center px-4 font-medium text-ink-2 transition-colors hover:text-ink">
-                Sign in
-              </Link>
+              <SignInLink className={`${pill} ${inkPill} h-11 px-6`} />
             </div>
-            <TalkLink className={`${linkClass} inline-flex min-h-11 items-center`} />
+            <EmailUs className={`${linkClass} inline-flex min-h-11 items-center`} />
           </section>
           {related.length > 0 && (
             <nav aria-label="Related articles" className="flex flex-col gap-2 border-t border-line pt-8">

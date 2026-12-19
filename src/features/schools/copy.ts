@@ -1,6 +1,6 @@
 // TODO(F3): move into src/lib/errors.ts when that foundation lands.
 // The address the site already gives for questions (privacy and terms).
-export const SUPPORT_EMAIL = "hello@antiwhisper.com";
+export const SUPPORT_EMAIL = "hello@ourgatsby.com";
 
 const COPY: Record<string, string> = {
   webmail_domain: "Use your school email to start a school.",

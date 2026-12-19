@@ -1,19 +1,26 @@
 // The public pages' header and footer, shared by the front page and /pricing.
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { SUPPORT_EMAIL } from "@/features/schools/copy";
 import { Wordmark } from "@/ui/wordmark";
 
 export const pill = "hit inline-flex items-center justify-center rounded-full font-medium transition-colors";
 export const inkPill = "bg-ink text-bg hover:bg-[oklch(0.3_0.01_285)]";
 export const softPill = "bg-black/[0.05] text-ink hover:bg-black/[0.08]";
 
-// Antiwhisper's booking link is a company URL, not a school fact; NEXT_PUBLIC_CALCOM_URL overrides it.
-const CAL = process.env.NEXT_PUBLIC_CALCOM_URL || "https://cal.com/antiwhisper/15min";
-
-export function TalkLink({ className }: { className?: string }) {
+// One door (ADR 0072): every public call to action is "Sign in"; the only other way in is an email to us.
+export function SignInLink({ className }: { className?: string }) {
   return (
-    <a href={CAL} target="_blank" rel="noopener" className={className}>
-      Book a call with Antiwhisper
+    <Link href="/sign-in" className={className}>
+      Sign in
+    </Link>
+  );
+}
+
+export function EmailUs({ className }: { className?: string }) {
+  return (
+    <a href={`mailto:${SUPPORT_EMAIL}`} className={className}>
+      Email us
     </a>
   );
 }
