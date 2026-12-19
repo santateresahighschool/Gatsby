@@ -6,7 +6,10 @@ import { Command } from "cmdk";
 import { Kbd } from "@/ui/kbd";
 import { hours } from "@/lib/time";
 import { useTeacher } from "@/features/teacher/store";
-import { useFlag } from "@/features/settings/use-flags";
+import { useFlag, useFeatureOn } from "@/features/settings/use-flags";
+import { REGISTRY } from "@/features/settings/registry";
+import { DOCS } from "@/features/docs/docs";
+import { pageWords, settingHits } from "./palette-items";
 
 const PAGES = [
   { label: "Today", href: "/teacher", keys: ["G", "T"] },
@@ -25,6 +28,9 @@ export default function Body() {
   const [query, setQuery] = useState("");
   const kiosk = useFlag("kiosk");
   const behindPace = useFlag("behind_pace");
+  const featureOn = useFeatureOn();
+  const settings = settingHits(REGISTRY, featureOn);
+  const openDoc = (slug?: string) => window.open(slug ? `/docs/${slug}` : "/docs", "_blank", "noopener");
 
   const run = (fn: () => void) => () => {
     t.setPaletteOpen(false);
@@ -45,7 +51,7 @@ export default function Body() {
 
         <Command.Group heading="Go to">
           {PAGES.map((p) => (
-            <Item key={p.href} value={`go ${p.label}`} onSelect={run(() => router.push(p.href))} keys={p.keys}>
+            <Item key={p.href} value={`go ${p.label} ${pageWords(REGISTRY, p.href)}`} onSelect={run(() => router.push(p.href))} keys={p.keys}>
               {p.label}
             </Item>
           ))}
@@ -101,6 +107,25 @@ export default function Body() {
             </Item>
           </Command.Group>
         )}
+
+        <Command.Group heading="Settings">
+          {settings.map((h) => (
+            <Item key={h.id} value={h.value} onSelect={run(() => router.push(h.href))} meta={h.section}>
+              {h.label}
+            </Item>
+          ))}
+        </Command.Group>
+
+        <Command.Group heading="Help">
+          <Item value="help docs guides open the docs how do i" onSelect={run(() => openDoc())}>
+            Open the docs
+          </Item>
+          {DOCS.map((d) => (
+            <Item key={d.slug} value={`help docs guide ${d.title} ${d.description}`} onSelect={run(() => openDoc(d.slug))}>
+              {d.title}
+            </Item>
+          ))}
+        </Command.Group>
 
         {query.trim() !== "" && (
           <Command.Group heading="Students">
