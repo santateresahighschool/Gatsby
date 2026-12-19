@@ -6,6 +6,7 @@ import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { sendCode, verifyCode } from "./actions";
 import { cleanCode } from "./email";
+import { throttledWords } from "./throttle-words";
 import { useBusy } from "./use-busy";
 
 const COOLDOWN = 60;
@@ -22,6 +23,7 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
   const [wait, setWait] = useState(COOLDOWN);
   const [resends, setResends] = useState(0);
   const [slow, setSlow] = useState(false);
+  const [sent, setSent] = useState(false);
   const [failedNet, setFailedNet] = useState(false);
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
@@ -37,12 +39,19 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
       setWait((n) => Math.max(0, n - 1));
       setLocked((n) => Math.max(0, n - 1));
     }, 1000);
-    const hint = setTimeout(() => setSlow(true), 90_000);
+    const hint = setTimeout(() => setSlow(true), 30_000);
     return () => {
       clearInterval(tick);
       clearTimeout(hint);
     };
   }, []);
+
+  // "New code sent" shows for a few seconds, so a tap on Resend is never silent.
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(false), 5000);
+    return () => clearTimeout(t);
+  }, [sent]);
 
   function verify(token: string) {
     setFailedNet(false);
@@ -58,7 +67,8 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
           setError("Too many tries right now.");
           setLocked(60);
         } else {
-          setError("That code didn't match.");
+          // Supabase answers a wrong code and an expired one the same way, so the line names both.
+          setError("That code didn't match, or it expired.");
           const n = misses + 1;
           setMisses(n);
           if (n >= 5) {
@@ -85,12 +95,14 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
     setResends((n) => n + 1);
     setWait(COOLDOWN);
     setError("");
+    setSent(false);
     setCode("");
     start(async () => {
       try {
         const res = await sendCode(email, check.token);
         check.reset();
-        if (!res.ok) setError(res.reason === "throttled" ? "Too many codes. Try again later." : res.reason === "challenge" ? "Couldn't confirm you're a person. Reload the page and try again." : SEND_FAILED);
+        if (res.ok) setSent(true);
+        else setError(res.reason === "throttled" ? throttledWords(res.retryAt) : res.reason === "challenge" ? "Couldn't confirm you're a person. Reload the page and try again." : SEND_FAILED);
       } catch {
         check.reset();
         setError(navigator.onLine ? SEND_FAILED : "You're offline.");
@@ -159,6 +171,11 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
           <button type="button" onClick={resend} disabled={wait > 0 || pending || !check.ready} className="min-h-11 self-start text-left disabled:text-ink-3">
             {wait > 0 ? `Resend in ${mmss(wait)}` : locked > 0 ? "Send a new code" : "Resend code"}
           </button>
+        )}
+        {sent && (
+          <p role="status" className="py-2">
+            New code sent
+          </p>
         )}
         <button type="button" onClick={onBack} className="min-h-11 self-start text-left underline decoration-line underline-offset-4">
           Wrong email?
