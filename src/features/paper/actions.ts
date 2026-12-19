@@ -1,6 +1,6 @@
 "use server";
 
-// Paper In (ADR 0035). The photo goes from the browser to the model and nowhere else: it is never written to
+// Paper In (ADR 0035). The photo goes through this server to the model and nowhere else: it is never written to
 // disk, the database or a log. Nothing here logs names, rows or what the model said, because they are minors' data.
 
 import { createClient } from "@/lib/supabase/server";
@@ -90,7 +90,7 @@ export async function readSheet(shiftId: string, jpegDataUrl: string): Promise<R
         model: MODEL,
         models: MODELS,
         temperature: 0,
-        provider: { data_collection: "deny" },
+        provider: { data_collection: "deny", zdr: true },
         messages: [
           {
             role: "user",

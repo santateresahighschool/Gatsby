@@ -37,13 +37,14 @@ export function Home() {
               <span className={words.word}>school staff</span>
             </span>
           </h1>
-          <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">Sign-ups, QR check-in, volunteer hours and Canvas grades, in one place.</p>
+          <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">For ASB advisors: sign-ups, QR check-in, volunteer hours and Canvas grades in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
             <Link href="/start" className={cn(pill, inkPill, "h-11 px-6")}>
               Get started
             </Link>
             <TalkLink className={cn(pill, softPill, "h-11 px-6")} />
           </div>
+          <p className="mt-4 text-[15px] text-ink-2">Free during the beta</p>
         </section>
 
         <div className="mt-16 lg:mt-32">
@@ -80,18 +81,13 @@ function FeatureSection({ f, flip }: { f: Feature; flip: boolean }) {
         <h2 id={`${f.id}-h`} className="max-w-[16ch] text-[40px] leading-[1.05] font-medium tracking-[-0.035em] lg:text-[56px]">
           {f.id === "grades" ? (
             <>
-              {f.title} <CanvasLogo className="inline-block h-[0.74em] w-auto align-[-0.02em]" />
+              {f.title.replace(/ to$/, "")} <span className="whitespace-nowrap">to <CanvasLogo className="inline-block h-[0.95em] w-auto max-w-full align-[-0.15em]" /></span>
             </>
           ) : (
             f.title
           )}
         </h2>
         <p className="mt-6 max-w-[34rem] text-[17px] leading-7 text-ink-2">{f.body}</p>
-        <ol className="mt-8 max-w-[34rem] list-decimal space-y-3 pl-5 text-[16px] leading-6 marker:text-ink-3">
-          {f.steps.map((t) => (
-            <li key={t}>{t}</li>
-          ))}
-        </ol>
         {f.id === "free" && (
           <Link href="/pricing" className={cn(pill, softPill, "mt-8 h-11 px-6 text-[15px]")}>
             See pricing
