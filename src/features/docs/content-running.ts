@@ -36,33 +36,6 @@ export const RUNNING: Doc[] = [
     ],
   },
   {
-    slug: "calendar",
-    group: "Run the program",
-    title: "The calendar",
-    description: "See the week at a glance, make a shift by clicking a time and open any shift to see who signed up.",
-    sections: [
-      {
-        heading: "Read the week",
-        body: [
-          "Open Calendar from the sidebar or press G then C. On a computer it is a week grid with the days across and the hours down, scrolled to an hour before now so today's work is in view. Each shift is a block at its time. Press E or the right arrow for next week, Q or the left arrow for last week, and Today to come back.",
-          "On a phone the week reads as a list of days, with the same week arrows.",
-        ],
-      },
-      {
-        heading: "Make a shift from it",
-        body: [
-          "Click an empty spot on the grid, or press C, and the New shift dialog opens with that day and time filled in for an hour. See [Create shifts and sign-ups](/docs/shifts-and-signups) for the fields, credit and repeating.",
-        ],
-      },
-      {
-        heading: "Open a shift",
-        body: [
-          "Click a shift block to open it in Signups, filtered to that shift, where you see who signed up, who checked in and who is on the waitlist.",
-        ],
-      },
-    ],
-  },
-  {
     slug: "kiosk-check-in",
     group: "Run the program",
     title: "Kiosk check-in",
@@ -112,8 +85,8 @@ export const RUNNING: Doc[] = [
       {
         heading: "The review queue",
         body: [
-          "Review collects the signups that need your eyes, including sessions with a missing check-out. A desktop opens on List, one row per signup with who, when they checked in and out, and Present and Absent buttons. A phone opens on Deck, which shows one student at a time. A Grid is there for acting on many, and the List, Deck and Grid switch at the top remembers your pick on that device. When it is empty it says All caught up.",
-          "In List a mark only stages: the row shows Present or Absent with an Undo, and Confirm at the bottom, which carries the number of rows, commits them all once none is left open. In the Deck press D or the right arrow for present, A or the left arrow for absent, W or the up arrow for more, and Z to undo. On a phone, swipe the card right for present or left for absent. In the Grid select rows and confirm them all at once. Every decision can be undone from the toast.",
+          "Review collects the signups that need your eyes, including sessions with a missing check-out. It has a Deck, which shows one student at a time, and a Grid for acting on many. The count at the top reads like 3 of 12, and when it is empty it says All caught up.",
+          "In the Deck press D or the right arrow for present and A, N or the left arrow for absent, and Z to undo. On a phone, swipe the card right for present or left for absent. In the Grid select rows and confirm them all at once. Every decision can be undone from the toast.",
           "If you trust clean check-ins, Skip clean check-ins in Settings marks them present without a card.",
         ],
       },
