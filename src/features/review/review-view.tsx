@@ -61,7 +61,7 @@ export function ReviewView() {
   const [phase, setPhase] = useState<Phase>("stage");
   const [error, setError] = useState<string>();
   const [tweaks, setTweaks] = useState<Record<string, Tweak>>({});
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState<SignupRow>();
   const [ready, setReady] = useState(false);
   const [done, setDone] = useState<{ present: number; absent: number }>();
   const fling = useRef<CardHandle>(null);
@@ -81,6 +81,13 @@ export function ReviewView() {
   const front = rest[0];
   // A staged hours change shows on its card and in the confirm sheet as the shift's new credit; the rows themselves stay as the server has them.
   const shown = (r: SignupRow): SignupRow => (tweaks[r.id] ? { ...r, credit: Math.round((credit(r) + tweaks[r.id].delta) * 100) / 100 } : r);
+  // What a row was worth before its staged change, read from the server's row since List and Grid hold the shown ones.
+  const was = (r: SignupRow) => {
+    const o = tweaks[r.id] && queue.find((q) => q.id === r.id);
+    return o ? credit(o) : undefined;
+  };
+  // The hours sheet opens on the row it was asked from, so List and Grid edit any row and Deck edits the front card.
+  const openHours = (r: SignupRow) => setMore(queue.find((q) => q.id === r.id));
   const allDecided = queue.length > 0 && queue.every((r) => pick(r));
 
   // Once the queue is in, the marks left behind by an earlier visit come back, for the rows still waiting. It says nothing (ADR 0065): the rows and the count show them.
@@ -205,7 +212,7 @@ export function ReviewView() {
     };
   }, []);
 
-  const openMore = () => front && !fling.current?.busy() && setMore(true);
+  const openMore = () => front && !fling.current?.busy() && setMore(front);
   const send = (dir: 1 | -1) => fling.current?.fling(dir);
   useHotkeys(
     grid || list
@@ -230,8 +237,10 @@ export function ReviewView() {
           <div className="flex flex-1"><Caught done={done} fresh={!done && neverHadCheckins(store.shifts.length, store.signups.length)} onNew={() => store.openCreate()} /></div>
         ) : list ? (
           <List
-            queue={queue}
+            queue={queue.map(shown)}
             pick={pick}
+            was={was}
+            onHours={openHours}
             set={(r, to) => {
               setStaged((s) => (to ? { ...s, [r.id]: to } : Object.fromEntries(Object.entries(s).filter(([k]) => k !== r.id))));
               if (!to) setTrail((t) => t.filter((x) => x !== r.id));
@@ -241,8 +250,10 @@ export function ReviewView() {
           />
         ) : grid ? (
           <Grid
-            queue={queue}
+            queue={queue.map(shown)}
             pick={pick}
+            was={was}
+            onHours={openHours}
             flip={(r) => setStaged((s) => ({ ...s, [r.id]: pick(r) === "present" ? "absent" : "present" }))}
             shifts={store.shifts.map((s) => s.id)}
             onConfirm={() => setPhase("confirm")}
@@ -252,7 +263,7 @@ export function ReviewView() {
             front={front && shown(front)}
             peek={rest[1] && shown(rest[1])}
             ghost={last && shown(last)}
-            was={front && tweaks[front.id] ? credit(front) : undefined}
+            was={front && was(front)}
             onMore={openMore}
             position={Math.min(queue.length, queue.length - rest.length + 1)}
             total={queue.length}
@@ -264,12 +275,13 @@ export function ReviewView() {
         )}
       </div>
       <HoursSheet
-        row={more ? front : undefined}
-        tweak={front && tweaks[front.id]}
-        onClose={() => setMore(false)}
+        row={more}
+        tweak={more && tweaks[more.id]}
+        onClose={() => setMore(undefined)}
         onSave={(t) => {
-          if (front) setTweaks((cur) => (t ? { ...cur, [front.id]: t } : Object.fromEntries(Object.entries(cur).filter(([k]) => k !== front.id))));
-          setMore(false);
+          const id = more?.id;
+          if (id) setTweaks((cur) => (t ? { ...cur, [id]: t } : Object.fromEntries(Object.entries(cur).filter(([k]) => k !== id))));
+          setMore(undefined);
         }}
       />
       {sheet && (

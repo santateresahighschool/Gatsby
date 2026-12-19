@@ -18,12 +18,16 @@ import { useMod } from "@/lib/device";
 export function Grid({
   queue,
   pick,
+  was,
+  onHours,
   flip,
   shifts,
   onConfirm,
 }: {
   queue: SignupRow[];
   pick: (r: SignupRow) => Decision | undefined;
+  was: (r: SignupRow) => number | undefined;
+  onHours: (r: SignupRow) => void;
   flip: (r: SignupRow) => void;
   shifts: string[];
   onConfirm: () => void;
@@ -56,17 +60,28 @@ export function Grid({
                 <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
                   {g.rows.map((r) => {
                     const state = pick(r);
+                    const before = was(r);
+                    // The chip flips the mark; its hours open the hours sheet for that row, and a staged change shows in ink.
                     return (
-                      <button
-                        key={r.id}
-                        title={r.flag ? `${FLAG[r.flag]}: pick present or absent` : undefined}
-                        onClick={() => flip(r)}
-                        className="flex h-11 min-w-0 items-center gap-2 rounded-control border border-line px-3 text-[15px] transition-colors hover:bg-panel min-[900px]:h-8 min-[900px]:px-2.5 min-[900px]:text-[13px]"
-                      >
-                        <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
-                        <span className={cn("min-w-0 flex-1 truncate text-left font-medium", r.flag && "text-warn")}>{r.student.name}</span>
-                        <span className={cn("num shrink-0 max-[374px]:hidden", r.flag ? "text-warn" : "text-ink-3")}>{hours(credit(r))}</span>
-                      </button>
+                      <div key={r.id} className="flex h-11 min-w-0 items-stretch rounded-control border border-line text-[15px] min-[900px]:h-8 min-[900px]:text-[13px]">
+                        <button
+                          title={r.flag ? `${FLAG[r.flag]}: pick present or absent` : undefined}
+                          onClick={() => flip(r)}
+                          className="flex min-w-0 flex-1 items-center gap-2 rounded-l-control pl-3 transition-colors hover:bg-panel"
+                        >
+                          <Glyph state={state === "present" ? "done" : state === "absent" ? "absent" : "open"} />
+                          <span className={cn("min-w-0 flex-1 truncate text-left font-medium", r.flag && "text-warn")}>{r.student.name}</span>
+                        </button>
+                        <button
+                          onClick={() => onHours(r)}
+                          disabled={state === "absent"}
+                          aria-label={`Hours for ${r.student.name}`}
+                          title={before !== undefined ? `Was ${hours(before)}` : "Change hours"}
+                          className={cn("num shrink-0 rounded-r-control px-3 transition-colors hover:bg-panel disabled:hover:bg-transparent max-[374px]:hidden min-[900px]:px-2", before !== undefined ? "font-medium text-ink" : r.flag ? "text-warn" : "text-ink-3")}
+                        >
+                          {hours(credit(r))}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>

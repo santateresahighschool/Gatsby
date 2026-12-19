@@ -16,12 +16,16 @@ import { useMod } from "@/lib/device";
 export function List({
   queue,
   pick,
+  was,
+  onHours,
   set,
   onConfirm,
   onMarkClean,
 }: {
   queue: SignupRow[];
   pick: (r: SignupRow) => Decision | undefined;
+  was: (r: SignupRow) => number | undefined;
+  onHours: (r: SignupRow) => void;
   set: (r: SignupRow, to: Decision | undefined) => void;
   onConfirm: () => void;
   onMarkClean: (rows: SignupRow[]) => void;
@@ -33,7 +37,7 @@ export function List({
     <div className="flex min-h-0 flex-1 flex-col max-[899px]:pb-24">
       <ul className="scroll-y flex-1 px-5 min-[900px]:px-4">
         {queue.map((r) => (
-          <Row key={r.id} r={r} state={pick(r)} set={(to) => set(r, to)} />
+          <Row key={r.id} r={r} state={pick(r)} was={was(r)} onHours={() => onHours(r)} set={(to) => set(r, to)} />
         ))}
       </ul>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line px-5 pt-2 pb-2 min-[900px]:flex-nowrap min-[900px]:px-4 min-[900px]:pt-3 min-[900px]:pb-4">
@@ -52,7 +56,7 @@ export function List({
   );
 }
 
-function Row({ r, state, set: stage }: { r: SignupRow; state?: Decision; set: (to: Decision | undefined) => void }) {
+function Row({ r, state, was, onHours, set: stage }: { r: SignupRow; state?: Decision; was?: number; onHours: () => void; set: (to: Decision | undefined) => void }) {
   const li = useRef<HTMLLIElement>(null);
   // The pressed button unmounts as the row swaps between marks and Undo, so focus moves to the row's new first button.
   const set = (to: Decision | undefined) => {
@@ -80,9 +84,16 @@ function Row({ r, state, set: stage }: { r: SignupRow; state?: Decision; set: (t
         </p>
       </div>
       <div className="flex flex-col items-end gap-1 self-start min-[900px]:contents">
-        <span className="num shrink-0 text-right text-[15px] text-ink-2 min-[900px]:text-[13px]">
-          {hours(credit(r))} hours
-        </span>
+        <button
+          type="button"
+          onClick={onHours}
+          disabled={state === "absent"}
+          aria-label={`Hours for ${r.student.name}`}
+          className="num -mx-1.5 shrink-0 rounded-control px-1.5 text-right text-[15px] text-ink-2 hover:bg-panel hover:text-ink disabled:hover:bg-transparent max-[899px]:min-h-11 min-[900px]:text-[13px]"
+        >
+          {was !== undefined && <span className="mr-1.5 text-ink-3 line-through">{hours(was)}</span>}
+          <span className={cn(was !== undefined && "font-medium text-ink")}>{hours(credit(r))} hours</span>
+        </button>
         {state && (
           <div className="flex items-center justify-end gap-1 min-[900px]:gap-2">
             <span className={cn("rounded-full px-2 py-0.5 text-[13px] font-medium min-[900px]:text-[12px]", state === "present" ? "bg-ok/12 text-ok" : "bg-bad/10 text-bad")}>
