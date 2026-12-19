@@ -63,7 +63,7 @@ export function SignInForm({
       <div className="flex flex-col gap-2 pb-4">
         <h1 className="display text-[28px] leading-9">{starting ? "Start your school" : "Sign in to Gatsby"}</h1>
         <p className="text-base text-ink-2">
-          {starting ? "Use your school email, since a personal address like Gmail can't start a school." : "Use your school email, or a personal one your school has added."}
+          {starting ? "Use your school email, since a personal address like Gmail can't start a school." : "Students, teachers and advisers all sign in here with their school email, even on their first visit."}
         </p>
       </div>
       {notice && (

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { FEATURES, type Feature } from "@/features/home/features";
 import { ConsoleStage } from "@/features/home/console-stage";
 import { DoorVignette, ReviewVignette, SignupsVignette } from "@/features/home/vignettes";
@@ -6,7 +5,7 @@ import { ImessagePhone } from "@/features/home/imessage-phone";
 import { CanvasLogo, GradesVignette, PortalVignette, StaffVignette } from "@/features/home/vignettes-more";
 import { Partners } from "@/features/home/partners";
 import words from "@/features/home/hero-words.module.css";
-import { inkPill, pill, SiteHeader, softPill, TalkLink } from "@/features/home/site-chrome";
+import { inkPill, pill, SignInLink, SiteHeader } from "@/features/home/site-chrome";
 import { PricingTiers } from "@/features/home/pricing";
 import { Safety } from "@/features/home/safety";
 import { MegaFooter } from "@/features/home/mega-footer";
@@ -40,10 +39,7 @@ export function Home() {
           </h1>
           <p className="mt-6 max-w-[22rem] text-[20px] leading-7 text-balance text-ink-2 lg:mt-8 lg:max-w-[36rem] lg:text-[22px] lg:leading-8">For ASB advisors: sign-ups, QR check-in, volunteer hours and Canvas grades in one place.</p>
           <div className="mt-8 flex flex-wrap gap-3 text-[15px] lg:mt-12">
-            <Link href="/start" className={cn(pill, inkPill, "h-11 px-6")}>
-              Get started
-            </Link>
-            <TalkLink className={cn(pill, softPill, "h-11 px-6")} />
+            <SignInLink className={cn(pill, inkPill, "h-11 px-6")} />
           </div>
           <p className="mt-4 text-[15px] text-ink-2">Free during the beta</p>
         </section>

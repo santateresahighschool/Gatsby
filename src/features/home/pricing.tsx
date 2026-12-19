@@ -1,8 +1,7 @@
 // The public pricing page (ADR 0052): students free forever, schools free in the limited beta, districts by contact. No list price is published.
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { inkPill, pill, SiteFooter, SiteHeader, softPill, TalkLink } from "./site-chrome";
+import { inkPill, pill, SiteFooter, SiteHeader, softPill, SignInLink, EmailUs } from "./site-chrome";
 
 const display = "text-[40px] leading-none font-medium tracking-[-0.04em] sm:text-[56px] lg:text-[64px]"; // token-ok: page display type, between the scale's 56 and the hero's 112
 const price = "text-[40px] leading-none font-medium tracking-[-0.035em]";
@@ -37,9 +36,7 @@ export function PricingTiers({ level = "h2", className }: { level?: "h2" | "h3";
         <p className="mt-2 text-ink-2">Free forever</p>
         <List items={["Sign up for a shift in one tap", "A text before every shift", "Your own hours page"]} />
         <Foot>
-          <Link href="/sign-in" className={cn(pill, softPill, cta)}>
-            Sign in
-          </Link>
+          <SignInLink className={cn(pill, softPill, cta)} />
         </Foot>
       </section>
 
@@ -51,9 +48,7 @@ export function PricingTiers({ level = "h2", className }: { level?: "h2" | "h3";
         <p className="mt-2 text-bg/70">Sign up and verify your school.</p>
         <List dark items={["Sign-ups and waitlists", "QR check-in", "Review and volunteer hours", "Grades to Canvas", "Staff duties and stipends"]} />
         <Foot>
-          <Link href="/start" className={cn(pill, cta, "mt-auto self-start bg-bg text-ink hover:bg-bg/90")}>
-            Start your school
-          </Link>
+          <SignInLink className={cn(pill, cta, "mt-auto self-start bg-bg text-ink hover:bg-bg/90")} />
         </Foot>
       </section>
 
@@ -64,7 +59,7 @@ export function PricingTiers({ level = "h2", className }: { level?: "h2" | "h3";
         <p className={cn(price, "mt-6")}>Contact us</p>
         <p className="mt-2 text-pretty text-ink-2">Every school in your district on Gatsby.</p>
         <Foot>
-          <TalkLink className={cn(pill, inkPill, cta)} />
+          <EmailUs className={cn(pill, inkPill, cta)} />
         </Foot>
       </section>
     </div>
