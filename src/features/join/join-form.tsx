@@ -5,7 +5,7 @@ import { signOut } from "@/features/auth/actions";
 import { Button } from "@/ui/button";
 import type { JoinGroup } from "@/db/types";
 import { joinWithLink } from "./actions";
-import { words } from "./errors";
+import { failedCall, joinRefusal, words } from "./errors";
 import { missing } from "./missing";
 
 const GRADES = [9, 10, 11, 12];
@@ -26,7 +26,9 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
   const [busy, start] = useTransition();
   const nameRef = useRef<HTMLInputElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const needsGrade = kind === "student" && !member;
+  // A member with no grade yet (staff or a pending student opening the student link) is refused with bad_grade, and then gets the picker.
+  const [askGrade, setAskGrade] = useState(false);
+  const needsGrade = kind === "student" && (!member || askGrade);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   // A refusal can land below the fold on a phone, so bring it into view.
@@ -50,11 +52,18 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
     }
     setError("");
     start(async () => {
-      // A success redirects, so only a refusal comes back here.
-      const r = await joinWithLink(token, grade, member ? null : clean(who), period, picked);
-      if (r && !r.ok) {
-        setError(r.error);
-        setCode(r.code ?? "");
+      try {
+        // A success redirects, so only a refusal comes back here.
+        const r = await joinWithLink(token, grade, member ? null : clean(who), period, picked);
+        if (r && !r.ok) {
+          setError(r.error);
+          setCode(r.code ?? "");
+          if (r.code === "bad_grade") setAskGrade(true);
+        }
+      } catch {
+        // The call never landed: keep what was typed and say what to tap.
+        setCode("");
+        setError(failedCall(navigator.onLine, member ? "Open" : "Join"));
       }
     });
   };
@@ -156,7 +165,7 @@ export function JoinForm({ token, name, kind, member, email, defaultName = "", g
       )}
       {error && (
         <div ref={errorRef} role="alert" className="flex flex-col items-center gap-1 text-center text-[15px] text-ink-2">
-          <p>{code === "domain_not_allowed" ? `${email} can't join ${name}. Use your school email.` : error}</p>
+          <p>{joinRefusal(code, error, { kind, email, school: name })}</p>
           {code === "domain_not_allowed" && (
             <Button type="button" variant="quiet" size="pill" pending={busy} onClick={swap} className="w-auto underline underline-offset-2">
               Use a different email
