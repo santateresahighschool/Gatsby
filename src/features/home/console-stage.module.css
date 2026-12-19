@@ -1,19 +1,11 @@
-/* The console frame under the hero (ADR 0051). Its real layout size is the finished size, so text is crisp at the end.
-   While the visitor scrolls it comes toward them: a CSS scroll-driven animation on the scene's view timeline flattens
-   a tilt and grows the frame from --start to full size. Without support, or under reduced motion, it sits at full size,
-   and since the browser computes the first frame itself there is no jump on load. */
-.scene {
-  perspective: 1600px;
-  view-timeline: --console block;
-}
+/* The console frame under the hero (ADR 0051). It sits still at its finished size from the first paint: the old scroll-driven
+   tilt and growth made phones repaint a full console every scroll frame and read as glitchy, so it is gone. */
 .frame {
-  --start: 0.88;
   position: relative;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--panel);
   padding: 8px;
-  transform-origin: 50% 0;
 }
 .screen {
   height: 521px;
@@ -23,10 +15,9 @@
     height: 601px;
   }
 }
-/* On wide screens the finished frame overflows the content column by about a quarter, centered on it. */
+/* On wide screens the frame overflows the content column by about a quarter, centered on it. */
 @media (min-width: 1024px) {
   .frame {
-    --start: 0.58;
     --w: min(125%, 100vw - 48px);
     width: var(--w);
     left: 50%;
@@ -35,22 +26,5 @@
   }
   .screen {
     height: 720px;
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .frame {
-      animation: come linear both;
-      animation-timeline: --console;
-      animation-range: cover 0% cover 80vh;
-    }
-  }
-}
-@keyframes come {
-  from {
-    transform: rotateX(12deg) scale(var(--start));
-  }
-  to {
-    transform: none;
   }
 }

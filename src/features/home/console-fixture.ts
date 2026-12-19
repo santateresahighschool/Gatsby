@@ -30,8 +30,7 @@ export const students: StudentWithHours[] = NAMES.map((name, i) => ({
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-function build() {
-  const now = nowIn(fixtureTz);
+function build(now: { date: string; time: string }) {
   const hour = Math.min(20, Math.max(2, Number(now.time.slice(0, 2))));
   const today = now.date;
   const plan = [
@@ -117,8 +116,9 @@ function build() {
   return { shifts, signups };
 }
 
-export function consoleFixture() {
-  return { clubName: "Your School", tz: fixtureTz, goal: 20, students, ...build() };
+// The front page passes a fixed instant so the server and the browser draw the same picture; the dev pages run on the clock.
+export function consoleFixture(now = nowIn(fixtureTz)) {
+  return { clubName: "Your School", tz: fixtureTz, goal: 20, students, ...build(now) };
 }
 
 // A picture, not a clock: the demo kiosk is frozen at this instant (twelve minutes into the shift, the code

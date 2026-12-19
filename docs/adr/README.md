@@ -64,3 +64,4 @@
 - [0065 Review is calm: a tall card, one small Undo, a quiet Grid, and a done state that settles](0065-review-calm.md)
 - [0066 How-to docs live at ourgatsby.com/docs, not on a subdomain](0066-docs-at-slash-docs.md)
 - [0067 Roster import maps the columns it is given, and grade is optional](0067-roster-import-mapper-grade-optional.md)
+- [0068 Public pages paint still and whole on the first frame](0068-public-pages-paint-still.md)

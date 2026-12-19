@@ -22,8 +22,11 @@ const STATUS: Record<string, string> = {
   absent: "Absent",
 };
 
+// A fixed school-day afternoon, so the server renders the picture and the first paint already shows it.
+const DEMO_NOW = { date: "2026-01-15", time: "16:00" };
+
 export function ConsoleDemo() {
-  const data = useMemo(() => consoleFixture(), []);
+  const data = useMemo(() => consoleFixture(DEMO_NOW), []);
   const [tab, setTab] = useState<Tab>("signups");
   const [decided, setDecided] = useState<Decisions>({});
   const pending = data.signups.filter((r) => needsReview(r.attendance) && !decided[r.id]).length;
