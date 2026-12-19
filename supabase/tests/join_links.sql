@@ -113,6 +113,8 @@ select pg_temp.login('stafflogin', 'stafflogin@j-a.invalid');
 select pg_temp.login('kidstaff', 'kid@j-a.invalid');
 select pg_temp.login('holder', 'holder@kids.j-a.invalid');
 select pg_temp.login('taken', 'taken@kids.j-a.invalid');
+select pg_temp.login('namey', 'namey@kids.j-a.invalid');
+select pg_temp.login('namey2', 'namey2@kids.j-a.invalid');
 insert into public.people (school_id, email, full_name, role, grade, auth_user_id)
 values (pg_temp.f('A'), 'taken@kids.j-a.invalid', 'Taken', 'student', 9, pg_temp.f('a_holder'));
 
@@ -149,6 +151,7 @@ select pg_temp.errs('J13 a student link needs a grade', $q$select public.join_wi
 select pg_temp.errs('J14 grade 8 is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 8)$q$, 'bad_grade');
 select pg_temp.errs('J15 grade 13 is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 13)$q$, 'bad_grade');
 select pg_temp.eq('J16 grade 12 is accepted', $q$select (select grade::text from public.join_with_link((select v from tok where k = 'Astudent'), 12))$q$, '12');
+select pg_temp.eq('J16b no name keeps the old behaviour: the name is the email', $q$select full_name = email from public.people where auth_user_id = auth.uid() and school_id = {A}$q$, 'true');
 
 select pg_temp.as_('kidb');
 select pg_temp.eq('J17 another school''s student address joins too: any non-webmail address may use the student link', $q$select (select status || role from public.join_with_link((select v from tok where k = 'Astudent'), 10))$q$, 'activestudent');
@@ -168,17 +171,37 @@ select pg_temp.eq('J23 one row for that email', $q$select count(*)::text from pu
 select pg_temp.as_('off');
 select pg_temp.errs('J24 a turned-off roster row stays off', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10)$q$, 'account_disabled');
 
+-- ===================================================================== the name asked at join
+
+select pg_temp.as_('namey');
+select pg_temp.errs('J60 a one-letter name is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10, 'A')$q$, 'bad_name');
+select pg_temp.errs('J61 a blank name is refused', $q$select public.join_with_link((select v from tok where k = 'Astudent'), 10, '   ')$q$, 'bad_name');
+select pg_temp.errs('J62 an 81-character name is refused', format($q$select public.join_with_link((select v from tok where k = 'Astudent'), 10, %L)$q$, repeat('a', 81)), 'bad_name');
+select pg_temp.eq('J63 a refused name leaves no row behind', $q$select count(*)::text from public.people where email = 'namey@kids.j-a.invalid'$q$, '0');
+select pg_temp.eq('J64 a name is trimmed, spaces collapsed and stored', $q$select full_name from public.join_with_link((select v from tok where k = 'Astudent'), 10, '  Nia   Okafor ')$q$, 'Nia Okafor');
+select pg_temp.eq('J65 a later name never replaces a name already chosen', $q$select full_name from public.join_with_link((select v from tok where k = 'Astudent'), null, 'Someone Else')$q$, 'Nia Okafor');
+select pg_temp.as_('namey2');
+select pg_temp.eq('J66 a name replaces the email a code sign-in left in its place', $q$select full_name from public.join_with_link((select v from tok where k = 'Astudent'), 11)$q$, 'namey2@kids.j-a.invalid');
+select pg_temp.eq('J67 opening the link again with a name fills it in', $q$select (select full_name from public.join_with_link((select v from tok where k = 'Astudent'), null, 'Ravi Menon'))$q$, 'Ravi Menon');
+select pg_temp.eq('J68 and the row stays one row', $q$select count(*)::text from public.people where email = 'namey2@kids.j-a.invalid'$q$, '1');
+
 -- ===================================================================== staff link and the queue
 
 select pg_temp.as_('teach');
-select pg_temp.eq('J25 a staff address joins as pending staff with no power', $q$select (select role || status || is_admin from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'staffpendingfalse');
+select pg_temp.eq('J25 a staff address on the staff domain joins as active staff with no power', $q$select (select role || status || is_admin from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'staffactivefalse');
+select pg_temp.eq('J25b and holds no capability until a grant', $q$select public.can('review')::text$q$, 'false');
+select pg_temp.as_('teach2');
+select pg_temp.eq('J30 a second staffer joins active too', $q$select (select status from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'active');
+
+-- The queue is still there for rows that wait: put both back to pending, as an admin requeue would.
+reset role;
+update public.people set status = 'pending' where email in ('teach@j-a.invalid', 'teach2@j-a.invalid');
+select pg_temp.as_('teach');
 select pg_temp.eq('J26 pending reads no school', $q$select (public.current_school_id() is null)::text$q$, 'true');
 select pg_temp.eq('J27 and holds no capability', $q$select public.can('review')::text$q$, 'false');
-select pg_temp.eq('J28 opening it again keeps them pending', $q$select (select status from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'pending');
+select pg_temp.eq('J28 opening the link again keeps them pending', $q$select (select status from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'pending');
 select pg_temp.errs('J29 a pending person cannot approve themselves', $q$select public.approve_member((select id from public.people where email = 'teach@j-a.invalid'))$q$, 'not_a_teacher');
 select pg_temp.eq('J29b and cannot read the tokens', $q$select count(*)::text from public.join_links$q$, '0');
-select pg_temp.as_('teach2');
-select pg_temp.eq('J30 a second staffer queues too', $q$select (select status from public.join_with_link((select v from tok where k = 'Astaff')))$q$, 'pending');
 
 select pg_temp.as_('aide');
 select pg_temp.eq('J31 plain staff reads no tokens', $q$select count(*)::text from public.join_links$q$, '0');

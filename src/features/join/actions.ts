@@ -9,8 +9,8 @@ import { words } from "./errors";
 
 const res = (r: { ok: boolean; code?: string }): Result => (r.ok ? { ok: true } : { ok: false, error: words(r.code ?? "") });
 
-export async function joinWithLink(token: string, grade: number | null): Promise<Result> {
-  const r = await join(String(token ?? ""), grade);
+export async function joinWithLink(token: string, grade: number | null, name: string | null = null): Promise<Result> {
+  const r = await join(String(token ?? ""), grade, name === null ? null : String(name));
   if (!r.ok) return res(r);
   redirect(r.status === "active" ? homeFor(r.home) : "/not-on-roster?why=pending");
 }

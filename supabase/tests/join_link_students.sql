@@ -81,7 +81,7 @@ begin
 end $$;
 -- ===================================================================== fixtures
 
-select to_regprocedure('public.join_with_link(text,integer)') is not null as has_links \gset
+select to_regprocedure('public.join_with_link(text,integer,text)') is not null as has_links \gset
 \if :has_links
 
 select pg_temp.login('amy', 'amy@sunrise-dist.invalid');
