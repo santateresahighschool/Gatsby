@@ -15,7 +15,14 @@ test("a public page carries a canonical address and a share card", () => {
 
 test("every public page uses it and the root layout sets metadataBase", () => {
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-  for (const [f, path] of [["page", "/"], ["pricing/page", "/pricing"], ["privacy/page", "/privacy"], ["terms/page", "/terms"], ["student-data/page", "/student-data"]])
+  for (const [f, path] of [["page", "/"], ["pricing/page", "/pricing"], ["privacy/page", "/privacy"], ["terms/page", "/terms"], ["student-data/page", "/student-data"], ["guides/page", "/guides"], ["docs/[[...slug]]/page", "/docs"]])
     assert.ok(read(`../../app/${f}.tsx`).includes(`publicMetadata("${path}"`), f);
   assert.match(read("../../app/layout.tsx"), /metadataBase: new URL\(SITE\)/);
+});
+
+test("guide and docs articles keep the share image and the large card", () => {
+  const m = publicMetadata("/guides/x", "X", "Y", "article");
+  assert.equal((m.openGraph as { type: string }).type, "article");
+  assert.equal((m.openGraph as { images: { url: string }[] }).images[0].url, "/opengraph-image");
+  assert.equal((m.twitter as { card: string }).card, "summary_large_image");
 });
