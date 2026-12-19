@@ -116,7 +116,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
     setReported((f) => new Set(f).add(target.id));
     setWrong(null);
     setNote("");
-    toast("Sent to your teacher");
+    toast("Sent to your adviser");
   }
 
   return (

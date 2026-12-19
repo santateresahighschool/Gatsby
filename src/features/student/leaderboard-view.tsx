@@ -77,7 +77,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         />
       )}
       <div className="px-5 pt-2">
-        {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your teacher." : "No one yet."}</p>}
+        {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your adviser." : "No one yet."}</p>}
         {list.map((r) => (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
             <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />
