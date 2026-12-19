@@ -9,17 +9,17 @@ export type PillTab = { label: string; Icon: LucideIcon; on: boolean; href?: str
 // The one phone tab bar: a floating capsule of icons, labelled for screen readers and long-press, separated by space instead of lines.
 // `fixed` floats it over a scrolling page with a fade behind it; otherwise it sits in flow at the bottom of a full-height shell.
 export function PillBar({ tabs, fixed, className, children }: { tabs: PillTab[]; fixed?: boolean; className?: string; children?: React.ReactNode }) {
-  const item = "relative grid h-12 w-14 place-items-center rounded-full transition-colors active:scale-[0.96]";
+  const item = "relative grid h-12 w-14 place-items-center max-[299px]:h-11 max-[299px]:w-10 rounded-full transition-colors active:scale-[0.96]";
   const bar = (
     <nav
       aria-label="Sections"
       className={cn(
-        "flex items-center justify-center gap-3 px-5",
+        "flex items-center justify-center gap-3 px-5 max-[299px]:gap-1.5 max-[299px]:px-1",
         fixed ? "pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30" : "shrink-0 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]",
         className,
       )}
     >
-      <div className="pointer-events-auto flex h-[60px] items-center gap-1 rounded-full bg-bg p-1.5 shadow-[0_8px_28px_oklch(0_0_0/0.10),0_0_0_1px_oklch(0_0_0/0.03)]">
+      <div className="pointer-events-auto flex h-[60px] items-center gap-1 rounded-full bg-bg p-1.5 max-[299px]:h-[52px] max-[299px]:p-1 shadow-[0_8px_28px_oklch(0_0_0/0.10),0_0_0_1px_oklch(0_0_0/0.03)]">
         {tabs.map(({ label, Icon, on, href, onClick, badge, title }) => {
           const body = (
             <>

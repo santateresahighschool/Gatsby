@@ -36,12 +36,11 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
   const body = (
     <>
       <div className="min-w-0">
-        <div className="truncate">{it.label}</div>
-        <div className="num text-ink-2">
+        <div className="line-clamp-2 break-words">{it.label}</div>
+        <div className="num text-ink-3">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          <span className="text-ink-3">
-            {it.reported && (it.turnedDown ? " · Report rejected" : " · Reported")} · {dayShort(it.date)}
-          </span>
+          {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Report rejected" : "· Reported"}</span></>}{" "}
+          <span className="whitespace-nowrap">· {dayShort(it.date)}</span>
         </div>
         {it.note && <p className="mt-1 break-words text-ink-2">{it.note}</p>}
         {onAgain && (
@@ -180,9 +179,9 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
           );
         })}
         {requests && (
-          <button onClick={() => setOpen(true)} className="mt-4 mb-2 h-11 min-h-11 text-[16px] font-medium text-accent active:opacity-60 max-[899px]:mt-6 max-[899px]:h-[52px] max-[899px]:w-full max-[899px]:rounded-sheet max-[899px]:border max-[899px]:border-line">
+          <Button size="sheet" variant="quiet" onClick={() => setOpen(true)} className="mt-6 mb-2 text-accent hover:text-accent min-[900px]:-ml-4">
             Request hours
-          </button>
+          </Button>
         )}
         </div>
       </div>

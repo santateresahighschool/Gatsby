@@ -12,20 +12,20 @@ export function Header({ title }: { title: string }) {
   const me = useViewer();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
-    <header className="flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-6">
-      <h1 className="display text-[28px] leading-9">{title}</h1>
+    <header className="flex items-center justify-between gap-3 px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-6">
+      <h1 className="display min-w-0 break-words hyphens-auto text-[28px] leading-9 max-[259px]:text-[22px] max-[259px]:leading-[28px]">{title}</h1>
       <button
         aria-label="Account"
         onClick={() => setOpen(true)}
-        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 active:opacity-60 min-[900px]:hidden"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 active:opacity-60 min-[900px]:hidden"
       >
         {initials}
       </button>
       <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
         <div className="flex flex-col gap-2">
-          <div className="flex h-[52px] items-center justify-between rounded-sheet bg-panel px-4">
-            <span className="truncate font-medium">{me.name}</span>
-            {me.grade && <span className="num shrink-0 pl-3 text-ink-2">Grade {me.grade}</span>}
+          <div className="flex min-h-[52px] items-center justify-between rounded-sheet bg-panel px-4 py-3">
+            <span className="min-w-0 break-words font-medium">{me.name}</span>
+            {me.grade && <span className="num shrink-0 pl-3 whitespace-nowrap text-ink-2">Grade {me.grade}</span>}
           </div>
           <form action={signOut}>
             <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
@@ -57,7 +57,7 @@ export function Pills<T extends string>({
     (e.currentTarget.parentElement?.children[items.indexOf(next)] as HTMLElement | undefined)?.focus();
   };
   return (
-    <div role="tablist" className="flex gap-1 px-4 pt-3 pb-1 min-[900px]:px-5">
+    <div role="tablist" className="flex gap-1 overflow-x-auto px-4 pt-3 pb-1 [scrollbar-width:none] min-[900px]:px-5">
       {items.map((i, n) => (
         <button
           key={i.id}
@@ -67,7 +67,7 @@ export function Pills<T extends string>({
           onClick={() => onChange(i.id)}
           onKeyDown={(e) => step(e, n)}
           className={cn(
-            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors active:opacity-60 min-[900px]:h-9",
+            "h-11 shrink-0 rounded-full px-4 text-[16px] font-medium whitespace-nowrap transition-colors active:opacity-60 min-[900px]:h-9",
             value === i.id ? "bg-panel text-ink" : "text-ink-3 min-[900px]:hover:bg-panel/60 min-[900px]:hover:text-ink-2",
           )}
         >
