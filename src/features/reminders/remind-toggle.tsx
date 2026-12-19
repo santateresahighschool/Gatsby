@@ -1,71 +1,80 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ChevronRight } from "lucide-react";
 import { Switch } from "@/ui/switch";
 import { toast } from "@/ui/toast";
+import { disableReminders, enableReminders, readMode, unblockSteps } from "./push";
 
-const KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+const quiet = () => () => {};
 
-function keyBytes(b64: string) {
-  const raw = atob(b64.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(b64.length / 4) * 4, "="));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-}
-
-const supported = () => !!KEY && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-
-// Hidden where the browser cannot do web push (for example iPhone Safari before the app is added to the Home Screen).
-export function RemindToggle({ className = "mt-9", fallback = null }: { className?: string; fallback?: React.ReactNode } = {}) {
-  const can = useSyncExternalStore(() => () => {}, supported, () => false);
-  const [state, setState] = useState<"checking" | "off" | "on" | "unsupported">("checking");
+// The reminders row. On an iPhone Safari tab it points to the Home Screen guide; elsewhere without web push it shows the fallback.
+export function RemindToggle({ className = "mt-8", fallback = null }: { className?: string; fallback?: React.ReactNode } = {}) {
+  const mode = useSyncExternalStore(quiet, readMode, () => "hidden" as const);
+  const [state, setState] = useState<"checking" | "off" | "on" | "unsupported" | "blocked">("checking");
 
   useEffect(() => {
-    if (!can) return;
+    if (mode !== "ready") return;
     navigator.serviceWorker
       .register("/sw.js")
       .then((reg) => reg.pushManager.getSubscription())
       .then((sub) => setState(sub && Notification.permission === "granted" ? "on" : "off"))
       .catch(() => setState("unsupported"));
-  }, [can]);
+  }, [mode]);
 
   async function change(on: boolean) {
     setState(on ? "on" : "off");
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      if (!on) {
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          await fetch("/api/reminders/subscribe", {
-            method: "DELETE",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ endpoint: sub.endpoint }),
-          });
-          await sub.unsubscribe();
-        }
-        return;
+    if (!on) {
+      try {
+        await disableReminders();
+      } catch {
+        setState("on");
+        toast("Couldn't turn off reminders");
       }
-      if ((await Notification.requestPermission()) !== "granted") throw new Error("denied");
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY!) });
-      const res = await fetch("/api/reminders/subscribe", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(sub.toJSON()),
-      });
-      if (!res.ok) {
-        await sub.unsubscribe();
-        throw new Error("save");
-      }
-    } catch (e) {
+      return;
+    }
+    const result = await enableReminders();
+    if (result === "on") return;
+    if (result === "denied") {
+      setState("blocked");
+      toast("Notifications are blocked");
+    } else {
       setState("off");
-      if (on) toast(e instanceof Error && e.message === "denied" ? "Allow notifications in your settings" : "Couldn't turn on reminders");
+      if (result === "failed") toast("Couldn't turn on reminders");
     }
   }
 
-  if (!can || state === "unsupported") return fallback;
+  if (mode === "install") {
+    return (
+      <Link href="/docs/home-screen" className={`${className} flex min-h-12 items-center justify-between gap-3 active:opacity-60`}>
+        <span>Reminders: add Gatsby to your Home Screen first</span>
+        <ChevronRight size={16} aria-hidden className="shrink-0 text-ink-3" />
+      </Link>
+    );
+  }
+  if (mode === "blocked" || state === "blocked") {
+    return (
+      <div className={`${className} flex min-h-12 items-center justify-between gap-4`}>
+        <div>
+          <div>Remind me before my shifts</div>
+          <div className="text-ink-3">{unblockSteps(navigator.userAgent)}</div>
+        </div>
+        <span inert className="opacity-40">
+          <Switch checked={false} onChange={() => {}} label="Remind me before my shifts" />
+        </span>
+      </div>
+    );
+  }
+  if (mode !== "ready" || state === "unsupported") return fallback;
   if (state === "checking") return null;
   return (
-    <div className={`${className} flex min-h-12 items-center justify-between`}>
-      <span>Remind me</span>
-      <Switch checked={state === "on"} onChange={change} label="Remind me" />
+    <div className={`${className} flex min-h-12 items-center justify-between gap-4`}>
+      <div>
+        <div>Remind me before my shifts</div>
+        <div className="text-ink-3">A notification the day before and 2 hours before.</div>
+      </div>
+      <Switch checked={state === "on"} onChange={change} label="Remind me before my shifts" />
     </div>
   );
 }
