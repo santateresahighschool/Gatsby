@@ -62,7 +62,7 @@ export function StartForm({ domain }: { domain: string }) {
         </p>
       )}
       <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || pending}>
-        {busy ? <ThreadArc /> : "Start school"}
+        {busy ? <ThreadArc /> : "Start your school"}
       </Button>
     </form>
   );

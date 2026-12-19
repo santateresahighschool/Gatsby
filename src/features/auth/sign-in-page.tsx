@@ -24,7 +24,7 @@ export function SignInPage({
       <main className="flex min-h-dvh flex-col px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)] text-base lg:px-12">
         <div className="mx-auto w-full max-w-[340px]">
         <Link href="/" aria-label="Gatsby home" className="hit inline-flex h-11 w-fit items-center">
-          <Wordmark className="text-[24px]" />
+          <Wordmark className="text-[28px]" />
         </Link>
         </div>
         <div className="mx-auto flex w-full max-w-[340px] flex-1 flex-col justify-center py-10">

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Wordmark } from "@/ui/wordmark";
+import { SiteFooter, SiteHeader, TalkLink, inkPill, pill } from "@/features/home/site-chrome";
 import { bySlug } from "./guides";
 import { Toc } from "./toc";
 import { SITE, UPDATED, type Guide } from "./types";
@@ -66,33 +66,13 @@ export const dateLabel = new Date(UPDATED).toLocaleDateString("en-US", { month: 
 export const wrap = "mx-auto w-full max-w-[768px] px-6";
 export const label = "text-[12px] font-medium uppercase tracking-[0.08em] text-ink-2";
 
-// The frame shared by the index and every article: wordmark and Sign in on top, the page, the footer links.
+// The frame shared by the index and every article: the same header and footer as the front page and pricing around a 768 reading column.
 export function GuideFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col pb-[calc(env(safe-area-inset-bottom)+24px)] text-base">
-      <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between px-6 pt-[calc(env(safe-area-inset-top)+32px)]">
-        <Link href="/" aria-label="Gatsby home" className="inline-block py-2">
-          <Wordmark className="text-[20px]" />
-        </Link>
-        <Link href="/sign-in" className="inline-flex h-8 items-center rounded-full bg-ink px-4 text-[13px] font-medium text-bg">
-          Sign in
-        </Link>
-      </header>
+    <div className="flex min-h-dvh flex-col text-base">
+      <SiteHeader />
       <main className="flex flex-1 flex-col pt-12 pb-16">{children}</main>
-      <footer className="flex flex-wrap items-center justify-center gap-x-5 text-base text-ink-2">
-        <Link href="/" className="py-3 hover:text-ink">
-          Home
-        </Link>
-        <Link href="/guides" className="py-3 hover:text-ink">
-          Articles
-        </Link>
-        <Link href="/privacy" className="py-3 hover:text-ink">
-          Privacy Policy
-        </Link>
-        <Link href="/terms" className="py-3 hover:text-ink">
-          Terms
-        </Link>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
@@ -171,20 +151,16 @@ export function GuidePage({ guide: g }: { guide: Guide }) {
             </section>
           )}
           <section className="flex flex-col items-start gap-4 border-t border-line pt-8">
-            <p className={prose}>
-              Gatsby is free for students forever and free for schools during the limited beta, and anyone at a school that runs on it signs in with their school account. If your school is not on Gatsby yet, you can{" "}
-              <Link href="/start" className={linkClass}>
-                start it yourself
+            <p className={prose}>Gatsby is free for students forever and free for schools during the limited beta.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/start" className={`${pill} ${inkPill} h-11 px-6`}>
+                Start your school
               </Link>
-              , or districts can write to{" "}
-              <a href="mailto:hello@antiwhisper.com" className={linkClass}>
-                hello@antiwhisper.com
-              </a>{" "}
-              to talk it through.
-            </p>
-            <Link href="/sign-in" className="inline-flex h-10 items-center rounded-full bg-ink px-5 font-medium text-bg">
-              Sign in to Gatsby
-            </Link>
+              <Link href="/sign-in" className="hit flex h-11 items-center px-4 font-medium text-ink-2 transition-colors hover:text-ink">
+                Sign in
+              </Link>
+            </div>
+            <TalkLink className={`${linkClass} py-2`} />
           </section>
           {related.length > 0 && (
             <nav aria-label="Related articles" className="flex flex-col gap-2 border-t border-line pt-8">

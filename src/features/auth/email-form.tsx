@@ -158,7 +158,7 @@ export function EmailForm({
         size="pill"
         disabled={!valid || pending}
       >
-        {busy ? <ThreadArc /> : remembered ? "Send code" : "Continue"}
+        {busy ? <ThreadArc /> : "Email me a code"}
       </Button>
     </form>
   );

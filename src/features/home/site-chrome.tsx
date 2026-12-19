@@ -35,7 +35,7 @@ export function SiteHeader() {
             Articles
           </Link>
           <Link href="/sign-in" className={cn(navLink, "text-ink")}>
-            Log in
+            Sign in
           </Link>
         </div>
       </nav>

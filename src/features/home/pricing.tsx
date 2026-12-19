@@ -40,7 +40,7 @@ export function Pricing() {
             <List items={["Sign up for a shift in one tap", "A text before every shift", "Your own hours page"]} />
             <Foot>
               <Link href="/sign-in" className={cn(pill, softPill, cta)}>
-                Log in
+                Sign in
               </Link>
             </Foot>
           </section>
