@@ -28,7 +28,7 @@ export function SignInForm({
   const [step, setStep] = useState(initialStep === "code" && looksLikeEmail(initialEmail) ? "code" : "email");
   const [email, setEmail] = useState(initialEmail);
   const destination = next;
-  const starting = cleanNext(next) === "/start";
+  const starting = cleanNext(next)?.startsWith("/start");
 
   const url = (params: Record<string, string>) => {
     const q = new URLSearchParams(params);

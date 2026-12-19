@@ -11,6 +11,7 @@ import { InviteSection } from "@/features/join/invite-section";
 import type { JoinLink, PendingMember, SchoolProfile } from "@/db/types";
 import { formatValue } from "./format";
 import { OFF_NOTE, SETTINGS, featureKey, isFeatureOn, type FeatureId, type Json, type SettingEntry } from "./registry";
+import { ReplayTour } from "@/features/onboarding/replay-tour";
 import { SchoolSection } from "./school-section";
 import { useSetting, useWriter } from "./use-flags";
 
@@ -173,9 +174,9 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   );
 }
 
-type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]; school: SchoolProfile | null };
+type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]; school: SchoolProfile | null; canvas?: React.ReactNode };
 
-export function SettingsView({ usage, links, pending, school }: Props) {
+export function SettingsView({ usage, links, pending, school, canvas }: Props) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
   const apis = useRef(new Map<string, RowApi>());
@@ -273,6 +274,7 @@ export function SettingsView({ usage, links, pending, school }: Props) {
             <section key={g.section} className="mb-8">
               <h2 className="mb-1 px-2 text-[13px] text-ink-3 md:text-[12px]">{g.section}</h2>
               <div className="divide-y divide-line">
+                {g.section === "Canvas" && canvas}
                 {g.rows.map((e) => (
                   <Row key={e.id} entry={e} lit={lit === e.id} register={register} />
                 ))}
@@ -280,7 +282,7 @@ export function SettingsView({ usage, links, pending, school }: Props) {
             </section>
           ))}
           {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
-          {/* Replay first-time experience: hidden row slot, a registry entry with hidden:true renders here when targeted */}
+          <ReplayTour />
         </div>
       </div>
     </>

@@ -192,12 +192,6 @@ export const REGISTRY = [
 
   // Canvas
   {
-    id: "canvas.course", kind: "setting", label: "Canvas course", section: "Canvas", scope: "canvas",
-    keywords: ["course id", "class", "lms", "gradebook"],
-    intent: "See which Canvas course the hours are sent to.",
-    store: { json: "canvas.course" }, default: "118497", control: { type: "readonly" },
-  },
-  {
     id: "canvas.points_possible", kind: "setting", label: "Points possible", section: "Canvas", scope: "canvas",
     keywords: ["out of", "assignment points", "max points", "grade scale", "score"],
     intent: "Change how many points the Canvas hours assignment is worth.",

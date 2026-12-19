@@ -24,7 +24,6 @@ type StudentPatch = { grade?: StudentWithHours["grade"]; goal?: number };
 export type RowActions = { present: () => void; absent: () => void };
 
 type Store = {
-  clubName: string;
   goal: number;
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
@@ -79,14 +78,12 @@ function expand(d: Draft): string[] {
 }
 
 export function TeacherProvider({
-  clubName,
   goal,
   shifts: baseShifts,
   signups: baseSignups,
   students: baseStudents,
   children,
 }: {
-  clubName: string;
   goal: number;
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
@@ -305,7 +302,6 @@ export function TeacherProvider({
   );
 
   const value: Store = {
-    clubName,
     goal,
     shifts,
     signups,

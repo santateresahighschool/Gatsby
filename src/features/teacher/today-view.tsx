@@ -17,6 +17,7 @@ import { useTeacher } from "./store";
 import { useHotkeys } from "./use-hotkeys";
 import { SetupChecklist, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
+import { Tour } from "@/features/onboarding/tour";
 
 type Group = { id: "live" | "later" | "done"; label: string; glyph: GlyphState; rows: ShiftWithCounts[] };
 
@@ -26,7 +27,7 @@ function glyphFor(s: ShiftWithCounts, g: Group["id"]): GlyphState {
   return s.filled >= s.capacity ? "full" : s.filled > 0 ? "filling" : "open";
 }
 
-export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?: Setup } = {}) {
+export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNode; setup?: Setup; personId?: string } = {}) {
   const { shifts, openCreate } = useTeacher();
   const router = useRouter();
   const now = useSchoolClock().now();
@@ -53,6 +54,7 @@ export function TodayView({ alerts, setup }: { alerts?: React.ReactNode; setup?:
   return (
     <>
       <ViewHeader crumbs={["Today"]} />
+      {personId && <Tour personId={personId} />}
       {alerts}
       <div className="scroll-y flex-1">
         {/* With no shifts at all the checklist's own New shift step speaks, so the empty line stays quiet. */}

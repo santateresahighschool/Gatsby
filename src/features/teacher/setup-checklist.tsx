@@ -8,14 +8,15 @@ import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { Glyph } from "@/ui/glyph";
 import { Kbd } from "@/ui/kbd";
+import { CanvasPanel } from "@/features/onboarding/canvas-panel";
 import { useTeacher } from "./store";
 
 // What the checklist reads from the database that the console store does not hold.
-export type Setup = { staff: number; waiting: number; studentToken?: string; staffToken?: string };
+export type Setup = { staff: number; waiting: number; studentsIn: number; canvas: boolean; studentToken?: string; staffToken?: string };
 
 // Every step's done state is a count of real rows: students and shifts from the console store, staff from the page's read.
 export function setupDone(setup: Setup, students: number, shifts: number) {
-  return { students: students > 0, staff: setup.staff > 1, shift: shifts > 0 };
+  return { students: students > 0, share: setup.studentsIn > 0, canvas: setup.canvas, staff: setup.staff > 1, shift: shifts > 0 };
 }
 
 const link = (token: string) => `${window.location.origin}/join/${token}`;
@@ -63,26 +64,45 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
   const { students, shifts, openCreate } = useTeacher();
   const router = useRouter();
   const [qr, setQr] = useState(false);
-  const done = setupDone(setup, students.length, shifts.length);
+  const [panel, setPanel] = useState(false);
+  // The panel reports a connect or disconnect at once; the page's own count takes over on the next visit.
+  const [course, setCourse] = useState<string | null | undefined>(undefined);
+  const connected = course === undefined ? setup.canvas : course !== null;
+  const done = setupDone({ ...setup, canvas: connected }, students.length, shifts.length);
   const left = Object.values(done).filter((d) => !d).length;
-  if (!left) return null;
+  // Connecting the last open step keeps the panel up so its success screen shows before the list goes away.
+  if (!left && !panel) return null;
 
   return (
     <section aria-label="Set up">
       <div className="flex h-8 items-center justify-between bg-panel pr-3 pl-3 text-[13px] max-[899px]:h-12 max-[899px]:text-[16px]">
         <span className="font-medium">Set up</span>
-        <span className="num text-ink-3">{3 - left}/3</span>
+        <span className="num text-ink-3">{5 - left}/5</span>
       </div>
       <Step done={done.students} label="Add students">
         {!done.students && (
+          <Button variant="outline" onClick={() => router.push("/teacher/students/import")} className={btn}>
+            Import roster
+          </Button>
+        )}
+      </Step>
+      <Step done={done.share} label="Student link">
+        {!done.share && (
           <>
-            <Button variant="outline" onClick={() => router.push("/teacher/students/import")} className={btn}>
-              Import roster
+            <Button variant="outline" disabled={!setup.studentToken} onClick={() => void copy(setup.studentToken)} className={btn}>
+              Copy link
             </Button>
             <Button variant="outline" disabled={!setup.studentToken} onClick={() => setQr(true)} className={btn}>
-              Share link
+              QR code
             </Button>
           </>
+        )}
+      </Step>
+      <Step done={done.canvas} label="Connect Canvas">
+        {!done.canvas && (
+          <Button variant="outline" onClick={() => setPanel(true)} className={btn}>
+            Connect
+          </Button>
         )}
       </Step>
       <Step done={done.staff} label="Invite staff">
@@ -107,6 +127,7 @@ export function SetupChecklist({ setup }: { setup: Setup }) {
           </Button>
         )}
       </Step>
+      {panel && <CanvasPanel courseName={course ?? null} onClose={() => setPanel(false)} onChange={setCourse} />}
       {qr && setup.studentToken && <QrDialog token={setup.studentToken} onClose={() => setQr(false)} />}
     </section>
   );
