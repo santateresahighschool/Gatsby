@@ -1,5 +1,6 @@
 import { requireTeacher } from "@/features/auth/session";
 import { getCanvasConnection } from "@/db/school-canvas";
+import { listJoinLinks } from "@/db/join";
 import { ImportView } from "@/features/students/import-view";
 
 export const metadata = { title: "Import roster" };
@@ -9,6 +10,6 @@ export const metadata = { title: "Import roster" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ as?: string }> }) {
   await requireTeacher();
   const staff = (await searchParams).as === "staff";
-  const canvas = staff ? null : await getCanvasConnection();
-  return <ImportView staff={staff} canvas={canvas?.course_name ?? null} />;
+  const [canvas, links] = await Promise.all([staff ? null : getCanvasConnection(), staff ? [] : listJoinLinks()]);
+  return <ImportView staff={staff} canvas={canvas?.course_name ?? null} studentToken={links.find((l) => l.kind === "student")?.token} />;
 }

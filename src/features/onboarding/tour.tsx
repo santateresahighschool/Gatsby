@@ -8,7 +8,7 @@ import { layerOpen } from "@/features/teacher/use-hotkeys";
 import { useTeacher } from "@/features/teacher/store";
 import { ClipVideo, useClipClaim } from "./clip-corner";
 import { clipFor } from "./clips";
-import { TOUR_STEPS, deviceOf, isStray, lineFor, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
+import { deviceOf, isStray, lineFor, routeMet, sameBox, settling as inMotion, shouldStart, stepKey, targetsFor, TOUR_STEPS, tourKey } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -140,25 +140,36 @@ export function Tour({ personId }: { personId: string }) {
     const el = findTarget(targetsFor(step));
     const r = el?.getBoundingClientRect();
     setPhone(deviceOf(window.innerWidth) === "phone");
-    setBox(r ? { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 } : null);
+    const next = r ? { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 } : null;
+    setBox((was) => (sameBox(was, next) ? was : next));
   }, [step]);
 
-  // The target moves when a sheet opens or the page changes, so watch the document, one measure per frame.
+  // The target moves when a sheet opens or the page changes, and a sheet slides in by CSS that no observer sees, so after
+  // every change the ring is measured each frame until the motion has settled.
   useEffect(() => {
     if (!step) return;
     let raf = 0;
+    let last = performance.now();
+    const tick = () => {
+      measure();
+      raf = inMotion(performance.now(), last) ? requestAnimationFrame(tick) : 0;
+    };
     const again = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(measure);
+      last = performance.now();
+      if (!raf) raf = requestAnimationFrame(tick);
     };
     again();
     const seen = new MutationObserver(again);
     seen.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", again);
+    document.addEventListener("transitionend", again, true);
+    document.addEventListener("animationend", again, true);
     return () => {
       cancelAnimationFrame(raf);
       seen.disconnect();
       window.removeEventListener("resize", again);
+      document.removeEventListener("transitionend", again, true);
+      document.removeEventListener("animationend", again, true);
     };
   }, [measure, step, pathname]);
 
@@ -188,7 +199,7 @@ export function Tour({ personId }: { personId: string }) {
   // counts too, since the press that paused the tour is often the one that did the task another way.
   useEffect(() => {
     if (!step || settling) return;
-    const met = ("route" in step.done && pathname === step.done.route) || ("create" in step.done && t.creating.open);
+    const met = ("route" in step.done && routeMet(pathname, step.done.route)) || ("create" in step.done && t.creating.open);
     if (!met) return;
     const id = requestAnimationFrame(() => (setPaused(false), complete()));
     return () => cancelAnimationFrame(id);

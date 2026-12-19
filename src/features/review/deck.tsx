@@ -12,20 +12,8 @@ import type { Decision } from "./stage";
 
 // The empty state arrives where the cards were. After a confirm the check settles first, then the words rise under it, the
 // counts a beat later and the button last, each 40ms behind the one before (ADR 0065).
-// A school that has never had a shift says what lands here instead, with the one button that starts it.
-export function Caught({ done, fresh, onNew }: { done?: { present: number; absent: number }; fresh?: boolean; onNew?: () => void }) {
+export function Caught({ done }: { done?: { present: number; absent: number } }) {
   const router = useRouter();
-  if (fresh && onNew)
-    return (
-      <div className="m-auto flex flex-col items-center gap-2 px-6 text-center text-[13px] text-ink-3 max-[899px]:text-[15px]">
-        <p className="display arrive text-[20px] leading-7 text-ink">Nothing to review yet</p>
-        <p className="arrive">Check-ins that need a decision land here.</p>
-        <Button variant="outline" onClick={onNew} className="arrive arrive-late mt-4 max-[899px]:h-11 max-[899px]:px-4">
-          New shift
-          <Kbd className="max-[899px]:hidden">C</Kbd>
-        </Button>
-      </div>
-    );
   return (
     <div className="m-auto flex flex-col items-center gap-2 text-[13px] text-ink-3 max-[899px]:text-[15px]">
       {done && (

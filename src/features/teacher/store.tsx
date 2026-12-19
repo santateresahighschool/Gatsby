@@ -2,13 +2,13 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
+import { addDays, dayShort, weekdayShort } from "@/lib/time";
 import { createShifts as saveShifts, undoShifts } from "@/features/calendar/actions";
-import { expand, headsUp, span, type Series } from "@/features/calendar/series";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
 import { useWrites } from "./use-writes";
 
-export type { Series };
+export type Series = "none" | "weekly" | "tuth";
 export type Draft = {
   title: string;
   date: string;
@@ -39,6 +39,7 @@ type Store = {
   addLedger: (studentId: string, delta: number, reason: string) => void;
   creating: { open: boolean; prefill: Partial<Draft> };
   openCreate: (prefill?: Partial<Draft>) => void;
+  setCreateDate: (date: string | null) => void;
   closeCreate: () => void;
   paletteOpen: boolean;
   setPaletteOpen: (v: boolean) => void;
@@ -55,6 +56,17 @@ export function useTeacher() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useTeacher outside TeacherProvider");
   return v;
+}
+
+function expand(d: Draft): string[] {
+  if (d.series === "none") return [d.date];
+  if (d.series === "weekly") return [0, 1, 2, 3].map((i) => addDays(d.date, i * 7));
+  const out: string[] = [];
+  for (let i = 0; i < 28 && out.length < 6; i++) {
+    const day = addDays(d.date, i);
+    if (["Tue", "Thu"].includes(weekdayShort(day))) out.push(day);
+  }
+  return out;
 }
 
 export function TeacherProvider({
@@ -87,6 +99,7 @@ export function TeacherProvider({
   const [hasRowActions, setHasRowActions] = useState(false);
   const rowActions = useRef<RowActions | null>(null);
   const counter = useRef(0);
+  const createDate = useRef<string | null>(null); // the day New shift opens on while the calendar is showing a week
 
   const shifts = useMemo<ShiftWithCounts[]>(() => {
     const have = new Set(baseShifts.map((s) => s.id));
@@ -118,7 +131,7 @@ export function TeacherProvider({
   const createShifts = useCallback((d: Draft) => {
     const title = d.title.trim();
     // `mine` is what this write put on screen; a save swaps its temporary ids for the real ones, so Undo and Redo keep finding them.
-    let mine: Shift[] = expand(d.date, d.series).map((date) => ({
+    let mine: Shift[] = expand(d).map((date) => ({
       id: `sh-new-${++counter.current}`,
       eventId: "",
       title,
@@ -134,7 +147,7 @@ export function TeacherProvider({
     const first = mine[0].id;
     let batch = "";
     void write({
-      label: mine.length === 1 ? `Created ${title}` : `Created ${mine.length} shifts, ${span(dates)}`,
+      label: mine.length === 1 ? `Created ${title}` : `Created ${mine.length} shifts`,
       key: `shifts:${first}:create`,
       fail: mine.length === 1 ? `Could not create ${title}` : `Could not create ${mine.length} shifts`,
       apply: () => {
@@ -159,8 +172,7 @@ export function TeacherProvider({
           setMade((cur) => cur.map((s) => next.get(s.id) ?? s));
           mine = mine.map((s) => next.get(s.id)!);
         }
-        const note = headsUp(r.noSchoolDates, r.minimumDays);
-        if (note) toast.info(note);
+        if (r.noSchoolDates.length) toast.info(`Heads up: ${r.noSchoolDates.map(dayShort).join(", ")} ${r.noSchoolDates.length === 1 ? "is a no-school day" : "are no-school days"}.`);
         return { ok: true };
       },
       undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),
@@ -169,7 +181,10 @@ export function TeacherProvider({
 
   const addLedger = useCallback((studentId: string, delta: number, reason: string) => addHours([studentId], delta, reason), [addHours]);
 
-  const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill }), []);
+  const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill: createDate.current ? { date: createDate.current, ...prefill } : prefill }), []);
+  const setCreateDate = useCallback((date: string | null) => {
+    createDate.current = date;
+  }, []);
   const closeCreate = useCallback(() => setCreating((c) => ({ ...c, open: false })), []);
   const setRowActions = useCallback((a: RowActions | null) => {
     rowActions.current = a;
@@ -199,6 +214,7 @@ export function TeacherProvider({
     addLedger,
     creating,
     openCreate,
+    setCreateDate,
     closeCreate,
     paletteOpen,
     setPaletteOpen,

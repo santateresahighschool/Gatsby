@@ -4,7 +4,7 @@
 // TODO(console-nav 1.1): move onto the shared save kit when it lands.
 import { revalidatePath } from "next/cache";
 import { getMyFlags } from "@/db/settings";
-import { disputeSignup, requestHours, type Sent } from "@/db/student";
+import { disputeSignup, requestHours, setMyGrade, type Sent } from "@/db/student";
 import { isFeatureOn } from "@/features/settings/registry";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
 import { createClient } from "@/lib/supabase/server";
@@ -102,5 +102,18 @@ export async function setBoardHidden(hidden: boolean): Promise<{ ok: boolean }> 
     return { ok: true };
   } catch {
     return { ok: false };
+  }
+}
+
+// A student fixes the grade they joined with. It changes only their own row, and shift lists and grade limits follow on the next read.
+export async function changeMyGrade(grade: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!Number.isInteger(grade) || grade < 9 || grade > 12) return { ok: false, error: "Pick your grade, 9 to 12." };
+  try {
+    const r = await setMyGrade(grade);
+    if (!r.ok) return { ok: false, error: "That did not save. Try again." };
+    done();
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "That did not save. Try again." };
   }
 }

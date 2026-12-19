@@ -4,12 +4,14 @@ import { useRef } from "react";
 import { Drawer as V } from "vaul";
 import { cn } from "@/lib/cn";
 import { useKeyboardInset } from "@/lib/keyboard-inset";
+import { useSheetHistory } from "@/lib/sheet-history";
 import type { SheetProps } from "./drawer";
 
 // A floating sheet over a dimmed page, not a full-height modal (Linear mobile).
 export default function SheetImpl({ open, onOpenChange, title, children, className, flush }: SheetProps) {
   useKeyboardInset(open);
   const content = useRef<HTMLDivElement>(null);
+  useSheetHistory(open, () => onOpenChange(false));
   return (
     <V.Root open={open} onOpenChange={onOpenChange}>
       <V.Portal>

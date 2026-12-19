@@ -3,7 +3,6 @@ import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
 import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
 import { CLAIMED } from "@/features/join/errors";
-import { rosterWhy } from "@/features/auth/email";
 import { WhoAreYou } from "@/features/join/who-are-you";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/ui/button";
@@ -23,12 +22,11 @@ export default async function Page({
 }: {
   searchParams: Promise<{ why?: string }>;
 }) {
-  const { why: raw = "" } = await searchParams;
-  const why = rosterWhy(raw);
+  const { why = "" } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
-  const fork = why === "fork";
+  const fork = !COPY[why];
   const webmail = fork && !!email && (await isWebmailEmail(email));
   // "Pick another school" only does something for a login with more than one school; with one it bounces straight back here.
   const several = why === "pending" && (await listSchoolChoices()).length > 1;
@@ -45,6 +43,7 @@ export default async function Page({
       <div className="flex flex-col items-center gap-3 text-center">
         <Wordmark className="mb-6 text-[28px]" />
         {fork && <h1 className="display text-[28px] leading-9">Welcome to Gatsby</h1>}
+        {why === "scan" && <p className="text-[17px] text-balance text-ink-2">Finish joining, then scan again.</p>}
         {email && <p className="text-[17px] break-all text-ink-2">{email}</p>}
         {fork ? swap : <p className="mt-3 text-[17px] text-balance text-ink-2">{COPY[why]}</p>}
       </div>
@@ -53,10 +52,10 @@ export default async function Page({
           <WhoAreYou webmail={webmail} />
         ) : (
           <>
-            {(why === "pending" || why === "error") && (
+            {why === "pending" && (
               <Link href="/sign-in" className="contents">
                 <Button variant="ink" size="lg" tabIndex={-1}>
-                  {why === "error" ? "Try again" : "Check again"}
+                  Check again
                 </Button>
               </Link>
             )}

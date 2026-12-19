@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
-import { useEffect, ViewTransition } from "react";
+import { useEffect, useRef, ViewTransition } from "react";
 import { signOut } from "@/features/auth/actions";
 import { isFeatureOn } from "@/features/settings/registry";
 import { useSetting } from "@/features/settings/use-flags";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { RailBrand, RailRow } from "@/ui/rail";
 import { toast } from "@/ui/toast";
 import { leavesPage, onReturn } from "./offline";
+import { useMainScroll } from "./shell-scroll";
 import { TabBar, tabs } from "./tab-bar";
 
 // A phone app sits in the background for hours, so spots left and hours are fetched again when it comes back after a minute away.
@@ -62,6 +63,8 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
   const path = usePathname();
   const board = isFeatureOn(useSetting("feature.leaderboard"));
   useRefreshOnReturn();
+  const main = useRef<HTMLElement>(null);
+  const { onActiveTab, indicator } = useMainScroll(main);
   return (
     <div onClickCapture={stayWhenOffline} className="student flex h-dvh bg-panel max-[899px]:mx-auto max-[899px]:max-w-[430px] max-[899px]:bg-bg">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">
@@ -93,13 +96,14 @@ export function StudentShell({ school, name, grade, canScan, loading, children }
         </div>
       </aside>
       <ViewTransition>
-        <main className="scroll-y relative min-w-0 flex-1 bg-bg pb-32 min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line min-[900px]:pb-16">
+        <main ref={main} className="scroll-y relative min-w-0 flex-1 bg-bg pb-32 min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line min-[900px]:pb-16">
           <div className="mx-auto w-full min-[900px]:max-w-[1000px] min-[900px]:px-5">{children}</div>
         </main>
       </ViewTransition>
+      {indicator}
       {!loading && (
         <div className="min-[900px]:hidden">
-          <TabBar canScan={canScan} />
+          <TabBar canScan={canScan} onActive={onActiveTab} />
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { HoursItem, HoursState } from "@/db";
 import { Button } from "@/ui/button";
 import { Panel } from "@/ui/drawer";
@@ -17,7 +17,7 @@ import { useCountUp } from "./count-up";
 import { FLUSH_SHEET, fmtHours } from "./fmt";
 import { say } from "./errors";
 import { Header } from "./header";
-import { fmtHoursMinutes, goalLines, parseHours } from "./hours-text";
+import { fmtHoursMinutes, goalLines, hoursHint, parseHours, waitingLabel } from "./hours-text";
 
 const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn-text" },
@@ -38,7 +38,7 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
       <div className="min-w-0">
         <div className="line-clamp-2 break-words">{it.label}</div>
         <div className="num text-ink-3">
-          <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
+          <span className={STATE[it.state].color}>{it.state === "waiting" ? waitingLabel(it) : STATE[it.state].label}</span>
           {it.reported && <> <span className="whitespace-nowrap">{it.turnedDown ? "· Not changed" : "· Reported"}</span></>}{" "}
           <span className="whitespace-nowrap">· {dayShort(it.date)}</span>
         </div>
@@ -49,7 +49,10 @@ function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null
           </button>
         )}
       </div>
-      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHours(it.hours)}</span>
+      <span className="flex shrink-0 items-center gap-1">
+        <span className={cn("num font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? <><span aria-hidden>—</span><span className="sr-only">no hours</span></> : fmtHours(it.hours)}</span>
+        {onTap && <ChevronRight aria-hidden size={18} strokeWidth={1.5} className="shrink-0 text-ink-3" />}
+      </span>
     </>
   );
   if (!onTap) return <div className={cn(ROW, (onAgain || it.note) && "items-start")}>{body}</div>;
@@ -96,7 +99,7 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
     setBusy(false);
     if (!res) return setProblem(say("error"));
     if (!res.ok) return setProblem(say(res.reason));
-    setAdded((r) => [{ id: res.id, label: label.trim(), date: local(res.createdAt, sc.tz).date, hours: h, state: "waiting", term }, ...r]);
+    setAdded((r) => [{ id: res.id, label: label.trim(), date: local(res.createdAt, sc.tz).date, hours: h, state: "waiting", term, asked: true }, ...r]);
     setOpen(false);
     setLabel("");
     setAmount("");
@@ -214,12 +217,13 @@ export function HoursView({ total, goal, term, items: initial, next, booked = 0 
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               inputMode="decimal"
-              placeholder="Hours"
+              placeholder="Hours, like 1.5"
               aria-label="Hours"
               enterKeyHint="send"
               autoComplete="off"
               className={`num ${input}`}
             />
+            <p aria-live="polite" className={cn("num -mt-1 empty:hidden", parsed ? "text-ink-3" : "text-ink-2")}>{hoursHint(amount)}</p>
           </div>
           {problem && <p role="alert" className="mt-4 text-ink-2">{problem}</p>}
           <Button type="submit" size="sheet" variant="primary" pending={busy} className="mt-5 min-[900px]:float-right" disabled={!label.trim() || !parsed}>

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { errorCode, fmtDuration, resolveCheckIn, scanError } from "./check-in-result.ts";
+import { afterRedeem, errorCode, fmtDuration, resolveCheckIn, scanError } from "./check-in-result.ts";
 
 const open = { title: "Library shelving", room: "Room 204", inTime: "15:02", minutes: null };
 const closed = { ...open, minutes: 90 };
@@ -91,4 +91,14 @@ test("scanning before check-in opens says when the student's own shift opens", (
   // Other errors keep their own line even when a later shift exists.
   const wrong = resolveCheckIn({ r: "error:wrong_room", next });
   assert.equal(wrong.kind === "error" && wrong.message, "This is the wrong room for your shift.");
+});
+
+test("a student with no active roster row finishes joining instead of losing the scan", () => {
+  const miss = "/check-in?r=error:not_allowed";
+  assert.deepEqual(afterRedeem(miss, null), { to: "/not-on-roster?why=scan", keepTicket: true });
+  assert.deepEqual(afterRedeem(miss, { status: "pending" }), { to: "/not-on-roster?why=pending", keepTicket: true });
+  // An active student whose code is for another school sees the plain error, and the ticket is spent.
+  assert.deepEqual(afterRedeem(miss, { status: "active" }), { to: miss, keepTicket: false });
+  assert.deepEqual(afterRedeem("/check-in?r=in", null), { to: "/check-in?r=in", keepTicket: false });
+  assert.deepEqual(afterRedeem("/check-in?r=error:ticket_expired", null), { to: "/check-in?r=error:ticket_expired", keepTicket: false });
 });

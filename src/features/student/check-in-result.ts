@@ -19,7 +19,7 @@ const ERRORS: Record<string, string> = {
   ticket_expired: "This code expired. Point your camera at the screen and scan again.",
   ticket_used: "That code was already used. Point your camera at the screen and scan again.",
   rate_limited: "Too many scans. Wait a minute, then scan again.",
-  not_allowed: "This code isn't for your account.",
+  not_allowed: "This code is for a different school. Sign in with your school email, then scan again.",
   not_signed_up: "Not on this shift. Ask your adviser.",
   waitlisted: "You're on the waitlist for this shift. Ask your adviser.",
   no_shift: "No shift is open here right now.",
@@ -72,4 +72,12 @@ export function fmtDuration(minutes: number) {
   const r = m % 60;
   if (h === 0) return `${r} min`;
   return r === 0 ? `${h} h` : `${h} h ${r} min`;
+}
+
+// Where /check-in/ticket sends a student after redeeming. A scan can fail with not_allowed because the account has no active
+// roster row yet (a first-time student who signed in on the way). Sending them to /check-in would only bounce to the join page
+// and lose the scan, so go there with a note, and keep the ticket cookie in case they finish joining within its 10 minutes.
+export function afterRedeem(path: string, person: { status: string } | null | undefined): { to: string; keepTicket: boolean } {
+  if (errorCode(path.split("?r=")[1]) !== "not_allowed" || person?.status === "active") return { to: path, keepTicket: false };
+  return { to: `/not-on-roster?why=${person ? encodeURIComponent(person.status) : "scan"}`, keepTicket: true };
 }

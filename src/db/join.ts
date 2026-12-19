@@ -1,6 +1,7 @@
 import "server-only";
 import { getMe } from "@/features/auth/session";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
+import { isDeadLink } from "@/features/join/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { JoinInfo, JoinKind, JoinLink, JoinProfile, PendingMember } from "./types";
 
@@ -14,9 +15,10 @@ async function rpc<T>(fn: string, args?: object): Promise<Rpc<T>> {
   return untypedRpc<T>(supabase as never, fn, args);
 }
 
-// What the join page shows for a token, for anyone. Null when the link is dead.
+// What the join page shows for a token, for anyone. Null when the link is dead; any other failure throws so the page offers Try again.
 export async function getJoinInfo(token: string): Promise<JoinInfo | null> {
-  const { data } = await rpc<JoinInfo>("join_link_info", { p_token: token });
+  const { data, error } = await rpc<JoinInfo>("join_link_info", { p_token: token });
+  if (error && !isDeadLink(error)) throw new Error("join_link_info failed");
   return data && { ...data, groups: data.groups ?? [] };
 }
 
@@ -83,5 +85,11 @@ export async function getStaffSetup(): Promise<{ staff: number; waiting: number;
 // The caller's own name, class period and group claims after joining. A name replaces only an email left in its place.
 export async function setMyProfile(profile: { name?: string | null; period?: number | null; groupIds?: string[] }): Promise<Done> {
   const r = await rpc<unknown>("set_my_profile", { p_name: profile.name ?? null, p_period: profile.period ?? null, p_group_ids: profile.groupIds?.length ? profile.groupIds : null });
+  return r.error ? { ok: false, code: code(r.error) } : { ok: true };
+}
+
+// A student who signed in with no grade gives their own, once; the database refuses a grade the school does not offer.
+export async function setMyGrade(grade: number): Promise<Done> {
+  const r = await rpc<unknown>("set_my_grade", { p_grade: grade });
   return r.error ? { ok: false, code: code(r.error) } : { ok: true };
 }

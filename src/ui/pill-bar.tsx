@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-export type PillTab = { label: string; Icon: LucideIcon; on: boolean; href?: string; onClick?: () => void; badge?: number; title?: string };
+export type PillTab = { label: string; Icon: LucideIcon; on: boolean; href?: string; onClick?: (e: React.MouseEvent) => void; badge?: number; title?: string };
 
 // The one phone tab bar: a floating capsule of icons, labelled for screen readers and long-press, separated by space instead of lines.
 // `fixed` floats it over a scrolling page with a fade behind it; otherwise it sits in flow at the bottom of a full-height shell.
@@ -33,7 +33,7 @@ export function PillBar({ tabs, fixed, className, children }: { tabs: PillTab[];
           );
           const cls = cn(item, on ? "bg-black/[0.06] text-ink" : "text-ink-3");
           return href ? (
-            <Link key={label} href={href} aria-label={badge ? `${label}, ${badge}` : label} title={title ?? label} aria-current={on ? "page" : undefined} className={cls}>
+            <Link key={label} href={href} onClick={onClick} aria-label={badge ? `${label}, ${badge}` : label} title={title ?? label} aria-current={on ? "page" : undefined} className={cls}>
               {body}
             </Link>
           ) : (

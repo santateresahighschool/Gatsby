@@ -11,8 +11,10 @@ import { toast, write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
 import { ViewHeader } from "@/features/teacher/header";
+import { useTeacher } from "@/features/teacher/store";
 import { pullRoster } from "@/features/canvas/actions";
 import type { PulledSection, PulledStudent } from "@/features/canvas/roster";
+import { copy } from "@/features/teacher/setup-checklist";
 import { CanvasPick, pulledSheet } from "./canvas-pull";
 import { importHours, importRoster, previewRoster, undoHours, undoRoster } from "./actions";
 import { labelColumns } from "./label-columns";
@@ -37,13 +39,16 @@ function sheetOf(all: string[][], source: string, head = looksLikeHeader(all[0],
   return { all, head, source, fill: "", map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [], source, fill: "" }).slice(0, 20))) };
 }
 
-export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas: string | null }) {
+export function ImportView({ staff = false, canvas, studentToken }: { staff?: boolean; canvas: string | null; studentToken?: string }) {
   const router = useRouter();
+  const { shifts } = useTeacher();
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
   const latest = useRef<Sheet | null>(null);
+  // Until the first shift exists the setup list on Today still has a step to do, so that is where the roster sends you back.
+  const backToSetup = !staff && shifts.length === 0;
 
   // Judges the rows under this mapping. The mapper stays on screen while the database answers.
   async function check(sheet: Sheet) {
@@ -188,6 +193,11 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
                 </span>
               </span>
             </button>
+            {!staff && studentToken && (
+              <Button variant="outline" onClick={() => void copy(studentToken)} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
+                Copy student link
+              </Button>
+            )}
             {state.kind === "error" && <InlineError reason={state.error} onRetry={reset} />}
           </div>
         )}
@@ -196,8 +206,19 @@ export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas:
         )}
         {state.kind === "reading" && <Pending busy label="Reading" className="py-6" />}
         {state.kind === "done" && (
-          <Empty action={staff ? "Staff" : "Students"} onAction={() => router.push(staff ? "/teacher/students?tab=staff" : "/teacher/students")}>
+          <Empty
+            action={backToSetup ? "Back to setup" : staff ? "Staff" : "Students"}
+            onAction={() => router.push(backToSetup ? "/teacher" : staff ? "/teacher/students?tab=staff" : "/teacher/students")}
+          >
             {state.added ? `Imported ${plural(state.added, staff)}${state.hours ? " and their hours" : ""}.` : "Imported their hours."}
+            {backToSetup && (
+              <>
+                {" "}
+                <Link href="/teacher/students" className="text-accent underline underline-offset-2">
+                  See students
+                </Link>
+              </>
+            )}
           </Empty>
         )}
         {state.kind === "ready" && <RosterReview r={state} staff={staff} onSheet={(sheet) => void check(sheet)} onImport={run} onClear={reset} />}

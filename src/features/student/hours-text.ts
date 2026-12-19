@@ -33,3 +33,15 @@ export function goalLines(total: number, goal: number, booked: number): string[]
   const gap = left - booked;
   return [`${one(left)} h to go`, gap > 0 ? `${one(booked)} h booked, ${one(gap)} h still to find` : `${one(booked)} h booked, enough to reach your goal`];
 }
+
+// Why a row is still Waiting: a request goes to the teacher, a shift with a check-out is being counted, a shift without one has no check-out.
+export function waitingLabel(it: { asked?: boolean; hours: number | null }) {
+  return it.asked ? "Sent to your teacher" : it.hours === null ? "No check-out" : "Being counted";
+}
+
+// What the Hours field says back under it: the amount as understood, or how to fix it. Nothing while it is empty.
+export function hoursHint(text: string) {
+  if (!text.trim()) return null;
+  const h = parseHours(text);
+  return h ? fmtHoursMinutes(h) : "Use a number like 1.5, up to 24";
+}

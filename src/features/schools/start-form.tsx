@@ -6,7 +6,7 @@ import { Button } from "@/ui/button";
 import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { useBusy } from "@/features/auth/use-busy";
-import { isValidSlug, suggestSlug } from "@/lib/school-address";
+import { isValidSlug, slugAlternatives, suggestSlug } from "@/lib/school-address";
 import { checkSlug, startSchool } from "./actions";
 import { TimezoneField, field } from "./timezone-field";
 
@@ -19,6 +19,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
   const [slugTouched, setSlugTouched] = useState(false);
   const [editing, setEditing] = useState(false);
   const [slugState, setSlugState] = useState("");
+  const [alt, setAlt] = useState<{ for: string; slug: string } | null>(null);
   const [picked, setPicked] = useState("");
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +38,26 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
     const t = setTimeout(() => checkSlug(slug).then(setSlugState, () => setSlugState("")), 350);
     return () => clearTimeout(t);
   }, [slug]);
+
+  // A taken address comes with the first free alternative, so the adviser taps it instead of inventing one.
+  useEffect(() => {
+    if (slugState !== "taken") return;
+    let live = true;
+    void (async () => {
+      for (const next of slugAlternatives(slug, name)) {
+        // A failed check only means no offer for this guess; the taken message above still stands.
+        const state = await checkSlug(next).catch(() => "");
+        if (!live) return;
+        if (state === "free") return setAlt({ for: slug, slug: next });
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // The name only seeds the guesses; a keystroke there must not re-ask.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, slugState]);
+  const offer = slugState === "taken" && alt?.for === slug ? alt.slug : "";
 
   function gap(id: string, text: string) {
     setError(text);
@@ -75,7 +96,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         <label htmlFor="start-school" className={label}>
           School name
         </label>
-        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} placeholder={placeholder} value={name} onChange={(e) => { setName(e.target.value); setError(""); if (!slugTouched) setSlug(e.target.value.trim() ? suggestSlug(e.target.value) : ""); }} className={field} />
+        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} placeholder={placeholder} value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(e.target.value.trim() ? suggestSlug(e.target.value) : ""); }} className={field} />
       </div>
       <div className="flex min-h-9 flex-col gap-1">
         {showField ? (
@@ -84,12 +105,20 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
               Your school&apos;s web address
             </label>
             <div className="relative">
-              <input id="start-address" autoFocus={editing} onFocus={() => setEditing(true)} name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setError(""); setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
+              <input id="start-address" autoFocus={editing} onFocus={() => setEditing(true)} name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
               {root && <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-ink-3">.{root}</span>}
             </div>
             {(slugState === "taken" || slugState === "bad") && (
               <p role="alert" className="px-4 text-base text-bad">
-                {slugState === "taken" ? "That address is taken. Try another." : "Use 2 to 20 letters, numbers or single hyphens."}
+                {slugState === "taken" ? "That address is taken." : "Use 2 to 20 letters, numbers or single hyphens."}
+                {slugState === "taken" && offer && (
+                  <>
+                    {" "}
+                    <button type="button" onClick={() => (setSlugTouched(true), setSlug(offer))} className="text-ink underline underline-offset-2">
+                      Use {offer}
+                    </button>
+                  </>
+                )}
               </p>
             )}
           </>
@@ -110,7 +139,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         <label htmlFor="start-timezone" className={label}>
           Time zone
         </label>
-        <TimezoneField id="start-timezone" value={picked} onChange={(z) => { setPicked(z); setError(""); }} />
+        <TimezoneField id="start-timezone" value={picked} onChange={setPicked} />
       </div>
       <label className="flex items-start gap-3 py-1 text-base text-ink-2">
         <input id="start-attest" type="checkbox" checked={attest} onChange={(e) => { setAttest(e.target.checked); setError(""); }} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
