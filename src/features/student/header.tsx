@@ -24,8 +24,8 @@ export function Header({ title }: { title: string }) {
       <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
         <div className="flex flex-col gap-2">
           <div className="flex h-[52px] items-center justify-between rounded-sheet bg-panel px-4">
-            <span className="font-medium">{me.name}</span>
-            {me.grade && <span className="num text-ink-2">Grade {me.grade}</span>}
+            <span className="truncate font-medium">{me.name}</span>
+            {me.grade && <span className="num shrink-0 pl-3 text-ink-2">Grade {me.grade}</span>}
           </div>
           <form action={signOut}>
             <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">

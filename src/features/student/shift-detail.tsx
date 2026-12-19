@@ -43,12 +43,12 @@ export function ShiftDetail(p: Props) {
   return (
     <div>
       <div className="flex items-start justify-between gap-4">
-        <h2 className="display text-[20px] leading-[26px]">{shift.title}</h2>
+        <h2 className="display min-w-0 break-words text-[20px] leading-[26px]">{shift.title}</h2>
         <button type="button" onClick={() => share(shift)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:mt-0 min-[900px]:mr-8 min-[900px]:h-[26px]">
           Share
         </button>
       </div>
-      <div className="num mt-5 mb-6 flex flex-col gap-1">
+      <div className="num mt-5 mb-6 flex flex-col gap-1 break-words">
         <p>
           {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)} · {lengthLabel(shift.start, shift.end)}
         </p>

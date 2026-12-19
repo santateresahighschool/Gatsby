@@ -77,7 +77,7 @@ export function LeaderboardView({ rows, viewerId }: { rows: StudentWithHours[]; 
         />
       )}
       <div className="px-5 pt-2">
-        {list.length === 0 && <p className="pt-4 text-ink-2">No one yet.</p>}
+        {list.length === 0 && <p className="pt-4 text-ink-2">{!hasGrade && gradeOnly ? "Your grade isn't set yet, so there is no board for you. Ask your teacher." : "No one yet."}</p>}
         {list.map((r) => (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
             <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} />
@@ -109,14 +109,14 @@ type Line = { id: string; label: string; rank: string; hours: number; me: boolea
 function Row({ r, ranks, catchUp }: { r: Line; ranks: boolean; catchUp: string | null }) {
   return (
     <div className={cn("-mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
-      <div className="flex items-center">
+      <div className="flex min-w-0 items-center">
         {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3">{r.rank}</span>}
-        <div className="py-2">
-          <div className={cn(r.me && "font-medium")}>{r.label}</div>
-          {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
+        <div className="min-w-0 py-2">
+          <div className={cn("truncate", r.me && "font-medium")}>{r.label}</div>
+          {r.me && catchUp && <div className="num truncate text-ink-2">{catchUp}</div>}
         </div>
       </div>
-      <span className="num font-medium">{fmtHours(r.hours)}</span>
+      <span className="num shrink-0 pl-4 font-medium">{fmtHours(r.hours)}</span>
     </div>
   );
 }
