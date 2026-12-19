@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { afterRedeem, errorCode, fmtDuration, resolveCheckIn, scanError } from "./check-in-result.ts";
+import { afterRedeem, errorCode, scanCrashTo, fmtDuration, resolveCheckIn, scanError } from "./check-in-result.ts";
 
 const open = { title: "Library shelving", room: "Room 204", inTime: "15:02", minutes: null };
 const closed = { ...open, minutes: 90 };
@@ -114,4 +114,10 @@ test("a student with no active roster row finishes joining instead of losing the
   assert.deepEqual(afterRedeem(miss, { status: "active" }), { to: miss, keepTicket: false });
   assert.deepEqual(afterRedeem("/check-in?r=in", null), { to: "/check-in?r=in", keepTicket: false });
   assert.deepEqual(afterRedeem("/check-in?r=error:ticket_expired", null), { to: "/check-in?r=error:ticket_expired", keepTicket: false });
+});
+
+test("a scan whose database call threw lands on a page that says so, never a bare 500", () => {
+  assert.equal(scanCrashTo(true), "/check-in?r=error:unknown");
+  assert.equal(scanCrashTo(false), "/sign-in?notice=scan");
+  assert.equal(errorCode(scanCrashTo(true).split("?r=")[1]), "unknown");
 });

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { CodeForm } from "./code-form";
 import { EmailForm } from "./email-form";
 import { GoogleButton } from "./google-button";
 import { GoogleRedirect } from "./google-redirect";
 import { cleanNext, inAppBrowser, looksLikeEmail, signInHeading } from "./email";
-import { NOTICE } from "./google-error";
+import { NOTICE, scanFailure } from "./google-error";
 import { isStandalone } from "@/lib/device";
 
 const noop = () => () => {};
@@ -60,6 +61,18 @@ export function SignInForm({
           }}
         />
       </>
+    );
+  }
+  const failedScan = embedded ? null : scanFailure(notice);
+  if (failedScan) {
+    return (
+      <div className="flex flex-col gap-2">
+        <h1 className="display text-[28px] leading-9">{failedScan.title}</h1>
+        <p className="text-base text-ink-2">{failedScan.body}</p>
+        <Link href="/sign-in" className="hit w-fit text-[15px] text-ink-2 underline underline-offset-2">
+          Sign in instead
+        </Link>
+      </div>
     );
   }
   return (

@@ -111,6 +111,7 @@ export function signInHeading(next: string | null | undefined): { title: string;
   const path = cleanNext(next) ?? "";
   if (/^\/start(\/|\?|$)/.test(path)) return { title: "Start your school", sub: "Use your school email, since a personal address like Gmail can't start a school." };
   if (path.startsWith("/join/")) return { title: "Sign in to join your school", sub: "Use your school email." };
+  if (path.startsWith("/check-in/ticket")) return { title: "Sign in to finish checking in", sub: "Your scan is saved for 10 minutes. Use your school email." };
   if (/^\/(c\/|kiosk|check-in)/.test(path)) return { title: "Sign in to check in", sub: "Use your school email." };
   return { title: "Sign in to Gatsby", sub: "Students, teachers and advisers all sign in here with their school email, even on their first visit." };
 }

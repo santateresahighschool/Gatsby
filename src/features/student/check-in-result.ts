@@ -61,6 +61,10 @@ export function errorCode(r: string | undefined): string | null {
   return m ? m[1] : r?.startsWith("error") ? "unknown" : null;
 }
 
+// Where a scan goes when the database call itself threw. A route handler has no error page of its own, so without this the
+// student would see the browser's blank 500. Signed in, /check-in says the scan didn't go through; signed out, so does sign-in.
+export const scanCrashTo = (signedIn: boolean) => (signedIn ? "/check-in?r=error:unknown" : "/sign-in?notice=scan");
+
 // No shift open yet reads better with the time the student's own shift opens: "Check-in for Library shelving opens at 3:15 PM."
 function earlyLine(next: NextShift) {
   return `Check-in for ${next.title} opens at ${next.opens}.`;

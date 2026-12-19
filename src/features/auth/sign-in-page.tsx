@@ -4,6 +4,7 @@ import { SignInForm } from "./sign-in-form";
 import { SignInPortal } from "./sign-in-portal";
 import type { NOTICE } from "./google-error";
 
+// The form is keyed on what it opened with: a failed Google sign-in replaces the URL in place, and useState alone would ignore the new notice and email.
 // Split screen after Supabase's login: the form on the left, a calm portal on the right that phones never see. The front page's buttons and every signed-out redirect land here.
 export function SignInPage({
   initialEmail,
@@ -29,7 +30,7 @@ export function SignInPage({
         </Link>
         </div>
         <div className="mx-auto flex w-full max-w-[340px] flex-1 flex-col justify-center py-10">
-          <SignInForm initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} domains={domains} shapes={shapes} />
+          <SignInForm key={`${initialNotice ?? ""}|${initialEmail}|${initialStep}`} initialEmail={initialEmail} initialStep={initialStep} initialNotice={initialNotice} next={next} domains={domains} shapes={shapes} />
         </div>
         <p className="mx-auto w-full max-w-[340px] text-left text-[13px] leading-5 text-pretty text-ink-3 lg:text-[12px]">
           By continuing, you agree to Gatsby&apos;s{" "}

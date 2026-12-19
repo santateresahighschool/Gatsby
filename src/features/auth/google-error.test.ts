@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { emailFromCredential, fallbackUrl, googleOutcome } from "./google-error.ts";
+import { emailFromCredential, fallbackUrl, googleOutcome, scanFailure } from "./google-error.ts";
 
 const token = (payload: object) =>
   `h.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.s`;
@@ -39,4 +39,12 @@ test("a forced policy error lands on the email step with the address prefilled",
 test("a cancel goes back to sign-in quietly and an outside next is dropped", () => {
   assert.equal(fallbackUrl("cancelled"), "/sign-in");
   assert.equal(fallbackUrl("failed", "", "//evil.com"), "/sign-in?google=failed");
+});
+
+test("a failed scan opens the sign-in page on its own message, and nothing else does", () => {
+  assert.equal(scanFailure("bad_code")?.title, "That code didn't work");
+  assert.equal(scanFailure("scan")?.title, "That scan didn't go through");
+  assert.match(scanFailure("scan")?.body ?? "", /scan again/);
+  assert.equal(scanFailure("failed"), null);
+  assert.equal(scanFailure(null), null);
 });
