@@ -121,14 +121,18 @@ export function consoleFixture() {
   return { clubName: "Your School", tz: fixtureTz, goal: 20, students, ...build() };
 }
 
+// A picture, not a clock: the demo kiosk is frozen at this instant (twelve minutes into the shift, the code
+// mid-window), so it never shows "Reconnecting" and its numbers never drift.
+const at = (seconds: number) => new Date(Date.UTC(2026, 0, 1, 12) + seconds * 1000).toISOString();
 export const kioskFixture = {
   shiftId: "sh-0",
   origin: "https://ourgatsby.com",
   demo: true,
-  initial: { code: "GTSB-7Q4K-2M9X", secondsLeft: 30 },
+  initial: {
+    serverNow: at(0), windowSeconds: 30, opensAt: at(-1800), startsAt: at(-720), endsAt: at(7200),
+    codes: [{ code: "GTSB-7Q4K-2M9X", from: at(-12), until: at(18) }],
+    here: 4, out: 0, expected: 6, recent: [] as string[],
+  },
   title: "Basketball concessions",
   when: "Today until 5:30",
-  here: 4,
-  out: 0,
-  recent: [] as string[],
 };

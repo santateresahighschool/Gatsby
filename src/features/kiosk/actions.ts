@@ -1,10 +1,9 @@
 "use server";
 
-import { getKioskCode } from "@/db";
+import { rotateKioskCode } from "@/db";
 import { doorCheckInName, doorTypeName, kioskPinIsSet, setKioskPin } from "@/db/kiosk";
 import type { DoorName } from "@/db/types";
 import { requireTeacher } from "@/features/auth/session";
-import { kioskCounts } from "./state";
 
 // The codes the kiosk screen knows how to word. Anything else, including a raw database message, is "failed".
 const KNOWN = new Set([
@@ -17,10 +16,16 @@ const refused = (e: unknown): Refused => {
   return { ok: false, error: KNOWN.has(code) ? code : "failed" };
 };
 
-export async function refreshKiosk(shiftId: string) {
+// "New code now": a fresh secret for the shift, so every code shown so far, a shared screenshot included, stops
+// working. Tickets already scanned are untouched (ADR 0057).
+export async function newCode(shiftId: string): Promise<{ ok: true } | Refused> {
   await requireTeacher();
-  const [kiosk, counts] = await Promise.all([getKioskCode(shiftId), kioskCounts(shiftId)]);
-  return { kiosk, ...counts };
+  try {
+    await rotateKioskCode(shiftId);
+    return { ok: true };
+  } catch (e) {
+    return refused(e);
+  }
 }
 
 // The typed-name fallback on a teacher-run kiosk: the school's kiosk PIN unlocks it, then names come back only as

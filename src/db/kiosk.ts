@@ -19,7 +19,7 @@ export type PairedKiosk = { token: string; device_id: string; room: { id: string
 export type Unlock = { nonce: string; unlocked_until: string };
 export type NameHit = { person_id: string; display_name: string; grade: number | null; checked_in: boolean };
 // What a check-in did. The core also returns the shift, person and hours; they ride along untyped.
-export type ScanResult = { action: "in" | "out" | "chained" | "just_in"; reasons?: string[]; [key: string]: unknown };
+export type ScanResult = { status: "in" | "out" | "chained" | "just_in" | "already_out"; reasons?: string[]; [key: string]: unknown };
 export type Ticket = { ticket_id: string; method?: string; [key: string]: unknown };
 export type DoorItem = { id: string; shift_id: string; token: string; scanned_at: string };
 export type KioskPoll = { status: "unknown" | "revoked" | "ok" | "idle" | string; no_term?: boolean; [key: string]: unknown };

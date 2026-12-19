@@ -3,9 +3,9 @@ import { cache } from "react";
 import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
-import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCode, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
+import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 
-export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCode, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
+export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
 
 const db = cache(createClient);
 
@@ -288,12 +288,23 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
   return { total: hours.get(id) ?? 0, goal: info.hoursGoal, term: info.term, items };
 }
 
-// The server owns the code. The screen shows it, counts down from secondsLeft and asks again at zero.
-export async function getKioskCode(shiftId: string): Promise<KioskCode> {
+type CodesRow = { server_now: string; window_seconds: number; opens_at: string; starts_at: string; ends_at: string; codes: KioskCodes["codes"] };
+const toCodes = (r: CodesRow): KioskCodes => ({
+  serverNow: r.server_now, windowSeconds: r.window_seconds, opensAt: r.opens_at, startsAt: r.starts_at, endsAt: r.ends_at, codes: r.codes,
+});
+
+// The server owns the codes. The screen gets this window's and the next two and shows each on the server's clock.
+export async function getKioskCodes(shiftId: string): Promise<KioskCodes> {
   const { supabase } = await ctx();
-  const rows = must(await supabase.rpc("kiosk_code", { p_shift_id: shiftId }));
-  return { code: rows[0].code, secondsLeft: rows[0].seconds_left };
+  return toCodes(must(await supabase.rpc("kiosk_codes", { p_shift_id: shiftId })) as unknown as CodesRow);
 }
+
+// A new secret for the shift: every code shown so far stops working at once.
+export async function rotateKioskCode(shiftId: string): Promise<KioskCodes> {
+  const { supabase } = await ctx();
+  return toCodes(must(await supabase.rpc("rotate_kiosk_code", { p_shift_id: shiftId })) as unknown as CodesRow);
+}
+
 export * from "./roles";
 export * from "./kiosk";
 export { dropCutoffHours, getMyDuties, getOpenStaffShifts, getStaffAlerts, getStaffOnNight, getStaffShift } from "./duties";

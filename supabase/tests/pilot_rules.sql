@@ -553,6 +553,34 @@ select pg_temp.back();
 select pg_temp.t('M3 kiosk_code check-in is not flagged', $q$select not needs_attention from public.sessions where signup_id = {g_live2_s15}$q$);
 select pg_temp.t('M3 poster_code check-in is flagged', $q$select needs_attention and attention_reasons = array['poster_code'] from public.sessions where signup_id = {g_live2_p1}$q$);
 
+-- ===================================================================== M11 kiosk prepared codes (ADR 0057)
+
+select pg_temp.as_('t1');
+select pg_temp.runj('KC', $q$select public.kiosk_codes({live2})::text$q$);
+select pg_temp.eq('M11 kiosk_codes hands out the current window and two ahead', $q$select jsonb_array_length(pg_temp.getj('KC') -> 'codes')::text$q$, '3');
+select pg_temp.eq('M11 kiosk_codes says the window is 30 seconds', $q$select pg_temp.getj('KC') ->> 'window_seconds'$q$, '30');
+select pg_temp.t('M11 kiosk_codes first code is the kiosk_code of now', $q$select pg_temp.getj('KC') #>> '{codes,0,code}' = pg_temp.getj('K') ->> 'code'$q$);
+select pg_temp.t('M11 kiosk_codes windows run back to back', $q$select (pg_temp.getj('KC') #>> '{codes,0,until}')::timestamptz = (pg_temp.getj('KC') #>> '{codes,1,from}')::timestamptz
+  and (pg_temp.getj('KC') #>> '{codes,0,from}')::timestamptz <= now() and (pg_temp.getj('KC') #>> '{codes,0,until}')::timestamptz > now()$q$);
+select pg_temp.t('M11 kiosk_codes opens before it starts and ends after', $q$select (pg_temp.getj('KC') ->> 'opens_at')::timestamptz <= (pg_temp.getj('KC') ->> 'starts_at')::timestamptz
+  and (pg_temp.getj('KC') ->> 'starts_at')::timestamptz < (pg_temp.getj('KC') ->> 'ends_at')::timestamptz$q$);
+select pg_temp.runj('OLD', $q$select to_jsonb(pg_temp.getj('KC') #>> '{codes,0,code}')::text$q$);
+select pg_temp.runj('RK', $q$select public.rotate_kiosk_code({live2})::text$q$);
+select pg_temp.t('M11 New code now changes the code', $q$select pg_temp.getj('RK') #>> '{codes,0,code}' <> (pg_temp.getj('OLD') #>> '{}')$q$);
+select pg_temp.t('M11 New code now returns the fresh three', $q$select jsonb_array_length(pg_temp.getj('RK') -> 'codes') = 3$q$);
+select pg_temp.back();
+select pg_temp.eq('M11 the old screen code now fails scan_ticket', $q$select public.scan_ticket(pg_temp.getj('OLD') #>> '{}', '198.18.211.1'::inet, 'test-ua', 'ck_old') ->> 'error'$q$, 'bad_code');
+select pg_temp.eq('M11 the fresh code still passes scan_ticket', $q$select public.scan_ticket(pg_temp.getj('RK') #>> '{codes,0,code}', '198.18.211.2'::inet, 'test-ua', 'ck_new') ->> 'ok'$q$, 'true');
+select pg_temp.as_('to1');
+select pg_temp.errs('M11 other school teacher gets no codes', $q$select public.kiosk_codes({live2})$q$, 'shift_not_found');
+select pg_temp.errs('M11 other school teacher cannot rotate', $q$select public.rotate_kiosk_code({live2})$q$, 'shift_not_found');
+select pg_temp.as_('s15');
+select pg_temp.errs('M11 student refused kiosk_codes', $q$select public.kiosk_codes({live2})$q$, 'not_a_teacher');
+select pg_temp.errs('M11 student refused rotate_kiosk_code', $q$select public.rotate_kiosk_code({live2})$q$, 'not_a_teacher');
+select pg_temp.as_('t1');
+select pg_temp.errs('M11 unknown shift', $q$select public.kiosk_codes(gen_random_uuid())$q$, 'shift_not_found');
+select pg_temp.back();
+
 -- ===================================================================== M5 door and officers
 
 select pg_temp.as_('t1');

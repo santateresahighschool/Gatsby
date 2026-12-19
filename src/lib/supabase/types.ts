@@ -5295,6 +5295,8 @@ export type Database = {
         Args: { p_nonce: string; p_person_id: string; p_token: string }
         Returns: Json
       }
+      kiosk_codes: { Args: { p_shift_id: string }; Returns: Json }
+      rotate_kiosk_code: { Args: { p_shift_id: string }; Returns: Json }
       kiosk_code: {
         Args: { p_shift_id: string }
         Returns: {

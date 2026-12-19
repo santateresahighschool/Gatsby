@@ -19,5 +19,5 @@ export async function deviceCookie() {
 
 export async function redeemTo(authUid: string, ticketId: string, device: string) {
   const res = await redeemTicket(authUid, ticketId, { deviceCookie: device });
-  return `/check-in?r=${res.ok ? res.action : `error:${res.error}`}`;
+  return `/check-in?r=${res.ok ? res.status : `error:${res.error}`}`;
 }
