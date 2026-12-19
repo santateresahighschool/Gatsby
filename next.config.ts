@@ -44,7 +44,9 @@ const nextConfig: NextConfig = {
   // <slug>.localhost reaches the dev server for per-school subdomains (ADR 0055).
   allowedDevOrigins: ["*.localhost"],
   // Paper In (ADR 0035) sends one downscaled sheet photo to a server action.
-  experimental: { serverActions: { bodySizeLimit: "3mb" } },
+  // Tabbing back to a screen seen in the last 30s reuses the page already fetched instead of waiting on the server (Next 16's
+  // dynamic default is 0). Writes call revalidatePath, which clears this cache, and a page is refetched after a minute away.
+  experimental: { serverActions: { bodySizeLimit: "3mb" }, staleTimes: { dynamic: 30 } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
