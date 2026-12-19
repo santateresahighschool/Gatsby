@@ -19,11 +19,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
-  const webmail = !email || (await isWebmailEmail(email));
-  // A personal address a school already added belongs on that school's home, not on a screen about starting one.
-  if (email && webmail && (await getMe())) redirect(await landing());
-  const domain = email.split("@").pop() ?? "";
   const next = /^[a-z0-9-]{1,80}$/.test(from ?? "") ? `/start?from=${from}` : "/start";
+  // Signed out, the adviser who came to start a school signs in first and lands back here.
+  if (!email) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  const webmail = await isWebmailEmail(email);
+  // A personal address a school already added belongs on that school's home, not on a screen about starting one.
+  if (webmail && (await getMe())) redirect(await landing());
+  const domain = email.split("@").pop() ?? "";
   const ask = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Add my school to Gatsby")}&body=${encodeURIComponent(`My school is: \nMy email is: ${email}\n`)}`;
   return (
     <main className="student mx-auto flex h-dvh max-w-[430px] flex-col justify-between px-6 pt-[calc(env(safe-area-inset-top)+20dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
@@ -33,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         </Link>
         {webmail ? (
           <p className="text-center text-[17px] text-ink-2">
-            {email ? <span className="font-medium text-ink">{email}</span> : "This account"} isn&apos;t on a school here. Ask your school&apos;s Gatsby admin to add it, or sign in with your school email.
+            <span className="font-medium break-all text-ink">{email}</span>: Gmail can&apos;t start a school. Sign in with your school email, or email us if your school has none.
           </p>
         ) : (
           <>
@@ -51,7 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
         </form>
         {webmail && (
           <a href={ask} className="hit flex h-11 items-center justify-center text-[15px] text-ink-2 underline underline-offset-2">
-            Ask us to add your school
+            Email us
           </a>
         )}
       </div>

@@ -7,7 +7,7 @@ import { joinWithLink } from "./actions";
 const GRADES = [9, 10, 11, 12];
 
 // One tap to join; a student also taps a grade first. A member sees "Open" because the link has nothing left to confirm.
-export function JoinForm({ token, name, kind, member }: { token: string; name: string; kind: "student" | "staff"; member: boolean }) {
+export function JoinForm({ token, name, kind, member, email }: { token: string; name: string; kind: "student" | "staff"; member: boolean; email: string }) {
   const [grade, setGrade] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -22,8 +22,9 @@ export function JoinForm({ token, name, kind, member }: { token: string; name: s
 
   return (
     <div className="flex flex-col gap-4">
+      {needsGrade && <p id="join-grade" className="text-center text-[17px]">What grade are you in?</p>}
       {needsGrade && (
-        <div role="radiogroup" aria-label="Grade" className="grid grid-cols-4 gap-2">
+        <div role="radiogroup" aria-labelledby="join-grade" className="grid grid-cols-4 gap-2">
           {GRADES.map((g) => (
             <Button
               key={g}
@@ -43,7 +44,7 @@ export function JoinForm({ token, name, kind, member }: { token: string; name: s
       </Button>
       {error && (
         <p role="alert" className="text-center text-[15px] text-ink-2">
-          {error}
+          {error.startsWith("That email can't join") ? `${email} can't join ${name}. Use your school email.` : error}
         </p>
       )}
     </div>

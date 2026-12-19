@@ -38,9 +38,23 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
     return () => clearTimeout(t);
   }, [slug]);
 
+  function gap(id: string, text: string) {
+    setError(text);
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !picked || !attest || !slugOk || pending || !check.ready) return;
+    if (pending) return;
+    // A tap with gaps says which gap, then puts the cursor there, instead of a greyed button that explains nothing.
+    if (!name.trim()) return gap("start-school", "Add your school's name");
+    if (!picked) return gap("start-timezone", "Pick your time zone");
+    if (!slugOk) {
+      setEditing(true);
+      return gap("start-address", "Fix your school's web address");
+    }
+    if (!attest) return gap("start-attest", "Tick the box to continue");
+    if (!check.ready) return setError("One moment, then tap again.");
     setError("");
     start(async () => {
       try {
@@ -67,7 +81,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         {showField ? (
           <>
             <label htmlFor="start-address" className={label}>
-              School address
+              Your school&apos;s web address
             </label>
             <div className="relative">
               <input id="start-address" autoFocus={editing} onFocus={() => setEditing(true)} name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
@@ -83,7 +97,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
           slug && (
             <p className="flex items-center justify-between gap-3 pr-2 pl-4 text-base text-ink-2">
               <span className="min-w-0 truncate" data-testid="address-line">
-                <span className="text-ink">{slug}</span>.{root}
+                Your school&apos;s web address: <span className="text-ink">{slug}</span>.{root}
               </span>
               <button type="button" aria-label="Edit school address" onClick={() => setEditing(true)} className="hit -my-2 shrink-0 px-2 py-2 text-[15px] text-ink-2 underline underline-offset-2">
                 Edit
@@ -99,9 +113,9 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         <TimezoneField id="start-timezone" value={picked} onChange={setPicked} />
       </div>
       <label className="flex items-start gap-3 py-1 text-base text-ink-2">
-        <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
+        <input id="start-attest" type="checkbox" checked={attest} onChange={(e) => { setAttest(e.target.checked); setError(""); }} className="mt-1 size-4 shrink-0 accent-[var(--accent)]" />
         <span>
-          A teacher or administrator at <span className="text-ink">{name.trim() || "this school"}</span> approves using Gatsby for people with <span className="text-ink">@{domain}</span> addresses.{" "}
+          I&apos;m a teacher or administrator at <span className="text-ink">{name.trim() || "this school"}</span>, and I approve using Gatsby for <span className="text-ink">@{domain}</span> addresses.{" "}
           <Link href="/terms" target="_blank" className="underline underline-offset-2">
             Terms
           </Link>
@@ -113,7 +127,7 @@ export function StartForm({ domain, placeholder, from }: { domain: string; place
         </p>
       )}
       {check.widget}
-      <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || !slugOk || pending || !check.ready}>
+      <Button type="submit" variant="primary" size="pill" disabled={pending}>
         {busy ? <ThreadArc /> : "Start your school"}
       </Button>
     </form>
