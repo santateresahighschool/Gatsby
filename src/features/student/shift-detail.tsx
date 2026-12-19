@@ -41,13 +41,8 @@ export function ShiftDetail(p: Props) {
   const sc = useSchoolClock();
   const { shift, entry, left } = p;
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <h2 className="display min-w-0 break-words text-[20px] leading-[26px]">{shift.title}</h2>
-        <button type="button" onClick={() => share(shift)} className="-mt-3 -mr-2 flex h-11 shrink-0 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:mt-0 min-[900px]:mr-8 min-[900px]:h-[26px]">
-          Share
-        </button>
-      </div>
+    <div className="relative">
+      <h2 tabIndex={-1} data-autofocus={entry ? "" : undefined} className="display min-w-0 break-words pr-16 outline-none text-[20px] leading-[26px] min-[900px]:pr-24">{shift.title}</h2>
       <div className="num mt-5 mb-6 flex flex-col gap-1 break-words">
         <p>
           {whenDay(shift.date, sc.tz)}, {range(shift.start, shift.end)} · {lengthLabel(shift.start, shift.end)}
@@ -67,6 +62,11 @@ export function ShiftDetail(p: Props) {
         <p className="text-ink-3">{shift.creditRule === "actual" ? "Hours count from your scan" : "Everyone gets the same hours"}</p>
       </div>
       <Actions {...p} />
+      {/* Signed up: open on the title, so a stray Enter cannot drop the signup. Otherwise open on the main button.
+          Share is after the actions in the DOM, so Tab and the opening focus reach the main action first; drawn beside the title. */}
+      <button type="button" onClick={() => share(shift)} className="absolute -top-3 -right-2 flex h-11 items-center px-2 font-medium text-accent active:opacity-60 min-[900px]:top-0 min-[900px]:right-8 min-[900px]:h-[26px]">
+        Share
+      </button>
     </div>
   );
 }
@@ -96,7 +96,7 @@ function Actions({
     );
   } else if (failure?.retry) {
     button = (
-      <Button size="sheet" variant="primary" disabled={pending || !online} onClick={failure.retry}>
+      <Button size="sheet" variant="primary" data-autofocus disabled={pending || !online} onClick={failure.retry}>
         {spin}
         {online ? "Retry" : "Offline"}
       </Button>
@@ -105,7 +105,7 @@ function Actions({
     const full = left <= 0;
     const label = !online ? "Offline" : !full ? "Sign up" : waitlist ? `Join waitlist · you'd be ${ordinal(shift.waitlist + 1)}` : "Full";
     button = (
-      <Button size="sheet" variant="primary" disabled={pending || !online || !!clash || (full && !waitlist)} onClick={() => onJoin(full ? "waitlist" : "confirmed")}>
+      <Button size="sheet" variant="primary" data-autofocus disabled={pending || !online || !!clash || (full && !waitlist)} onClick={() => onJoin(full ? "waitlist" : "confirmed")}>
         {spin}
         {label}
       </Button>
