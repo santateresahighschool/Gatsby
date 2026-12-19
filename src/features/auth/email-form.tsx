@@ -6,14 +6,10 @@ import { useTurnstile } from "@/ui/turnstile";
 import { ThreadArc } from "@/ui/wordmark";
 import { sendCode } from "./actions";
 import { looksLikeEmail, normalizeEmail, offShape, suggestEmail } from "./email";
+import { throttledWords } from "./throttle-words";
 import { useBusy } from "./use-busy";
 
 const LAST = "gatsby:last-email";
-
-const clock = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-});
 
 function words(reason: string, retryAt?: string): string {
   switch (reason) {
@@ -24,9 +20,7 @@ function words(reason: string, retryAt?: string): string {
     case "disabled":
       return "This account is turned off. Ask your adviser.";
     case "throttled":
-      return retryAt
-        ? `Too many codes. Try again at ${clock.format(new Date(retryAt))}.`
-        : "Too many codes. Try again later.";
+      return throttledWords(retryAt);
     default:
       return "Email isn't sending right now. Try again in a minute.";
   }
