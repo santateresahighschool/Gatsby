@@ -14,8 +14,9 @@ import { InstallHint } from "./install-hint";
 import { useViewer } from "./viewer";
 
 // `install` shows the Home Screen line, which is for students only; staff duty pages share this header without it.
-export function Header({ title, install }: { title: string; install?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function Header({ title, install, account }: { title: string; install?: boolean; account?: [boolean, (v: boolean) => void] }) {
+  const own = useState(false);
+  const [open, setOpen] = account ?? own;
   const me = useViewer();
   const board = useFlag("leaderboard") && !!install;
   const [hidden, setHidden] = useState(me.hideOnBoard ?? false);

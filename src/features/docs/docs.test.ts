@@ -72,7 +72,7 @@ test("the Home Screen page has a drawn step for every tap on each device and end
 
 test("the install line is for students only and opens the guide", () => {
   assert.match(read("../student/install-hint.tsx"), /href="\/docs\/home-screen"/);
-  for (const f of ["hours-view", "leaderboard-view", "shifts-view"]) assert.match(read(`../student/${f}.tsx`), /<Header title="[A-Za-z]+" install \/>/, f);
+  for (const f of ["hours-view", "leaderboard-view", "shifts-view"]) assert.match(read(`../student/${f}.tsx`), /<Header title="[A-Za-z]+" install[^>]*\/>/, f);
   for (const f of ["../staff/duties-view.tsx", "../staff/open-view.tsx"]) assert.doesNotMatch(read(f), /install/, f);
 });
 

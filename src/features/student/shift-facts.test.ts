@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { earnsLine, forGrade } from "./shift-facts.ts";
+import { earnsLine, forGrade, hiddenByGrade, withinHorizon } from "./shift-facts.ts";
 
 const all = { id: "a" };
 const upper = { id: "b", grades: [11, 12] };
@@ -28,4 +28,17 @@ test("hours line says the number when it is fixed and the scan when it is not", 
   assert.equal(earnsLine("fixed", 2.0), "Earns 2 h");
   assert.equal(earnsLine("actual", 2), "Earns hours for the time you scan in");
   assert.equal(earnsLine("fixed"), "Earns hours for the time you scan in");
+});
+
+test("shifts left out by grade are counted, and held ones are not", () => {
+  assert.equal(hiddenByGrade([all, upper, lower], 10), 1);
+  assert.equal(hiddenByGrade([all, upper, lower], 12), 1);
+  assert.equal(hiddenByGrade([upper, lower], 10, { b: {} }), 0);
+  assert.equal(hiddenByGrade([upper], null), 0);
+});
+
+test("the horizon keeps the next days and anything the student holds", () => {
+  const xs = [{ id: "a", date: "2026-12-20" }, { id: "b", date: "2027-01-03" }, { id: "c", date: "2027-01-04" }, { id: "d", date: "2027-03-01" }];
+  assert.deepEqual(withinHorizon(xs, "2027-01-03").map((s) => s.id), ["a", "b"]);
+  assert.deepEqual(withinHorizon(xs, "2027-01-03", { d: {} }).map((s) => s.id), ["a", "b", "d"]);
 });

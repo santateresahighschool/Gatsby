@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { LogIn } from "lucide-react";
 import { Glyph, type GlyphState } from "@/ui/glyph";
 import { Button } from "@/ui/button";
 import { Panel } from "@/ui/drawer";
@@ -21,6 +23,7 @@ import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
 import { withoutOpen } from "./open-param";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
+import { withinHorizon } from "./shift-facts";
 
 type Mine = Record<string, Entry>;
 type Patch = { shiftId: string; entry: Entry | null };
@@ -48,7 +51,7 @@ function useLate(key: string | null) {
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
-export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; asked?: MyAssignment[] }) {
+export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, asked = [], hiddenCount = 0, liveId }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; asked?: MyAssignment[]; hiddenCount?: number; liveId?: string }) {
   const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
@@ -58,6 +61,9 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
     else delete next[shiftId];
     return next;
   });
+  // The Upcoming list shows two weeks and opens up two more weeks at a time; Mine always shows everything.
+  const [weeks, setWeeks] = useState(2);
+  const [account, setAccount] = useState(false);
   const [openId, setOpenId] = useState<string | null>(first ?? null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<Failure | null>(null);
@@ -85,7 +91,10 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
     }
   }, [gone]);
 
-  const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);
+  const cutoff = addDays(sc.now().date, weeks * 7 - 1);
+  const wide = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);
+  const list = useMemo(() => (tab === "mine" ? wide : withinHorizon(wide, cutoff, mine)), [wide, tab, cutoff, mine]);
+  const later = wide.length - list.length;
   const state = (s: ShiftWithCounts) => {
     const m = mine[s.id];
     const base = initial[s.id];
@@ -106,6 +115,8 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
   const idle = tab === "upcoming" && firstDate && firstDate > sc.now().date ? `No shifts today.${openFirst ? ` ${openFirst} open ${firstDate === addDays(sc.now().date, 1) ? "tomorrow" : `on ${weekdayShort(firstDate)}`}.` : ""}` : null;
 
   const open = shifts.find((s) => s.id === openId);
+  // A confirmed place whose check-in window is open now, so the way in is on the list and not only the round button.
+  const liveNow = liveId && mine[liveId]?.slot === "confirmed" ? shifts.find((s) => s.id === liveId) : undefined;
   const askedShifts = Object.fromEntries(shifts.map((s) => [s.id, { full: waitlist && !state(s).m && state(s).left <= 0 }]));
   const glyph = (s: ShiftWithCounts): GlyphState => {
     const { m, left, filled } = state(s);
@@ -176,7 +187,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
 
   return (
     <>
-      <Header title="Shifts" install />
+      <Header title="Shifts" install account={[account, setAccount]} />
       <Pills
         value={tab}
         onChange={setTab}
@@ -189,13 +200,26 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
         {tab === "upcoming" && <AskedOfYou items={asked} shifts={askedShifts} onOpen={setOpenId} />}
         {days.length === 0 && (
           <div className="pt-10">
-            <p className="text-ink-2">{tab === "mine" ? "No signups yet." : "No shifts yet. Your adviser hasn't posted any. Check back soon."}</p>
+            <p className="text-ink-2">
+              {tab === "mine" ? "No signups yet." : later > 0 ? `Nothing in the next ${weeks * 7} days.` : hiddenCount > 0 ? `${hiddenCount} ${hiddenCount === 1 ? "shift is" : "shifts are"} for other grades. Check your grade in Account.` : "No shifts yet. Your adviser hasn't posted any. Check back soon."}
+            </p>
+            {tab === "upcoming" && later === 0 && hiddenCount > 0 && (
+              <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={() => setAccount(true)}>
+                Open Account
+              </Button>
+            )}
             {tab === "mine" && (
               <Button size="lg" variant="primary" className="mt-4 w-auto" onClick={() => setTab("upcoming")}>
                 See Upcoming
               </Button>
             )}
           </div>
+        )}
+        {liveNow && (
+          <Link href="/check-in" className="mt-4 flex min-h-14 items-center justify-between gap-3 rounded-sheet bg-accent px-4 py-3 font-medium text-white active:opacity-80">
+            <span className="min-w-0 truncate">Check in now · {liveNow.title}</span>
+            <LogIn size={20} strokeWidth={1.5} className="shrink-0" />
+          </Link>
         )}
         {idle && <p className="num pt-4 text-ink-2">{idle}</p>}
         {days.map(([date, items]) => (
@@ -243,6 +267,16 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
             </div>
           </section>
         ))}
+        {tab === "upcoming" && later > 0 && (
+          <Button size="lg" variant="quiet" className="mt-4 w-auto" onClick={() => setWeeks((w) => w + 2)}>
+            Show later shifts
+          </Button>
+        )}
+        {tab === "upcoming" && hiddenCount > 0 && days.length > 0 && (
+          <p className="pt-6 text-ink-3">
+            {hiddenCount} more {hiddenCount === 1 ? "shift is" : "shifts are"} for other grades.
+          </p>
+        )}
       </div>
 
       <Panel open={!!open} onOpenChange={(v) => {
