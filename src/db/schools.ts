@@ -8,10 +8,16 @@ export type Created = { ok: true; person: Person } | { ok: false; code: string }
 
 const code = (e: unknown) => (e as { message?: string } | null)?.message ?? "error";
 
+// "free", "taken" or "bad" for a school address (ADR 0055).
+export async function slugStatus(slug: string): Promise<string> {
+  const { data } = await untypedRpc<string>((await createClient()) as never, "school_slug_status", { p_slug: slug });
+  return data ?? "bad";
+}
+
 // The caller becomes the new school's first admin and it becomes their active school.
-export async function createSchool(name: string, timezone: string, attest: boolean): Promise<Created> {
+export async function createSchool(name: string, timezone: string, attest: boolean, slug: string): Promise<Created> {
   const supabase = await createClient();
-  const { data, error } = await untypedRpc<Person>(supabase as never, "create_school", { p_name: name, p_timezone: timezone, p_attest: attest });
+  const { data, error } = await untypedRpc<Person>(supabase as never, "create_school", { p_name: name, p_timezone: timezone, p_attest: attest, p_slug: slug });
   if (error || !data) return { ok: false, code: code(error) };
   return { ok: true, person: data };
 }

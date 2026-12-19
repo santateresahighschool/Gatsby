@@ -91,19 +91,19 @@ values (pg_temp.f('OLD'), 'rostered@old-dist.invalid', 'Rostered', 'student', 10
 -- ===================================================================== happy path
 
 select pg_temp.as_('amy');
-select pg_temp.eq('C1 a school is created and its owner opens it as an admin', $q$select (select is_admin and role = 'staff' and status = 'active' and auth_user_id = auth.uid() from public.create_school('  Sunrise   High ', 'America/Los_Angeles', true))$q$, 'true');
-select pg_temp.eq('C2 the name is trimmed and the slug derived from it', $q$select name || '|' || slug || '|' || timezone from public.schools where id = public.current_school_id()$q$, 'Sunrise High|sunrise-high|America/Los_Angeles');
+select pg_temp.eq('C1 a school is created and its owner opens it as an admin', $q$select (select is_admin and role = 'staff' and status = 'active' and auth_user_id = auth.uid() from public.create_school('  Sunrise   High ', 'America/Los_Angeles', true, ' Sunrise-HS '))$q$, 'true');
+select pg_temp.eq('C2 the name is trimmed and the slug lowercased and trimmed', $q$select name || '|' || slug || '|' || timezone from public.schools where id = public.current_school_id()$q$, 'Sunrise High|sunrise-hs|America/Los_Angeles');
 select pg_temp.eq('C3 the staff domain is the creator''s and student domains start empty', $q$select student_domains::text || staff_domains::text from public.schools where id = public.current_school_id()$q$, '{}{sunrise-dist.invalid}');
 select pg_temp.eq('C4 the attestation is stored with creator, terms version and time', $q$select (created_by = auth.uid() and terms_version is not null and attested_at > now() - interval '1 minute')::text from public.schools where id = public.current_school_id()$q$, 'true');
 select pg_temp.eq('C5 the new school is the active one and the creator is its admin', $q$select (public.is_admin() and public.can('people'))::text$q$, 'true');
 select pg_temp.eq('C6 a membership records it', $q$select count(*)::text from public.memberships where auth_user_id = auth.uid()$q$, '1');
-select pg_temp.eq('C7 the picker lists it as active', $q$select string_agg(slug || active, ',') from public.school_choices()$q$, 'sunrise-hightrue');
+select pg_temp.eq('C7 the picker lists it as active', $q$select string_agg(slug || active, ',') from public.school_choices()$q$, 'sunrise-hstrue');
 select pg_temp.errs('C8 the creator cannot widen the domains afterwards', $q$update public.schools set staff_domains = array['x.invalid'] where id = public.current_school_id()$q$, 'permission denied for table schools');
 select pg_temp.errs('C9 nor rewrite the stored attestation', $q$update public.schools set attested_at = null where id = public.current_school_id()$q$, 'permission denied for table schools');
 
 select pg_temp.as_('bo');
-select pg_temp.eq('C10 a second school with the same name gets its own slug', $q$select (select is_admin from public.create_school('Sunrise High', 'America/Chicago', true))::text$q$, 'true');
-select pg_temp.eq('C10b and its slug is suffixed', $q$select slug from public.schools where id = public.current_school_id()$q$, 'sunrise-high-2');
+select pg_temp.eq('C10 a second school with the same name and no slug gets the initials', $q$select (select is_admin from public.create_school('Sunrise High', 'America/Chicago', true))::text$q$, 'true');
+select pg_temp.eq('C10b and its slug is the initials of the name', $q$select slug from public.schools where id = public.current_school_id()$q$, 'sh');
 select pg_temp.eq('C11 and sees only its own school', $q$select count(*)::text from public.schools$q$, '1');
 
 -- A login already in a school keeps that membership and moves to the new one.
@@ -129,6 +129,22 @@ select pg_temp.eq('C23 refusals create nothing', $q$select count(*)::text from p
 
 select pg_temp.eq('C24 a login may create three schools', $q$select (select count(*) from (select public.create_school('Amy ' || g, 'UTC', true) from generate_series(1, 2) g) x)::text$q$, '2');
 select pg_temp.errs('C25 the fourth is refused', $q$select public.create_school('Amy 4', 'UTC', true)$q$, 'too_many_schools');
+select pg_temp.errs('C25d a reserved word is not a school', $q$select public.create_school('Amy Admin', 'UTC', true, 'admin')$q$, 'bad_slug');
+select pg_temp.errs('C25e one letter is too short', $q$select public.create_school('Amy One', 'UTC', true, 'a')$q$, 'bad_slug');
+select pg_temp.errs('C25f twenty-one letters are too long', $q$select public.create_school('Amy Long', 'UTC', true, repeat('a', 21))$q$, 'bad_slug');
+select pg_temp.errs('C25g a hyphen cannot lead', $q$select public.create_school('Amy Dash', 'UTC', true, '-ab')$q$, 'bad_slug');
+select pg_temp.errs('C25h or double up', $q$select public.create_school('Amy Dash', 'UTC', true, 'a--b')$q$, 'bad_slug');
+select pg_temp.errs('C25i or carry a dot or space', $q$select public.create_school('Amy Dot', 'UTC', true, 'a.b')$q$, 'bad_slug');
+select pg_temp.eq('C25j the status check says free, taken or bad', $q$select public.school_slug_status('evhs') || public.school_slug_status('Sunrise-HS') || public.school_slug_status('www') || public.school_slug_status('x')$q$, 'freetakenbadbad');
+
+select pg_temp.as_('rostered');
+select pg_temp.errs('C25b the slug must be free', $q$select public.create_school('Amy Dup', 'UTC', true, 'sunrise-hs')$q$, 'slug_taken');
+select pg_temp.errs('C25c and the same slug in capitals is the same slug', $q$select public.create_school('Amy Dup', 'UTC', true, 'SUNRISE-HS')$q$, 'slug_taken');
+select public.create_school('Evergreen Valley High School', 'UTC', true);
+select pg_temp.eq('C25k with no slug the initials of every word are used', $q$select slug from public.schools where id = public.current_school_id()$q$, 'evhs');
+select public.create_school('W W W', 'UTC', true);
+select pg_temp.eq('C25l and a reserved word gets the next number', $q$select slug from public.schools where id = public.current_school_id()$q$, 'www2');
+
 select pg_temp.as_('bo');
 select pg_temp.eq('C26 the cap is per login', $q$select (select is_admin from public.create_school('Bo Again', 'UTC', true))::text$q$, 'true');
 

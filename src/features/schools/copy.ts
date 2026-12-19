@@ -3,6 +3,8 @@ const COPY: Record<string, string> = {
   webmail_domain: "Use your school email to start a school.",
   attest_required: "Tick the box to confirm a teacher or administrator approves.",
   bad_timezone: "Pick a timezone from the list.",
+  bad_slug: "Use 2 to 20 letters, numbers or single hyphens, and not a reserved word.",
+  slug_taken: "That address is taken. Try another.",
   bad_name: "Enter your school's name, up to 80 letters.",
   too_many_schools: "You have started three schools already. Ask your admin to add you to one.",
   not_signed_in: "Sign in again to start a school.",

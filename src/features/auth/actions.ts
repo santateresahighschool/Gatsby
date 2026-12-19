@@ -5,20 +5,25 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { untypedRpc } from "./untyped-rpc";
-import { claimAndRoute } from "./claim";
-import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail, safeNext } from "./email";
+import { landing } from "./claim";
+import { requestHost } from "./host";
+import { addressUrl, cookieDomain } from "@/lib/school-address";
+import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail } from "./email";
 
 export async function signInWithGoogle(next?: string) {
   const h = await headers();
+  const here = await requestHost();
+  // Google always returns to the apex, so Supabase's redirect list needs one address, not one per school; landing() then moves them to their subdomain.
+  const base = here.root ? addressUrl(here.host, here.root, null, "", here.proto) : null;
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
-  // The path rides in a short cookie, not the redirect URL, so Supabase's redirect allow-list stays exact.
+  // The path rides in a short cookie, not the redirect URL, so Supabase's redirect allow-list stays exact. It spans the subdomains because Google returns through the apex.
   const path = cleanNext(next);
-  if (path) (await cookies()).set("gatsby-next", path, { path: "/auth", maxAge: 600, httpOnly: true, sameSite: "lax", secure: proto === "https" });
+  if (path) (await cookies()).set("gatsby-next", path, { path: "/auth", domain: cookieDomain(here.root, host), maxAge: 600, httpOnly: true, sameSite: "lax", secure: proto === "https" });
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${proto}://${host}/auth/callback` },
+    options: { redirectTo: `${base ?? `${proto}://${host}`}/auth/callback` },
   });
   if (error || !data.url) redirect("/not-on-roster?why=error");
   redirect(data.url);
@@ -70,10 +75,10 @@ export async function verifyCode(rawEmail: string, rawCode: string, next?: strin
     if (error.status === 429) return { ok: false, reason: "throttled" };
     return { ok: false, reason: error.status && error.status >= 500 ? "failed" : "wrong" };
   }
-  redirect(safeNext(next, await claimAndRoute()));
+  redirect(await landing(next));
 }
 
 // Opens one of the login's schools, or joins the one it picked from its domain's list.
 export async function pickSchool(schoolId: string) {
-  redirect(await claimAndRoute(String(schoolId ?? "")));
+  redirect(await landing(null, String(schoolId ?? "")));
 }

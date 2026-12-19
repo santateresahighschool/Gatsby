@@ -51,3 +51,4 @@
 - [0052 Pricing: students free forever, schools free in a limited beta, districts by contact](0052-pricing.md)
 - [0053 Public articles for schools, at /guides, labeled Articles](0053-public-articles.md)
 - [0054 Admins edit the school name and time zone in Settings](0054-school-profile-editable.md)
+- [0055 Each school's app lives at its own subdomain, and Daisy is a separate product](0055-per-school-subdomains.md)

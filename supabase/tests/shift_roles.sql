@@ -88,7 +88,7 @@ do $$
 declare v_t uuid; v_id uuid;
 begin
   insert into public.schools (slug, name, timezone, no_school_dates, minimum_days)
-  values ('roles-test-' || substr(md5(random()::text), 1, 10), 'Roles Test School', 'America/Los_Angeles',
+  values ('roles-' || substr(md5(random()::text), 1, 10), 'Roles Test School', 'America/Los_Angeles',
           array['2027-01-19', '2027-02-16', '2027-02-17', '2027-02-18']::date[], array['2027-01-27']::date[])
   returning id into v_t;
   perform pg_temp.put('T', v_t);

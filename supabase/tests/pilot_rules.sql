@@ -257,9 +257,9 @@ declare
   v_t uuid; v_o uuid; v_id uuid; k text;
 begin
   insert into public.schools (slug, name, timezone)
-  values ('pilot-test-' || substr(md5(random()::text), 1, 10), 'Pilot Test School', tz) returning id into v_t;
+  values ('pilot-t-' || substr(md5(random()::text), 1, 10), 'Pilot Test School', tz) returning id into v_t;
   insert into public.schools (slug, name, timezone)
-  values ('pilot-other-' || substr(md5(random()::text), 1, 10), 'Pilot Other School', tz) returning id into v_o;
+  values ('pilot-o-' || substr(md5(random()::text), 1, 10), 'Pilot Other School', tz) returning id into v_o;
   perform pg_temp.put('T', v_t);
   perform pg_temp.put('O', v_o);
 

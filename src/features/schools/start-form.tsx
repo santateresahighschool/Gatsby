@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/ui/button";
 import { ThreadArc } from "@/ui/wordmark";
 import { useBusy } from "@/features/auth/use-busy";
-import { startSchool } from "./actions";
+import { isValidSlug, suggestSlug } from "@/lib/school-address";
+import { checkSlug, startSchool } from "./actions";
 import { TimezoneField, field } from "./timezone-field";
 
 const label = "px-4 text-[13px] text-ink-2";
@@ -13,19 +14,32 @@ const label = "px-4 text-[13px] text-ink-2";
 // Two labeled fields and one tick that names the school and its email domain.
 export function StartForm({ domain }: { domain: string }) {
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [slugState, setSlugState] = useState("");
   const [picked, setPicked] = useState("");
   const [attest, setAttest] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const busy = useBusy(pending);
 
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const slugOk = isValidSlug(slug) && slugState !== "taken";
+
+  // The address follows the name until it is edited by hand, and a pause in typing asks the database if it is free.
+  useEffect(() => {
+    if (!slug || !isValidSlug(slug)) return void queueMicrotask(() => setSlugState(slug ? "bad" : ""));
+    const t = setTimeout(() => checkSlug(slug).then(setSlugState, () => setSlugState("")), 350);
+    return () => clearTimeout(t);
+  }, [slug]);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !picked || !attest || pending) return;
+    if (!name.trim() || !picked || !attest || !slugOk || pending) return;
     setError("");
     start(async () => {
       try {
-        const res = await startSchool(name, picked, attest);
+        const res = await startSchool(name, picked, attest, slug);
         if (res) setError(res.error);
       } catch {
         setError(navigator.onLine ? "Couldn't start the school. Try again." : "You're offline.");
@@ -39,7 +53,21 @@ export function StartForm({ domain }: { domain: string }) {
         <label htmlFor="start-school" className={label}>
           School name
         </label>
-        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        <input id="start-school" autoFocus name="school" autoComplete="organization" maxLength={80} value={name} onChange={(e) => { setName(e.target.value); if (!slugTouched) setSlug(suggestSlug(e.target.value)); }} className={field} />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="start-address" className={label}>
+          School address
+        </label>
+        <div className="relative">
+          <input id="start-address" name="slug" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={20} value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()); }} className={`${field} ${root ? "pr-32" : ""}`} />
+          {root && <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-base text-ink-3">.{root}</span>}
+        </div>
+        {(slugState === "taken" || slugState === "bad") && (
+          <p role="alert" className="px-4 text-base text-bad">
+            {slugState === "taken" ? "That address is taken. Try another." : "Use 2 to 20 letters, numbers or single hyphens."}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="start-timezone" className={label}>
@@ -61,7 +89,7 @@ export function StartForm({ domain }: { domain: string }) {
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || pending}>
+      <Button type="submit" variant="primary" size="pill" disabled={!name.trim() || !picked || !attest || !slugOk || pending}>
         {busy ? <ThreadArc /> : "Start your school"}
       </Button>
     </form>

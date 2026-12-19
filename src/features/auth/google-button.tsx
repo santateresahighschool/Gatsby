@@ -103,7 +103,8 @@ export function GoogleButton({ fallback, onMiss, next }: { fallback: ReactNode; 
           answered = true;
           try {
             const { to } = await signInWithIdToken(credential, nonce.raw, nextRef.current);
-            router.replace(to);
+            if (to.startsWith("http")) window.location.assign(to);
+            else router.replace(to);
           } catch {
             router.replace(fallbackUrl("failed", emailFromCredential(credential), nextRef.current));
           } finally {

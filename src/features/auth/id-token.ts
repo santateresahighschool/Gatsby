@@ -1,7 +1,6 @@
 "use server";
 
-import { claimAndRoute } from "./claim";
-import { safeNext } from "./email";
+import { landing } from "./claim";
 import { emailFromCredential, fallbackUrl } from "./google-error";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,7 +10,7 @@ export async function signInWithIdToken(token: string, nonce: string, next?: str
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce });
     if (error) return { to: fallbackUrl("failed", emailFromCredential(token), next) };
-    return { to: safeNext(next, await claimAndRoute()) };
+    return { to: await landing(next) };
   } catch (e) {
     // Next's redirect() throws; let that through.
     if (e && typeof e === "object" && "digest" in e) throw e;

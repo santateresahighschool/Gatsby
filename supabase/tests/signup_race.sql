@@ -43,7 +43,7 @@ end $$;
 do $$
 declare v_sch uuid; v_ev uuid; v_sh uuid; v_tag text := '-' || extract(epoch from clock_timestamp())::bigint || '@race-test.invalid';
 begin
-  insert into public.schools (slug, name, timezone) values ('race' || v_tag, 'Race test', 'America/Los_Angeles') returning id into v_sch;
+  insert into public.schools (slug, name, timezone) values ('race' || substr(md5(v_tag), 1, 8), 'Race test', 'America/Los_Angeles') returning id into v_sch;
   insert into public.events (school_id, title, location) values (v_sch, 'Race test event', 'Gym') returning id into v_ev;
   -- Two seats; the first student takes one so the race is for the last spot.
   insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity)

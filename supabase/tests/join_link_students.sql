@@ -93,7 +93,7 @@ select pg_temp.login('kid3', 'kid3@other-dist.invalid');
 select pg_temp.login('late', 'late@sunrise-dist.invalid');
 
 select pg_temp.as_('amy');
-select public.create_school('Sunrise High', 'UTC', true);
+select public.create_school('Sunrise High', 'UTC', true, 'sunrise-high');
 select pg_temp.back();
 select pg_temp.put('S', (select id from public.schools where slug = 'sunrise-high'));
 insert into tkn (k, v) select kind, token from public.join_links where school_id = pg_temp.f('S') and revoked_at is null;
