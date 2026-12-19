@@ -22,7 +22,7 @@ function words(reason: string, retryAt?: string): string {
     case "challenge":
       return "Couldn't confirm you're a person. Reload the page and try again.";
     case "disabled":
-      return "This account is turned off. Ask your admin.";
+      return "This account is turned off. Ask your adviser.";
     case "throttled":
       return retryAt
         ? `Too many codes. Try again at ${clock.format(new Date(retryAt))}.`

@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { dueKind, reminderText } from "@/features/reminders/due";
+import { dueKind, reminderText, reminderUrl } from "@/features/reminders/due";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
   const { data: signups, error } = await db
     .from("signups")
-    .select("id, person_id, created_at, shifts!inner(starts_at, events!inner(title, location, archived_at, schools!inner(timezone)))")
+    .select("id, person_id, created_at, shifts!inner(id, starts_at, events!inner(title, location, archived_at, schools!inner(timezone)))")
     .eq("state", "active")
     .eq("slot", "confirmed")
     .gt("shifts.starts_at", now.toISOString())
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
     const ev = s.shifts.events;
     const text = reminderText(kind, ev.title, new Date(s.shifts.starts_at), now, ev.schools.timezone, ev.location || undefined);
-    const payload = JSON.stringify({ ...text, url: "/shifts", tag: `${s.id}-${kind}` });
+    const payload = JSON.stringify({ ...text, url: reminderUrl(s.shifts.id), tag: `${s.id}-${kind}` });
 
     let delivered = 0;
     let retryable = false;
