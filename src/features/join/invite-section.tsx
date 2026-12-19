@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { JoinKind, JoinLink, PendingMember } from "@/db/types";
 import { toast, write } from "@/lib/write";
 import { Button } from "@/ui/button";
-import { QrDialog, copy as copyLink } from "@/features/teacher/setup-checklist";
+import { QrDialog, copy as copyLink, useCanShare } from "@/features/teacher/setup-checklist";
+import { useSchoolName } from "@/features/teacher/school-identity";
 import { approve, decline, requeue, rotateLink } from "./actions";
 
 const ROWS: { kind: JoinKind; label: string }[] = [
@@ -17,6 +18,8 @@ function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: strin
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState(false);
+  const school = useSchoolName();
+  const canShare = useCanShare();
 
   async function rotate() {
     setBusy(true);
@@ -43,8 +46,8 @@ function LinkRow({ kind, label, token, onToken }: { kind: JoinKind; label: strin
             </>
           ) : (
             <>
-              <Button size="row" disabled={!token} onClick={() => void copyLink(token)}>
-                Copy
+              <Button size="row" disabled={!token} onClick={() => void copyLink(token, school, kind, canShare)}>
+                {canShare ? "Share" : "Copy"}
               </Button>
               <Button size="row" disabled={!token} onClick={() => setQr(true)}>
                 QR
