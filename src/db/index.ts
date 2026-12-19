@@ -4,6 +4,7 @@ import { getMe, requirePerson } from "@/features/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
+import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
 
@@ -258,17 +259,14 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
   const id = studentId ?? person.id;
   const [outcomes, requests, entries, hours, info] = await Promise.all([
     supabase.from("my_shift_outcomes").select("*"),
-    supabase.from("hours_requests").select("*").eq("person_id", id).eq("status", "pending").is("signup_id", null),
+    supabase.from("hours_requests").select("id, description, hours, status, review_note, signup_id, created_at").eq("person_id", id).in("status", ["pending", "rejected"]).order("created_at", { ascending: false }).limit(100),
     supabase.from("hours_entries").select("id, hours, reason, effective_at, void_reason, terms(name)").eq("person_id", id),
     termHours(),
     getSchool(),
   ]);
-  const tz = school.timezone;
-  // A request or an outcome has no term of its own, so it belongs to the latest term that had started by its date.
-  const termList = info.terms;
-  const termOn = (date: string) => [...termList].reverse().find((t) => t.starts_on <= date)?.name ?? termList[0]?.name ?? info.term;
+  const [tz, termOn, reports] = [school.timezone, termResolver(info.terms, info.term), turnedDownReports(must(requests))];
   const items: HoursItem[] = [
-    ...must(requests).map((r): HoursItem => ({ id: r.id, label: r.description, date: local(r.created_at, tz).date, hours: num(r.hours), state: "waiting", term: termOn(local(r.created_at, tz).date) })),
+    ...requestItems(must(requests), must(entries), tz, info.term, termOn),
     ...must(outcomes)
       .filter((o) => o.slot === "confirmed" && o.outcome !== "credited" && new Date(o.starts_at!).getTime() <= Date.now())
       .map((o): HoursItem => ({
@@ -280,6 +278,7 @@ export async function getMyHours(studentId?: string): Promise<{ total: number; g
         term: termOn(local(o.starts_at!, tz).date),
         canReport: !!o.can_dispute,
         reported: !!o.dispute_id,
+        ...reportOf(reports, o.signup_id!),
       })),
     ...must(entries)
       .filter((e) => !e.void_reason)

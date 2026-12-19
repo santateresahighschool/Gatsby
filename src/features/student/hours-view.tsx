@@ -23,6 +23,7 @@ const STATE: Record<HoursState, { label: string; color: string }> = {
   waiting: { label: "Waiting", color: "text-warn" },
   credited: { label: "Credited", color: "text-ok" },
   absent: { label: "Absent", color: "text-bad" },
+  rejected: { label: "Rejected", color: "text-bad" },
 };
 
 const input = "h-[52px] rounded-control border border-line px-3 text-[16px] outline-none placeholder:text-ink-3 focus:border-accent";
@@ -31,20 +32,26 @@ export type NextOpen = { id: string; title: string; when: string; mine: boolean 
 
 const ROW = "flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3";
 
-function Row({ it, onTap }: { it: HoursItem; onTap: (() => void) | null }) {
+function Row({ it, onTap, onAgain }: { it: HoursItem; onTap: (() => void) | null; onAgain?: () => void }) {
   const body = (
     <>
       <div className="min-w-0">
         <div className="truncate">{it.label}</div>
         <div className="num text-ink-2">
           <span className={STATE[it.state].color}>{STATE[it.state].label}</span>
-          <span className="text-ink-3">{it.reported && " · Reported"}  {dayShort(it.date)}</span>
+          <span className="text-ink-3">{it.reported && (it.turnedDown ? " · Report rejected" : " · Reported")}  {dayShort(it.date)}</span>
         </div>
+        {it.note && <p className="mt-1 text-ink-2">{it.note}</p>}
+        {onAgain && (
+          <button onClick={onAgain} className="-ml-1 mt-1 flex min-h-11 items-center px-1 font-medium text-accent active:opacity-60">
+            Send again
+          </button>
+        )}
       </div>
-      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
+      <span className={cn("num shrink-0 font-medium", (it.hours === null || it.state === "waiting" || it.state === "rejected") && "text-ink-3")}>{it.hours === null ? "—" : fmtHours(it.hours)}</span>
     </>
   );
-  if (!onTap) return <div className={ROW}>{body}</div>;
+  if (!onTap) return <div className={cn(ROW, (onAgain || it.note) && "items-start")}>{body}</div>;
   return (
     <button onClick={onTap} className={cn(ROW, "active:opacity-60 min-[900px]:transition-colors min-[900px]:hover:bg-panel")}>
       {body}
@@ -59,7 +66,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
   const [reported, setReported] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const items = [...added.filter((a) => !initial.some((i) => i.id === a.id)), ...initial.map((i) => (reported.has(i.id) ? { ...i, reported: true } : i))];
+  const items = [...added.filter((a) => !initial.some((i) => i.id === a.id)), ...initial.filter((i) => i.state !== "rejected" || !added.some((a) => a.label.trim().toLowerCase() === i.label.trim().toLowerCase())).map((i) => (reported.has(i.id) ? { ...i, reported: true } : i))];
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
@@ -75,6 +82,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
   const prior = new Map<string, HoursItem[]>();
   items.filter((i) => i.term !== term).forEach((i) => prior.set(i.term, [...(prior.get(i.term) ?? []), i]));
   // Only a shift that has happened, is not credited and has not been reported can be disputed.
+  const again = (it: HoursItem) => (requests && it.state === "rejected" ? () => { setLabel(it.label); setAmount(String(it.hours ?? "")); setProblem(null); setOpen(true); } : undefined);
   const tap = (it: HoursItem) => (requests && it.canReport && !it.reported ? () => setWrong(it) : null);
 
   async function send() {
@@ -150,7 +158,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
           </div>
         )}
         {current.map((it) => (
-          <Row key={it.id} it={it} onTap={tap(it)} />
+          <Row key={it.id} it={it} onTap={tap(it)} onAgain={again(it)} />
         ))}
         {[...prior].map(([name, list]) => {
           const sum = list.filter((i) => i.state === "credited").reduce((n, i) => n + (i.hours ?? 0), 0);
@@ -165,7 +173,7 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
                 <span>{name} · {fmtHours(sum)} h</span>
                 <ChevronDown size={20} strokeWidth={1.5} className={cn("text-ink-3 transition-transform min-[900px]:ml-2 min-[900px]:size-[15px]", on && "rotate-180")} />
               </button>
-              {on && list.map((it) => <Row key={it.id} it={it} onTap={tap(it)} />)}
+              {on && list.map((it) => <Row key={it.id} it={it} onTap={tap(it)} onAgain={again(it)} />)}
             </div>
           );
         })}
