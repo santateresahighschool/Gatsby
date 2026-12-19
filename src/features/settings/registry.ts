@@ -26,7 +26,7 @@ export type FeatureId =
 
 export type Control =
   | { readonly type: "toggle" }
-  | { readonly type: "number"; readonly min: number; readonly max: number; readonly step: number; readonly unit: "h" | "min" | "pts"; readonly int?: boolean }
+  | { readonly type: "number"; readonly min: number; readonly max: number; readonly step: number; readonly unit: "h" | "min" | "pts"; readonly int?: boolean; readonly before?: boolean }
   | { readonly type: "select"; readonly options: readonly { readonly value: string; readonly label: string }[] }
   | { readonly type: "time"; readonly min: number; readonly max: number }
   | { readonly type: "readonly" };
@@ -39,7 +39,7 @@ type Base = {
   readonly intent: string; // one plain sentence for Jev, written as what a teacher wants
   readonly scope: Scope;
   readonly feature?: FeatureId; // hidden everywhere when this feature is off
-  readonly hidden?: boolean; // search-only: the Settings page shows it only when targeted by hash
+  readonly hidden?: boolean; // saved but read by nothing yet: kept out of Settings, search and Jev until a consumer exists (registry.test.ts holds both ways)
 };
 
 export type SettingEntry = Base & {
@@ -113,13 +113,13 @@ export const REGISTRY = [
     store: { json: "feature.canvas_sync" }, default: false, control: on,
   },
   {
-    id: "feature.staff", kind: "setting", label: "Staff signups", section: "Features", scope: "settings",
+    id: "feature.staff", kind: "setting", hidden: true, label: "Staff signups", section: "Features", scope: "settings",
     keywords: ["teachers", "stipend", "staff hours", "adults", "employees"],
     intent: "Show or hide staff signups, stipend blocks and the staff filter when I only run student hours.",
     store: { json: "feature.staff" }, default: true, control: on,
   },
   {
-    id: "feature.officers", kind: "setting", label: "Officers", section: "Features", scope: "settings",
+    id: "feature.officers", kind: "setting", hidden: true, label: "Officers", section: "Features", scope: "settings",
     keywords: ["asb officers", "badge", "officer only", "leadership", "council"],
     intent: "Show or hide the officer badge and shifts that only officers can take.",
     store: { json: "feature.officers" }, default: true, control: on,
@@ -136,29 +136,29 @@ export const REGISTRY = [
     id: "school.checkin_opens_minutes", kind: "setting", label: "Check-in opens", section: "Hours", scope: "hours",
     keywords: ["early", "check in window", "arrive early", "before start", "scan window"],
     intent: "Change how many minutes before a shift starts that students can check in.",
-    store: { column: "checkin_opens_minutes" }, default: 15, control: { type: "number", min: 0, max: 120, step: 5, unit: "min", int: true },
+    store: { column: "checkin_opens_minutes" }, default: 15, control: { type: "number", min: 0, max: 120, step: 5, unit: "min", int: true, before: true },
   },
   {
-    id: "shift.close_minutes_before", kind: "setting", label: "Signups close", section: "Hours", scope: "shifts",
+    id: "shift.close_minutes_before", kind: "setting", hidden: true, label: "Signups close", section: "Hours", scope: "shifts",
     keywords: ["deadline", "cutoff", "stop signups", "last chance", "close early"],
     intent: "Change how many minutes before a shift starts that signups close, for new shifts.",
-    store: { json: "shift.close_minutes_before" }, default: 0, control: { type: "number", min: 0, max: 240, step: 5, unit: "min", int: true },
+    store: { json: "shift.close_minutes_before" }, default: 0, control: { type: "number", min: 0, max: 240, step: 5, unit: "min", int: true, before: true },
   },
   {
-    id: "event.credit_rule", kind: "setting", label: "Credit rule", section: "Hours", scope: "hours",
+    id: "event.credit_rule", kind: "setting", hidden: true, label: "Credit rule", section: "Hours", scope: "hours",
     keywords: ["fixed hours", "actual time", "how hours are counted", "credit", "scheduled hours"],
     intent: "Choose whether new events give a fixed number of hours or the hours a student actually stayed.",
     store: { json: "event.credit_rule" }, default: "fixed",
     control: { type: "select", options: [{ value: "fixed", label: "Fixed" }, { value: "actual", label: "Actual" }] },
   },
   {
-    id: "event.fixed_hours", kind: "setting", label: "Fixed hours", section: "Hours", scope: "hours",
+    id: "event.fixed_hours", kind: "setting", hidden: true, label: "Fixed hours", section: "Hours", scope: "hours",
     keywords: ["default hours", "hours per event", "credit amount", "flat hours"],
     intent: "Change the number of hours a new event gives by default.",
     store: { json: "event.fixed_hours" }, default: 2, control: { type: "number", min: 0.25, max: 24, step: 0.25, unit: "h" },
   },
   {
-    id: "review.auto_present_clean", kind: "setting", label: "Skip clean check-ins", section: "Hours", scope: "hours",
+    id: "review.auto_present_clean", kind: "setting", hidden: true, label: "Skip clean check-ins", section: "Hours", scope: "hours",
     keywords: ["auto approve", "auto present", "skip review", "automatic", "clean"],
     intent: "Automatically mark students present when they checked in and out cleanly, so they skip my review queue.",
     store: { json: "review.auto_present_clean" }, default: false, control: on,
@@ -172,10 +172,10 @@ export const REGISTRY = [
     store: { column: "reminder_hour" }, default: 18, control: { type: "time", min: 8, max: 20 },
   },
   {
-    id: "texts.short_notice_minutes", kind: "setting", label: "Short notice", section: "Texts", scope: "texts", dependsOn: "texts",
+    id: "texts.short_notice_minutes", kind: "setting", hidden: true, label: "Short notice", section: "Texts", scope: "texts", dependsOn: "texts",
     keywords: ["last minute", "just before", "heads up", "second reminder", "soon"],
     intent: "Change how many minutes before a shift the last-minute reminder text goes out.",
-    store: { json: "texts.short_notice_minutes" }, default: 30, control: { type: "number", min: 5, max: 240, step: 5, unit: "min", int: true },
+    store: { json: "texts.short_notice_minutes" }, default: 30, control: { type: "number", min: 5, max: 240, step: 5, unit: "min", int: true, before: true },
   },
   {
     id: "texts.quiet_hours", kind: "setting", label: "Quiet hours", section: "Texts", scope: "texts", dependsOn: "texts",
@@ -187,12 +187,12 @@ export const REGISTRY = [
     id: "school.promotion_cutoff_minutes", kind: "setting", label: "Waitlist cutoff", section: "Texts", scope: "texts", dependsOn: "texts",
     keywords: ["promote", "too late to move up", "waitlist promotion", "spot opened", "cutoff"],
     intent: "Change how close to the start of a shift a waitlisted student can still be moved up and texted.",
-    store: { column: "promotion_cutoff_minutes" }, default: 120, control: { type: "number", min: 0, max: 1440, step: 15, unit: "min", int: true },
+    store: { column: "promotion_cutoff_minutes" }, default: 120, control: { type: "number", min: 0, max: 1440, step: 15, unit: "min", int: true, before: true },
   },
 
   // Canvas
   {
-    id: "canvas.points_possible", kind: "setting", label: "Points possible", section: "Canvas", scope: "canvas",
+    id: "canvas.points_possible", kind: "setting", hidden: true, label: "Points possible", section: "Canvas", scope: "canvas",
     keywords: ["out of", "assignment points", "max points", "grade scale", "score"],
     intent: "Change how many points the Canvas hours assignment is worth.",
     store: { json: "canvas.points_possible" }, default: 20, control: { type: "number", min: 1, max: 1000, step: 1, unit: "pts" },
