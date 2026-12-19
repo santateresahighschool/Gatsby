@@ -37,3 +37,7 @@ export const buzz = () => {
     navigator.vibrate?.(12);
   } catch {}
 };
+
+// True inside the app saved to the Home Screen. iOS sets navigator.standalone; everything else answers the media query.
+export const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;

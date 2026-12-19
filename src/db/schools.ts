@@ -1,4 +1,5 @@
 // Starting a school (ADR 0041) and editing its profile (ADR 0054).
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, type Person } from "@/features/auth/session";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
@@ -34,4 +35,18 @@ export async function updateSchoolProfile(name: string, timezone: string): Promi
   const supabase = await createClient();
   const { error } = await untypedRpc<unknown>(supabase as never, "update_school_profile", { p_name: name, p_timezone: timezone });
   return error ? { ok: false, code: code(error) } : { ok: true };
+}
+
+// A school's name by its address, for anyone: the Home Screen manifest is fetched without a session, and a name is public
+// once a school has an address. Only the name column is read, and each answer is kept a minute per server instance.
+const names = new Map<string, { name: string | null; at: number }>();
+export async function getSchoolName(slug: string): Promise<string | null> {
+  const hit = names.get(slug);
+  if (hit && Date.now() - hit.at < 60_000) return hit.name;
+  const { data, error } = await createAdminClient().from("schools").select("name").eq("slug", slug).maybeSingle();
+  // A failed lookup names the app by its address instead, and is not kept.
+  if (error) return null;
+  if (names.size > 500) names.clear();
+  names.set(slug, { name: data?.name ?? null, at: Date.now() });
+  return data?.name ?? null;
 }

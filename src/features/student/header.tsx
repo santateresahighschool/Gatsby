@@ -5,6 +5,7 @@ import { signOut } from "@/features/auth/actions";
 import { cn } from "@/lib/cn";
 import { Sheet } from "@/ui/drawer";
 import { FLUSH_SHEET } from "./fmt";
+import { InstallHint } from "./install-hint";
 import { useViewer } from "./viewer";
 
 export function Header({ title }: { title: string }) {
@@ -12,29 +13,32 @@ export function Header({ title }: { title: string }) {
   const me = useViewer();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
-    <header className="flex items-center justify-between gap-3 px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-6">
-      <h1 className="display min-w-0 break-words hyphens-auto text-[28px] leading-9 max-[259px]:text-[22px] max-[259px]:leading-[28px]">{title}</h1>
-      <button
-        aria-label="Account"
-        onClick={() => setOpen(true)}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 active:opacity-60 min-[900px]:hidden"
-      >
-        {initials}
-      </button>
-      <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
-        <div className="flex flex-col gap-2">
-          <div className="flex min-h-[52px] items-center justify-between rounded-sheet bg-panel px-4 py-3">
-            <span className="min-w-0 break-words font-medium">{me.name}</span>
-            {me.grade && <span className="num shrink-0 pl-3 whitespace-nowrap text-ink-2">Grade {me.grade}</span>}
+    <>
+      <header className="flex items-center justify-between gap-3 px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-1 min-[900px]:pt-6">
+        <h1 className="display min-w-0 break-words hyphens-auto text-[28px] leading-9 max-[259px]:text-[22px] max-[259px]:leading-[28px]">{title}</h1>
+        <button
+          aria-label="Account"
+          onClick={() => setOpen(true)}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 active:opacity-60 min-[900px]:hidden"
+        >
+          {initials}
+        </button>
+        <Sheet open={open} onOpenChange={setOpen} title="Account" className={FLUSH_SHEET}>
+          <div className="flex flex-col gap-2">
+            <div className="flex min-h-[52px] items-center justify-between rounded-sheet bg-panel px-4 py-3">
+              <span className="min-w-0 break-words font-medium">{me.name}</span>
+              {me.grade && <span className="num shrink-0 pl-3 whitespace-nowrap text-ink-2">Grade {me.grade}</span>}
+            </div>
+            <form action={signOut}>
+              <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
+                Sign out
+              </button>
+            </form>
           </div>
-          <form action={signOut}>
-            <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
-              Sign out
-            </button>
-          </form>
-        </div>
-      </Sheet>
-    </header>
+        </Sheet>
+      </header>
+      <InstallHint />
+    </>
   );
 }
 

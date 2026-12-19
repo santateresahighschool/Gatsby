@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { RESERVED_SLUGS, addressUrl, cookieDomain, guessSchoolName, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
+import { RESERVED_SLUGS, addressUrl, appLabel, cookieDomain, guessSchoolName, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
 
 test("a slug is 2 to 20 lowercase letters, digits and single inner hyphens", () => {
   for (const ok of ["sths", "lhs", "ab", "a1", "santa-teresa", "a".repeat(20), "mv-2"]) assert.equal(isValidSlug(ok), true, ok);
@@ -79,4 +79,11 @@ test("a school's name is guessed from its email domain, or not at all", () => {
   assert.equal(guessSchoolName("hs.org"), "");
   assert.equal(guessSchoolName("a1.org"), "");
   assert.equal(guessSchoolName(""), "");
+});
+
+test("a Home Screen label keeps a short school name and shortens a long one to its address", () => {
+  assert.equal(appLabel("Lincoln High", "lhs"), "Lincoln High");
+  assert.equal(appLabel("Lincoln High School", "lhs"), "LHS");
+  assert.equal(appLabel("  ", "lhs"), "LHS");
+  assert.equal(appLabel(null, "lhs"), "LHS");
 });
