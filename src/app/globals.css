@@ -291,8 +291,9 @@
   0%, 76% { opacity: 1; }
   94%, 100% { opacity: 0; }
 }
-/* The splash (src/ui/splash.tsx) builds the mark once and holds it whole, then the overlay fades. */
+/* The splash (src/ui/splash.tsx) builds the mark once in 300ms, then the overlay fades as soon as the app is ready. */
 .mark-once .mark-q {
+  animation-duration: 600ms; /* the fourth quarter lands at 300ms, the splash's floor */
   animation-iteration-count: 1;
   animation-fill-mode: forwards;
 }
