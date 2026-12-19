@@ -135,10 +135,10 @@ function Deck({ queue, done, onDecide }: { queue: SignupRow[]; done: number; onD
       </div>
       <div className="flex items-center gap-2 max-[899px]:hidden">
         <Button variant="outline" size="md" onClick={() => onDecide("absent")}>
-          Absent <Kbd>A</Kbd>
+          Absent <Kbd className="max-[899px]:hidden">A</Kbd>
         </Button>
         <Button variant="primary" size="md" onClick={() => onDecide("present")}>
-          Present <Kbd className="border-white/30 bg-transparent text-white/80">D</Kbd>
+          Present <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">D</Kbd>
         </Button>
       </div>
     </div>
@@ -206,7 +206,7 @@ function Grid({
       </div>
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2">
         <Button variant="primary" size="md" onClick={onConfirm} disabled={!decided}>
-          Confirm {decided} <Kbd className="border-white/30 bg-transparent text-white/80">⌘↵</Kbd>
+          Confirm {decided} <Kbd className="border-white/30 bg-transparent text-white/80 max-[899px]:hidden">⌘↵</Kbd>
         </Button>
       </div>
     </>

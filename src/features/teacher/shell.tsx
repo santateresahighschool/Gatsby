@@ -249,7 +249,7 @@ function TabBar() {
           { label: "More", Icon: Ellipsis, on: inMore, onClick: () => setMore(true) },
         ]}
       />
-      <Sheet open={more} onOpenChange={setMore} title="More">
+      <Sheet flush open={more} onOpenChange={setMore} title="More">
         <div className="flex flex-col">
           <Link href="/teacher/students" onClick={close} className={link}><Users size={20} strokeWidth={1.5} className="text-ink-3" />Students</Link>
           <Link href="/teacher/paper" onClick={close} className={link}><FileScan size={20} strokeWidth={1.5} className="text-ink-3" />Paper</Link>

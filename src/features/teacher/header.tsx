@@ -20,7 +20,9 @@ export function ViewHeader({
   filters,
   display,
   switcher,
+  desktopOnly,
 }: {
+  desktopOnly?: boolean;
   crumbs: Crumb[];
   filters?: React.ReactNode;
   display?: React.ReactNode;
@@ -72,7 +74,7 @@ export function ViewHeader({
           );
         })}
       </nav>
-      <div className="flex items-center gap-1.5 max-[899px]:order-6 max-[899px]:flex-wrap max-[899px]:gap-2 empty:hidden">{filters}</div>
+      <div className={cn("flex items-center gap-1.5 max-[899px]:order-6 max-[899px]:flex-wrap max-[899px]:gap-2 empty:hidden", desktopOnly && "max-[899px]:hidden")}>{filters}</div>
       <div className="ml-auto flex items-center gap-2 max-[899px]:contents">
         <span className="max-[899px]:order-2">
           <SyncStatus phone />
@@ -95,7 +97,7 @@ export function ViewHeader({
             <Plus size={22} strokeWidth={1.75} />
           </button>
         </span>
-        {(switcher || filters) && <span aria-hidden className="hidden max-[899px]:order-4 max-[899px]:block max-[899px]:basis-full" />}
+        {(switcher || (filters && !desktopOnly)) && <span aria-hidden className="hidden max-[899px]:order-4 max-[899px]:block max-[899px]:basis-full" />}
       </div>
     </header>
   );

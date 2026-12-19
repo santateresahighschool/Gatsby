@@ -1,5 +1,6 @@
 "use client";
 
+import { touchFirst } from "@/lib/keyboard-inset";
 import { useState } from "react";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
@@ -63,7 +64,7 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
         onChange={setMode}
       />
       <input
-        autoFocus
+        autoFocus={!touchFirst()}
         type="number"
         step="any"
         value={value}
@@ -85,7 +86,7 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
         </span>
         <Button type="submit" variant="primary" size="md" disabled={!valid}>
           Save
-          <Kbd className="border-white/25 bg-transparent text-white/70">⌘↵</Kbd>
+          <Kbd className="border-white/25 bg-transparent text-white/70 max-[899px]:hidden">⌘↵</Kbd>
         </Button>
       </div>
     </form>
