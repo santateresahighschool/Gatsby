@@ -6,8 +6,8 @@ export function publicHost(host: string): boolean {
   return !/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(host) && !host.split(".").includes("");
 }
 
-// Where the doc page that explains why Gatsby asks for a token lives.
-export const WHY_TOKEN_HREF = "/guides/service-hours-canvas-grade";
+// The docs section that explains why Gatsby asks for a token (ADR 0066).
+export const WHY_TOKEN_HREF = "/docs/connect-canvas#why-a-token";
 
 export const TOKENS_OFF_MAIL = "mailto:hello@antiwhisper.com?subject=Canvas%20grade%20file%20instead%20of%20a%20token";
 
