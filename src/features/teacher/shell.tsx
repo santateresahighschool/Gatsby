@@ -21,6 +21,7 @@ import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
 import { PillBar } from "@/ui/pill-bar";
 import { SwipeBack } from "./swipe-back";
+import { ClipCorner } from "@/features/onboarding/clip-corner";
 import { Tour } from "@/features/onboarding/tour";
 import { closeTopLayer, layerOpen, useHotkeys } from "./use-hotkeys";
 
@@ -43,6 +44,7 @@ export function TeacherShell({ children, clubName, tz, personId, ...data }: Prop
         {personId && (
           <Suspense fallback={null}>
             <Tour personId={personId} />
+            <ClipCorner personId={personId} />
           </Suspense>
         )}
         <LiveToast />

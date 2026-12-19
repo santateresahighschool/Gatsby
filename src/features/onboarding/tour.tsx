@@ -6,6 +6,8 @@ import { toast } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { layerOpen } from "@/features/teacher/use-hotkeys";
 import { useTeacher } from "@/features/teacher/store";
+import { ClipVideo, useClipClaim } from "./clip-corner";
+import { clipFor } from "./clips";
 import { TOUR_STEPS, deviceOf, isStray, shouldStart, stepKey, targetsFor, tourKey } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
@@ -130,6 +132,8 @@ export function Tour({ personId }: { personId: string }) {
   }, [personId]);
 
   const step = i === null ? null : TOUR_STEPS[i];
+  const stepClip = clipFor(step?.clip);
+  useClipClaim("tour", 2, step && !paused && !settling ? step.clip : null);
 
   const measure = useCallback(() => {
     if (!step) return;
@@ -210,7 +214,8 @@ export function Tour({ personId }: { personId: string }) {
       const target = findTarget(targetsFor(step));
       const route = "route" in step.done ? step.done.route : null;
       const hit = {
-        inTour: !!(card.current?.contains(el) || pill.current?.contains(el)),
+        // The corner clip belongs to the tour: pressing its buttons is not a stray click.
+        inTour: !!(card.current?.contains(el) || pill.current?.contains(el) || el.closest("[data-clip]")),
         onTarget: !!(target?.contains(el) || (route && el.closest(`a[href="${route}"]`))),
         onTask: !!(step.allow && el.closest(step.allow) && (step.allow !== "button" || /new shift/i.test(`${el.closest("button")?.textContent} ${el.closest("button")?.getAttribute("aria-label")}`))),
       };
@@ -264,6 +269,7 @@ export function Tour({ personId }: { personId: string }) {
         className="enter-fade fixed z-[61] rounded-sheet border border-line bg-bg p-4 shadow-[0_16px_48px_oklch(0_0_0/0.12)]"
         style={{ width: Math.min(CARD, window.innerWidth - 32), top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
       >
+        {phone && stepClip && <ClipVideo key={stepClip.key} clip={stepClip} className="mb-3" />}
         <p className="text-[15px] leading-snug text-ink md:text-[13px]">{phone && step.phoneLine ? step.phoneLine : step.line}</p>
         <div className="mt-4 flex items-center gap-2">
           <span className="num text-[13px] text-ink-3 md:text-[12px]">{i + 1} of {TOUR_STEPS.length}</span>
