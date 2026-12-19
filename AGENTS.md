@@ -81,13 +81,14 @@ Each rule is one line a builder follows and a reviewer checks. The tag says how 
 
 ## Run locally
 
-Every worktree's `.env.local` is a copy of the one in `~/gatsby` and points at the production database, so `npm run dev` with it reads and writes real student data. Never run the app, a script or a test against it; point a local run at a local Supabase first.
+Every worktree's `.env.local` is a copy of the one in `~/gatsby` and points at the production database, so `npm run dev` with it reads and writes real student data. Never run the app, a script or a test against it. Local runs use the gatsby-staging cloud project instead (ADR 0071), and nothing here needs Docker.
 
-1. `supabase init` in the worktree if it has no `supabase/config.toml` (it is not committed), and give it a unique `project_id` and ports outside 54321 to 54329 so it cannot collide with another worktree's stack. Set `[auth] site_url` to the dev server's address and keep `[auth.email] otp_length = 6`.
-2. `supabase start`, then `supabase db reset`, which applies every migration in filename order and then `supabase/seed.sql`. A reset that fails with a duplicate `schema_migrations_pkey` means two migration files share a version; rename the newer one to the next free timestamp in its range.
-3. Write a `.env.local` for the local run with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `supabase status`, and `SUPABASE_SERVICE_ROLE_KEY` likewise; leave out `SUPABASE_DB_PASSWORD`, `TEXTBELT_KEY`, `CANVAS_TOKEN` and `RESEND_API_KEY`, so no text, grade or email can leave the machine.
-4. `npm run dev -- -p <port>` and sign in with the email code: the local mail catcher (Inbucket or Mailpit, the `[local_smtp]` port in `config.toml`) shows the six-digit code. If the default email shows only a link, add a `[auth.email.template.magic_link]` whose body prints `{{ .Token }}`.
-5. The seeded school accepts `students.sths.example` and `students.esuhsd.org` for students and `sths.example` and `esuhsd.org` for staff, so a roster email from the seed signs in as its role. Use only made-up addresses at those domains; nothing is ever sent from a local run.
+1. `bash supabase/staging.sh` brings staging up to your checkout's migrations; it needs `GATSBY_STAGING_DB_URL` from `~/.zshenv` and refuses any database not marked `gatsby-staging`. A run that stops on a version clash means two migration files share a timestamp; rename yours to the next free one in its range.
+2. `bash supabase/tests/run-sql.sh [files]` runs the SQL tests (all of them by default) against staging after step 1. Each test rolls back or deletes what it made, and a new test must do the same.
+3. For a database-backed walk, write a `.env.local` with `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set from `GATSBY_STAGING_SUPABASE_URL`, `GATSBY_STAGING_ANON_KEY` and `GATSBY_STAGING_SERVICE_ROLE_KEY` in `~/.zshenv`, and leave out `SUPABASE_DB_PASSWORD`, `TEXTBELT_KEY`, `CANVAS_TOKEN` and `RESEND_API_KEY`, so no text, grade or email can leave staging. Then `npm run dev -- -p <port>`.
+4. Sign in without email by asking the auth admin API for a code: `auth.admin.generateLink({ type: 'magiclink', email })` with the staging service key returns `properties.email_otp`, which the six-digit sign-in screen accepts. Staging's own mailer is never used.
+5. The seeded school accepts `students.sths.example` and `students.esuhsd.org` for students and `sths.example` and `esuhsd.org` for staff, so a roster email from the seed signs in as its role. Use only made-up addresses at those domains.
+6. Staging is shared: build your own fixtures with unique addresses, never truncate, and leave `bash supabase/staging.sh --reset` (which rebuilds everything from the checkout it runs in, the lead's on main, plus the seed) to the lead.
 
 ## Prod migrations and deploy
 
@@ -100,7 +101,7 @@ Vercel is not connected to git, so a merge to main changes nothing live until so
 5. Deploy with `vercel deploy --prod --yes` from `~/gatsby`, and confirm with `vercel inspect https://ourgatsby.com` that the deployment is Ready.
 6. Live-check `/` and `/sign-in` (200), `/kiosk` (redirects to sign-in when signed out) and `/c/000000` (answers, no 5xx) on https://ourgatsby.com.
 
-SQL tests run only on a scratch container (`supabase/tests/run-sql.sh` on a spare port), never against prod. A migration that touches cron, grants or RLS is applied before the deploy that depends on it, and a deploy whose migrations failed is not run.
+SQL tests run only on gatsby-staging or CI's throwaway container (`supabase/tests/run-sql.sh`), never against prod. A migration that touches cron, grants or RLS is applied before the deploy that depends on it, and a deploy whose migrations failed is not run.
 
 ## Workflow
 
