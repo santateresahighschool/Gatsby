@@ -61,7 +61,7 @@ test("every scan failure the database can return has its own plain line", () => 
 
 test("a failed scan after a finished shift shows the error, not a checkout", () => {
   const r = resolveCheckIn({ r: "error:not_signed_up", visit: closed, live: "Bake sale" });
-  assert.deepEqual(r, { kind: "error", message: "Not on this shift. Ask at the door.", retry: false, live: "Bake sale" });
+  assert.deepEqual(r, { kind: "error", message: "Not on this shift. Ask your adviser.", retry: false, live: "Bake sale" });
   assert.equal(resolveCheckIn({ r: "error:wrong_room", visit: closed }).kind, "error");
   // A plain visit or a successful scan still shows the checkout, and so does a repeat of the code that did the checkout.
   assert.equal(resolveCheckIn({ visit: closed }).kind, "out");
