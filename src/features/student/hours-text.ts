@@ -9,7 +9,13 @@ export function fmtHoursMinutes(n: number) {
   return m === 0 ? `${h} h` : `${h} h ${m} m`;
 }
 
-// What a student types for hours: "1.5", "1,5" (decimal comma), "1:30", "1h30", "1 h 30 m", "90m". Returns null when it is not a positive amount.
+// The whole hours and leftover minutes of an amount, for a headline that sets the units small.
+export function hoursParts(n: number) {
+  const total = Math.round(n * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
+}
+
+// What a student types for hours: "1.5", "1,5" (decimal comma), "1:30", "1h30", "1 h 30 m", "90m". A bare whole number over 24, up to 600, is minutes ("45"). Returns null when it is not a positive amount.
 export function parseHours(text: string): number | null {
   const s = text.trim().toLowerCase().replace(/\s+/g, "").replace(/^(\d+),(\d+)$/, "$1.$2");
   let n: number;
@@ -17,21 +23,20 @@ export function parseHours(text: string): number | null {
   if ((m = s.match(/^(\d{1,2}):(\d{1,2})$/))) n = Number(m[1]) + Number(m[2]) / 60;
   else if ((m = s.match(/^(\d+(?:\.\d+)?)h(?:ours?|rs?)?(?:(\d+)m?(?:in(?:utes?)?)?)?$/))) n = Number(m[1]) + Number(m[2] ?? 0) / 60;
   else if ((m = s.match(/^(\d+)m(?:in(?:utes?)?)?$/))) n = Number(m[1]) / 60;
+  else if (/^\d+$/.test(s) && Number(s) > 24 && Number(s) <= 600) n = Number(s) / 60;
   else if (/^\d*\.?\d+$/.test(s)) n = Number(s);
   else return null;
   return n > 0 && n <= 24 ? Math.round(n * 100) / 100 : null;
 }
-
-const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 // The line under the progress bar: what is left, and how much of it booked shifts already cover. Booked is the length of confirmed upcoming shifts.
 export function goalLines(total: number, goal: number, booked: number): string[] {
   if (goal <= 0) return [];
   if (total >= goal) return ["Goal reached"];
   const left = goal - total;
-  if (booked <= 0) return [`${one(left)} h to go`];
+  if (booked <= 0) return [`${fmtHoursMinutes(left)} to go`];
   const gap = left - booked;
-  return [`${one(left)} h to go`, gap > 0 ? `${one(booked)} h booked, ${one(gap)} h still to find` : `${one(booked)} h booked, enough to reach your goal`];
+  return [`${fmtHoursMinutes(left)} to go`, gap > 0 ? `${fmtHoursMinutes(booked)} booked, ${fmtHoursMinutes(gap)} still to find` : `${fmtHoursMinutes(booked)} booked, enough to reach your goal`];
 }
 
 // Why a row is still Waiting: a request goes to the teacher, a shift with a check-out is being counted, a shift without one has no check-out.
