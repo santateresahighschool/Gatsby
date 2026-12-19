@@ -5297,6 +5297,7 @@ export type Database = {
       }
       kiosk_codes: { Args: { p_shift_id: string }; Returns: Json }
       rotate_kiosk_code: { Args: { p_shift_id: string }; Returns: Json }
+      set_kiosk_paused: { Args: { p_shift_id: string; p_paused: boolean }; Returns: Json }
       kiosk_code: {
         Args: { p_shift_id: string }
         Returns: {

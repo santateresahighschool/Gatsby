@@ -67,6 +67,8 @@ export type KioskCodes = {
   opensAt: string;
   startsAt: string;
   endsAt: string;
+  /** A teacher paused check-in: the screen gets no codes until it is resumed. */
+  paused?: boolean;
   codes: { code: string; from: string; until: string }[];
 };
 export type KioskLive = KioskCodes & { here: number; out: number; expected: number; recent: string[] };

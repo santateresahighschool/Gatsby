@@ -26,6 +26,15 @@ test("the round trip is split, so a slow reply moves the clock by half its delay
   assert.equal(p.offset, 0);
 });
 
+test("a paused shift reads as paused while open, and still ends on time", () => {
+  const paused = prepare({ ...payload(T), paused: true, codes: [] }, T, T);
+  assert.equal(phase(paused, T + 60_000), "paused");
+  assert.equal(phase(paused, T - 20 * 60_000), "early");
+  assert.equal(phase(paused, T + 3 * 3600_000), "ended");
+  assert.equal(currentCode(paused, T + 60_000), null);
+  assert.equal(phase(prepare(payload(T), T, T), T + 60_000), "open");
+});
+
 test("codes change on the dot from what is prepared, with no fetch", () => {
   const p = prepare(payload(T), T, T);
   assert.equal(currentCode(p, T + 29_999)?.code, "c0");

@@ -5,15 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ShiftWithCounts } from "@/db/types";
 import { Glyph, type GlyphState } from "@/ui/glyph";
-import { ExternalLink } from "lucide-react";
 import { Kbd } from "@/ui/kbd";
-import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
 import { range, weekdayShort } from "@/lib/time";
 import { GroupHeader } from "./group";
 import { Empty, ViewHeader } from "./header";
 import { useTeacher } from "./store";
 import { useHotkeys } from "./use-hotkeys";
+import { KioskLink, LiveCells } from "./live-cells";
 import { SetupChecklist, WaitingRow, type Setup } from "./setup-checklist";
 import { useListNav } from "./use-list-nav";
 import { Tour } from "@/features/onboarding/tour";
@@ -82,7 +81,7 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                   key={s.id}
                   data-row={s.id}
                   onMouseDown={() => nav.setCurrent(s.id)}
-                  className="group/row relative grid h-8 grid-cols-[14px_136px_minmax(0,1.3fr)_minmax(0,1fr)_112px_64px_48px] items-center gap-3 pr-4 pl-8 hover:bg-panel [&>svg:first-of-type]:ml-0.5 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[14px_minmax(0,1fr)_auto] max-[899px]:gap-x-2 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
+                  className="group/row relative grid h-8 grid-cols-[14px_136px_minmax(0,1.3fr)_minmax(0,1fr)_136px_64px_48px] items-center gap-3 pr-4 pl-8 hover:bg-panel [&>svg:first-of-type]:ml-0.5 max-[899px]:h-auto max-[899px]:min-h-14 max-[899px]:grid-cols-[14px_minmax(0,1fr)_auto] max-[899px]:gap-x-2 max-[899px]:gap-y-0 max-[899px]:py-2 max-[899px]:text-[16px]"
                 >
                   {nav.current === s.id && <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
                   <Glyph state={glyphFor(s, g.id)} />
@@ -95,27 +94,16 @@ export function TodayView({ alerts, setup, personId }: { alerts?: React.ReactNod
                     {s.title}
                   </Link>
                   <span className="truncate text-ink-3 max-[899px]:hidden">{s.location}</span>
-                  <span className="flex items-center justify-end whitespace-nowrap max-[899px]:hidden">
-                    {nav.current === s.id && g.id !== "live" ? (
-                      <Kbd>↵</Kbd>
-                    ) : (
-                      g.id !== "done" && g.id !== "soon" && (
-                        <Link
-                          href={`/kiosk/${s.id}`}
-                          target="_blank"
-                          rel="noopener"
-                          className={cn(
-                            "relative z-10 flex items-center gap-1 rounded-control px-2 text-[12px] text-ink-2 hover:bg-line hover:text-ink",
-                            g.id === "live" ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100",
-                          )}
-                        >
-                          Open kiosk
-                          <ExternalLink size={11} strokeWidth={1.5} className="text-ink-3" />
-                        </Link>
-                      )
-                    )}
-                  </span>
-                  <span className="num text-right text-ink-2 max-[899px]:hidden">{g.id === "live" ? `${s.checkedIn} here` : ""}</span>
+                  {g.id === "live" ? (
+                    <LiveCells shiftId={s.id} here={s.checkedIn} />
+                  ) : (
+                    <>
+                      <span className="flex items-center justify-end whitespace-nowrap max-[899px]:hidden">
+                        {nav.current === s.id ? <Kbd>↵</Kbd> : g.id === "later" && <KioskLink shiftId={s.id} className="opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100" />}
+                      </span>
+                      <span className="max-[899px]:hidden" />
+                    </>
+                  )}
                   <span className="num text-right text-ink-2 max-[899px]:col-start-3 max-[899px]:row-span-2 max-[899px]:row-start-1 max-[899px]:self-center">
                     {s.filled}/{s.capacity}
                   </span>
