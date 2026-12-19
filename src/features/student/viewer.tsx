@@ -2,7 +2,8 @@
 
 import { createContext, useContext } from "react";
 
-export type Me = { name: string; grade: number | null; hideOnBoard?: boolean };
+// `place` is the muted school, period and groups line, only for students.
+export type Me = { name: string; grade: number | null; hideOnBoard?: boolean; place?: string };
 
 const ViewerContext = createContext<Me>({ name: "", grade: null });
 

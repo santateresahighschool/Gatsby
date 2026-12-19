@@ -2,6 +2,7 @@
 import "server-only";
 import { cache } from "react";
 import { getMe, requirePerson } from "@/features/auth/session";
+import { untypedRpc } from "@/features/auth/untyped-rpc";
 import type { NextShift, Visit } from "@/features/student/check-in-result";
 import { createClient } from "@/lib/supabase/server";
 import { clock, local } from "@/lib/time";
@@ -12,6 +13,21 @@ const me = cache(async () => {
   if (!school) throw new Error("school_not_found");
   return { person, supabase, school };
 });
+
+// The class period and live groups I picked at join, as the one line the Account sheet shows. Students read only their own rows.
+export const getMyGroups = cache(async (): Promise<string[]> => {
+  const { person, supabase } = await me();
+  const { data } = await supabase.from("group_members" as never).select("groups(name, archived_at)").eq("person_id", person.id).limit(20);
+  const rows = (data ?? []) as unknown as { groups: { name: string; archived_at: string | null } | null }[];
+  return rows.flatMap((r) => (r.groups && !r.groups.archived_at ? [r.groups.name] : [])).sort((a, b) => a.localeCompare(b));
+});
+
+// Fixes my own grade through set_my_grade, which only ever touches my row.
+export async function setMyGrade(grade: number): Promise<{ ok: true } | { ok: false; code: string }> {
+  const { supabase } = await me();
+  const r = await untypedRpc<number>(supabase as never, "set_my_grade", { p_grade: grade });
+  return r.error ? { ok: false, code: (r.error as { message?: string }).message ?? "error" } : { ok: true };
+}
 
 type Joined = { shifts: { id?: string; starts_at: string; ends_at: string; events: { title: string; location: string } | null } | null };
 
