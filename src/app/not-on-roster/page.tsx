@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { landing } from "@/features/auth/claim";
+import { getMe } from "@/features/auth/session";
 import { signOut } from "@/features/auth/actions";
 import { Wordmark } from "@/ui/wordmark";
 import { isWebmailEmail, listSchoolChoices } from "@/features/auth/schools";
@@ -22,6 +25,11 @@ export default async function Page({
   searchParams: Promise<{ why?: string }>;
 }) {
   const { why = "" } = await searchParams;
+  // A stale tab or the back button can bring someone who is already on the roster here; they belong on their home, not on the new-person fork.
+  if ((await getMe())?.person.status === "active") {
+    const home = await landing();
+    if (!home.includes("/not-on-roster")) redirect(home);
+  }
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";
