@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { signOut } from "@/features/auth/actions";
+import { useFlag } from "@/features/settings/use-flags";
 import { cn } from "@/lib/cn";
 import { Sheet } from "@/ui/drawer";
+import { Switch } from "@/ui/switch";
+import { toast } from "@/ui/toast";
+import { setBoardHidden } from "./actions";
 import { FLUSH_SHEET } from "./fmt";
 import { InstallHint } from "./install-hint";
 import { useViewer } from "./viewer";
@@ -12,6 +16,16 @@ import { useViewer } from "./viewer";
 export function Header({ title, install }: { title: string; install?: boolean }) {
   const [open, setOpen] = useState(false);
   const me = useViewer();
+  const board = useFlag("leaderboard") && !!install;
+  const [hidden, setHidden] = useState(me.hideOnBoard ?? false);
+  const hide = async (v: boolean) => {
+    setHidden(v);
+    const r = await setBoardHidden(v).catch(() => ({ ok: false }));
+    if (!r.ok) {
+      setHidden(!v);
+      toast("Couldn't save that. Try again.");
+    }
+  };
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
     <>
@@ -30,6 +44,12 @@ export function Header({ title, install }: { title: string; install?: boolean })
               <span className="min-w-0 break-words font-medium">{me.name}</span>
               {me.grade && <span className="num shrink-0 pl-3 whitespace-nowrap text-ink-2">Grade {me.grade}</span>}
             </div>
+            {board && (
+              <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-sheet bg-panel px-4 py-3">
+                <span>Show me on the Leaderboard</span>
+                <Switch checked={!hidden} onChange={(v) => hide(!v)} label="Show me on the Leaderboard" />
+              </div>
+            )}
             <form action={signOut}>
               <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
                 Sign out

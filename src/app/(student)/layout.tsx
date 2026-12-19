@@ -15,6 +15,8 @@ export default async function StudentLayout({ children }: { children: React.Reac
   await requireStudent();
   const me = await getMe();
   const who = { school: me?.school?.name ?? "", name: me?.person.full_name ?? "", grade: me?.person.grade ?? null };
+  // The column is newer than the generated types.
+  const hideOnBoard = (me?.person as { hide_on_board?: boolean } | undefined)?.hide_on_board === true;
   // Accounts made before names were asked for carry their email as a name; ask once, on this open.
   const needsName = !!me && me.person.full_name.trim().toLowerCase() === me.person.email;
   const suggestion = needsName ? await getSignInName() : "";
@@ -22,19 +24,19 @@ export default async function StudentLayout({ children }: { children: React.Reac
     <>
       <Splash />
       <Suspense fallback={<StudentShell {...who} canScan={false} loading />}>
-        <Frame who={who}>{children}</Frame>
+        <Frame who={who} hideOnBoard={hideOnBoard}>{children}</Frame>
       </Suspense>
       {needsName && <NamePrompt suggestion={suggestion} />}
     </>
   );
 }
 
-async function Frame({ who, children }: { who: { school: string; name: string; grade: number | null }; children: React.ReactNode }) {
+async function Frame({ who, hideOnBoard, children }: { who: { school: string; name: string; grade: number | null }; hideOnBoard: boolean; children: React.ReactNode }) {
   const [live, me, flags, tz] = await Promise.all([getMyLiveShift(), getViewer(), getMyFlags(), getTimezone()]);
   return (
     <SchoolClockProvider tz={tz}>
     <FlagsProvider initial={flags} canWrite={false}>
-      <ViewerProvider value={{ name: me.name, grade: me.grade }}>
+      <ViewerProvider value={{ name: me.name, grade: me.grade, hideOnBoard }}>
         <StudentShell {...who} canScan={!!live}>
           {children}
         </StudentShell>
