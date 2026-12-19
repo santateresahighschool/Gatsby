@@ -16,8 +16,8 @@ type Mode = "set" | "add";
 const field = "w-full rounded-control border border-line bg-bg px-3 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent h-9 max-[899px]:h-11 max-[899px]:text-[16px]";
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-// The card's More sheet: set what this shift is worth, or add on top, with a reason the student reads. It stages a change on the
-// card; nothing is written until the whole deck is confirmed, and Back or a new swipe never loses it.
+// The hours sheet for one row (Deck's More, or the hours on a List row or Grid chip): set what this shift is worth, or add on top, with a reason the student reads. It stages a change on the
+// row; nothing is written until the whole queue is confirmed, and only a present mark carries it, and Back or a new swipe never loses it.
 export function HoursSheet({ row, tweak, onClose, onSave }: { row?: SignupRow; tweak?: Tweak; onClose: () => void; onSave: (t?: Tweak) => void }) {
   return (
     <Dialog open={!!row} onOpenChange={(o) => !o && onClose()} title="Hours for this shift" sheet top="22vh" className="teacher w-[min(420px,calc(100vw-32px))]">
