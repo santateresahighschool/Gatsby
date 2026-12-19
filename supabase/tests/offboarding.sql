@@ -120,6 +120,7 @@ begin
   values (sh2, o, 'confirmed', 'active', 'present', s, now() - interval '4 days', t, 'both fine') returning id into go;
   insert into public.signups (shift_id, person_id, slot, state, removed_by, removed_at, removed_reason)
   values (sh, t2, 'waitlist', 'removed', s, now(), 'test');
+  insert into public.shift_assignments (school_id, shift_id, person_id, assigned_by) values (sc, sh, s, t);
   update public.people set officer_by = t, officer_since = now() where id = o;
   perform pg_temp.put(p_slug || ':gs', gs::text);
   perform pg_temp.put(p_slug || ':go', go::text);

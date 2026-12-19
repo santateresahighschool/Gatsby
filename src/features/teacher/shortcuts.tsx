@@ -29,6 +29,7 @@ const sections = (mod: string): { title: string; rows: [string, string[]][] }[] 
       ["Open", ["Enter"]],
       ["Mark present", ["A"]],
       ["Mark absent", ["N"]],
+      ["Assign people to a shift", ["I"]],
       ["Search", ["/"]],
     ],
   },

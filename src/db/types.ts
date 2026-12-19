@@ -114,3 +114,9 @@ export type JoinProfile = { period?: number | null; groupIds?: string[] };
 // that nobody has signed in with yet, and waiting is someone who asked to join and needs approval.
 export type StaffRow = { id: string; name: string; email: string; state: "admin" | "joined" | "listed" | "waiting" };
 export type PendingMember = { id: string; name: string; email: string; role: "student" | "staff"; grade: number | null };
+
+// Assigning people to a shift (onb3 ask D): the admin asks, the person answers Yes, No or Maybe.
+export type AssignAnswer = "pending" | "yes" | "no" | "maybe";
+export type Assigned = { id: string; personId: string; name: string; role: "student" | "staff"; grade: number | null; answer: AssignAnswer; answeredAt: string | null; via: "app" | "text" | null };
+export type Assignable = { personId: string; name: string; role: "student" | "staff"; grade: number | null; answer: AssignAnswer | null };
+export type MyAssignment = { id: string; shiftId: string; title: string; location: string; startsAt: string; endsAt: string; answer: AssignAnswer; assignedBy: string };

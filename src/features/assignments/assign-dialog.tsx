@@ -1,0 +1,196 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { Assignable, Assigned, ShiftWithCounts } from "@/db/types";
+import { touchFirst } from "@/lib/keyboard-inset";
+import { cn } from "@/lib/cn";
+import { useSchoolClock } from "@/lib/school-clock";
+import { dayShort, range } from "@/lib/time";
+import { write } from "@/lib/write";
+import { Button } from "@/ui/button";
+import { Dialog } from "@/ui/dialog";
+import { GradeChip } from "@/ui/grade-chip";
+import { useTeacher } from "@/features/teacher/store";
+import { assign, loadRoster, unassign } from "./actions";
+import { AnswerChip } from "./answer-chip";
+import { tally } from "./tally";
+
+const field = "h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-3 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent";
+const GRADES = [9, 10, 11, 12];
+
+// Ask people to take a shift. With no shift given it first asks which one; then it lists who can be asked, with what each already said.
+export function AssignDialog({ open, shiftId, onPick, onClose }: { open: boolean; shiftId: string; onPick: (id: string) => void; onClose: () => void }) {
+  const t = useTeacher();
+  const sc = useSchoolClock();
+  const shift = t.shifts.find((s) => s.id === shiftId);
+  const upcoming = useMemo(() => t.shifts.filter((s) => !sc.isPast(s.date, s.end)), [t.shifts, sc]);
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Assign people" sheet top="10vh" className="w-[460px]">
+      {shift ? <Roster key={shift.id} shift={shift} onClose={onClose} /> : <ShiftList shifts={upcoming} onPick={onPick} />}
+    </Dialog>
+  );
+}
+
+function ShiftList({ shifts, onPick }: { shifts: ShiftWithCounts[]; onPick: (id: string) => void }) {
+  return (
+    <div className="scroll-y flex max-h-80 flex-col p-1.5">
+      <p className="px-2 pt-2 pb-1.5 text-[13px] font-medium text-ink-2 max-[899px]:text-[15px]">Which shift?</p>
+      {shifts.length === 0 && <p className="px-2 py-6 text-ink-3">No upcoming shifts. Press C to make one.</p>}
+      {shifts.map((s) => (
+        <button key={s.id} onClick={() => onPick(s.id)} className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]">
+          <span className="truncate">{s.title}</span>
+          <span className="num shrink-0 text-ink-3">
+            {dayShort(s.date)} {range(s.start, s.end)}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Roster({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => void }) {
+  const [assigned, setAssigned] = useState<Assigned[] | null>(null);
+  const [people, setPeople] = useState<Assignable[]>([]);
+  const [error, setError] = useState("");
+  const [q, setQ] = useState("");
+  const [grade, setGrade] = useState<number | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+
+  const refresh = useCallback(async () => {
+    const r = await loadRoster(shift.id);
+    if (!r.ok) return setError(r.error);
+    setError("");
+    setAssigned(r.assigned);
+    setPeople(r.people);
+  }, [shift.id]);
+  useEffect(() => {
+    // Fetch once per shift; the roster is the server's answer, never a cache of it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refresh();
+  }, [refresh]);
+
+  const asked = useMemo(() => new Map((assigned ?? []).map((a) => [a.personId, a])), [assigned]);
+  const rows = useMemo(() => {
+    const n = q.trim().toLowerCase();
+    const list = people.filter((p) => (!n || p.name.toLowerCase().includes(n)) && (!grade || p.grade === grade));
+    return [...list.filter((p) => asked.has(p.personId)), ...list.filter((p) => !asked.has(p.personId))];
+  }, [people, q, grade, asked]);
+  const free = rows.filter((p) => !asked.has(p.personId));
+  const allPicked = free.length > 0 && free.every((p) => picked.has(p.personId));
+
+  const toggle = (id: string) => setPicked((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])));
+
+  function send() {
+    const who = people.filter((p) => picked.has(p.personId));
+    if (!who.length) return;
+    const ids = who.map((p) => p.personId);
+    let made: string[] = [];
+    setPicked(new Set());
+    void write({
+      label: `Asked ${who.length === 1 ? who[0].name : `${who.length} people`} to take ${shift.title}`,
+      key: `assign:${shift.id}`,
+      fail: "Could not assign",
+      apply: () => setAssigned((cur) => [...(cur ?? []), ...who.map((p): Assigned => ({ id: `new-${p.personId}`, personId: p.personId, name: p.name, role: p.role, grade: p.grade, answer: "pending", answeredAt: null, via: null }))]),
+      revert: () => setAssigned((cur) => (cur ?? []).filter((a) => !ids.includes(a.personId))),
+      commit: async () => {
+        const r = await assign(shift.id, ids);
+        if (!r.ok) return r;
+        made = r.added;
+        void refresh();
+        return { ok: true };
+      },
+      undoCommit: async () => (made.length ? unassign(made) : { ok: true }),
+    });
+  }
+
+  function withdraw(a: Assigned) {
+    let id = a.id;
+    void write({
+      label: `Took ${a.name} off ${shift.title}`,
+      key: `assign:${shift.id}`,
+      fail: `Could not remove ${a.name}`,
+      apply: () => setAssigned((cur) => (cur ?? []).filter((x) => x.personId !== a.personId)),
+      revert: () => setAssigned((cur) => [...(cur ?? []), a]),
+      commit: async () => unassign([id]),
+      undoCommit: async () => {
+        const r = await assign(shift.id, [a.personId]);
+        if (r.ok && r.added[0]) id = r.added[0];
+        void refresh();
+        return r.ok ? { ok: true } : r;
+      },
+    });
+  }
+
+  return (
+    <div
+      className="flex flex-col"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          send();
+        }
+      }}
+    >
+      <div className="px-4 pt-4 max-[899px]:px-5 max-[899px]:pt-5">
+        <h2 className="display truncate text-[17px] leading-6">{shift.title}</h2>
+        <p className="num text-ink-3 max-[899px]:text-[15px]">
+          {dayShort(shift.date)} {range(shift.start, shift.end)}
+          {assigned && assigned.length > 0 && <> · {tally(assigned)}</>}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2 p-4 pb-2 max-[899px]:px-5">
+        <input autoFocus={!touchFirst()} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search names" aria-label="Search names" className={field} />
+        <div className="flex items-center gap-1 overflow-x-auto" role="group" aria-label="Grade">
+          {[null, ...GRADES].map((g) => (
+            <button
+              key={g ?? "all"}
+              onClick={() => setGrade(g)}
+              aria-pressed={grade === g}
+              className={cn("num h-7 shrink-0 rounded-control px-3 text-[13px] text-ink-2 hover:bg-panel max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]", grade === g && "bg-panel font-medium text-ink")}
+            >
+              {g ?? "All"}
+            </button>
+          ))}
+          <button disabled={!free.length} onClick={() => setPicked(allPicked ? new Set() : new Set(free.map((p) => p.personId)))} className="num ml-auto h-7 shrink-0 rounded-control px-3 text-[13px] text-accent hover:bg-panel disabled:opacity-40 max-[899px]:h-11 max-[899px]:text-[15px]">
+            {allPicked ? "Clear" : `Pick all ${free.length}`}
+          </button>
+        </div>
+      </div>
+      <div className="scroll-y flex max-h-[min(320px,45dvh)] min-h-24 flex-col px-2 pb-1">
+        {error && <p role="alert" className="px-2 py-4 text-bad">{error}</p>}
+        {!error && assigned === null && <p className="px-2 py-6 text-ink-3">Loading</p>}
+        {!error && assigned !== null && rows.length === 0 && <p className="px-2 py-6 text-ink-3">Nobody matches.</p>}
+        {rows.map((p) => {
+          const a = asked.get(p.personId);
+          return a ? (
+            <div key={p.personId} className="flex min-h-8 items-center gap-2 rounded-control px-2 text-[13px] max-[899px]:min-h-11 max-[899px]:text-[16px]">
+              <span className="min-w-0 flex-1 truncate">
+                {p.name} <GradeChip grade={p.grade} />
+              </span>
+              <AnswerChip answer={a.answer} className="shrink-0 text-[13px] max-[899px]:text-[15px]" />
+              <button onClick={() => withdraw(a)} aria-label={`Take ${p.name} off`} className="grid h-7 shrink-0 place-items-center rounded-control px-2 text-ink-3 hover:bg-panel hover:text-ink max-[899px]:h-11 max-[899px]:px-3">
+                Remove
+              </button>
+            </div>
+          ) : (
+            <label key={p.personId} className="flex min-h-8 cursor-pointer items-center gap-3 rounded-control px-2 text-[13px] hover:bg-panel max-[899px]:min-h-11 max-[899px]:text-[16px]">
+              <input type="checkbox" checked={picked.has(p.personId)} onChange={() => toggle(p.personId)} className="size-4 accent-[var(--accent)]" />
+              <span className="min-w-0 flex-1 truncate">
+                {p.name} <GradeChip grade={p.grade} />
+              </span>
+              {p.role === "staff" && <span className="text-ink-3">Staff</span>}
+            </label>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-end gap-3 p-3 max-[899px]:p-5">
+        <Button variant="quiet" size="sheet" onClick={onClose} className="max-[899px]:w-auto">
+          Done
+        </Button>
+        <Button variant="primary" size="sheet" disabled={picked.size === 0} onClick={send}>
+          {picked.size ? `Ask ${picked.size}` : "Ask"}
+        </Button>
+      </div>
+    </div>
+  );
+}
