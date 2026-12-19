@@ -13,6 +13,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
+import { RightRail, useRightRail } from "./right-rail";
 import { Sidebar, useRail } from "./sidebar";
 import { LiveToast } from "./live-toast";
 import { SchoolIdentityProvider } from "./school-identity";
@@ -78,6 +79,7 @@ const GO: Record<string, string> = {
 function Frame({ children, main, onBack }: { children: React.ReactNode; main: React.RefObject<HTMLElement | null>; onBack?: () => void }) {
   const t = useTeacher();
   const [, toggleRail] = useRail();
+  const right = useRightRail();
   const router = useRouter();
   const pending = useRef<number | null>(null);
 
@@ -92,6 +94,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
 
   useHotkeys({
     "[": () => toggleRail(),
+    "]": () => right.toggle(),
     "mod+k": (e) => {
       e.preventDefault();
       t.setPaletteOpen(!t.paletteOpen);
@@ -166,6 +169,7 @@ function Frame({ children, main, onBack }: { children: React.ReactNode; main: Re
       <main ref={main} className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-bg max-[899px]:pt-[env(safe-area-inset-top)] min-[900px]:my-2 min-[900px]:mr-2 min-[900px]:rounded-menu min-[900px]:border min-[900px]:border-line">
         {children}
       </main>
+      <RightRail />
       </div>
       <Suspense fallback={null}>
         <TabBar />

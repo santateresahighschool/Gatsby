@@ -8,6 +8,7 @@ import { Kbd } from "@/ui/kbd";
 import { cn } from "@/lib/cn";
 import { useBack } from "./nav";
 import { Popover } from "./popover";
+import { RailToggle } from "./right-rail";
 import { SyncStatus } from "./sync-status";
 import { useTeacher } from "./store";
 import { Tip } from "./tip";
@@ -83,6 +84,7 @@ export function ViewHeader({
           <SyncStatus phone />
         </span>
         <span className="contents max-[899px]:hidden">{display}</span>
+        <RailToggle />
         {switcher && <span className={cn("flex", switcherTop ? SWITCHER_TOP : "max-[899px]:order-5")}>{switcher}</span>}
         <span className={cn("max-[899px]:order-3", !showCreate && "max-[899px]:hidden")}>
           {showCreate && (
