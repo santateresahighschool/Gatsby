@@ -14,6 +14,7 @@ import { Tip } from "@/features/teacher/tip";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
 import { layout } from "./layout";
+import { firstSchoolDay } from "./week-default";
 
 // The grid shows 7 AM to 9 PM and grows to take in any shift outside that window, so an early or late shift is never clipped.
 const MIN_FIRST = 7;
@@ -39,7 +40,7 @@ function weekLabel(start: string) {
 }
 
 export function CalendarView() {
-  const { shifts, openCreate } = useTeacher();
+  const { shifts, openCreate, setCreateDate } = useTeacher();
   const sc = useSchoolClock();
   const [start, setStart] = useState(() => weekStart(sc.now().date));
   const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
@@ -65,6 +66,12 @@ export function CalendarView() {
   const [scrolled, setScrolled] = useState(false);
   const thisWeek = start === weekStart(now.date);
   const step = (n: 1 | -1) => setStart((s) => addDays(s, n * 7));
+  // New shift (the plus, C, the palette) opens on the week being looked at, not on today.
+  const newDate = firstSchoolDay(start, now.date);
+  useEffect(() => {
+    setCreateDate(newDate);
+    return () => setCreateDate(null);
+  }, [newDate, setCreateDate]);
   useHotkeys({ q: () => step(-1), e: () => step(1), arrowleft: () => step(-1), arrowright: () => step(1) });
 
   // Open an hour before now, or on the first shift when the clock is outside the grid, so today's work is never below the fold.
@@ -90,7 +97,7 @@ export function CalendarView() {
         switcher={
           <div className="flex items-center gap-0.5">
             <Tip label="Previous week" k="Q">
-              <Button aria-label="Previous week" onClick={() => step(-1)} className="w-7 px-0 max-[899px]:hidden">
+              <Button aria-label="Previous week" onClick={() => step(-1)} className="w-7 px-0 max-[899px]:size-11">
                 <ChevronLeft size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
@@ -100,7 +107,7 @@ export function CalendarView() {
               </Tip>
             )}
             <Tip label="Next week" k="E">
-              <Button aria-label="Next week" onClick={() => step(1)} className="w-7 px-0 max-[899px]:hidden">
+              <Button aria-label="Next week" onClick={() => step(1)} className="w-7 px-0 max-[899px]:size-11">
                 <ChevronRight size={15} strokeWidth={1.5} />
               </Button>
             </Tip>
@@ -178,7 +185,7 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <Agenda weekKey={start} days={days} byDay={byDay} step={step} />
+      <Agenda weekKey={start} days={days} byDay={byDay} step={step} onNew={() => openCreate({ date: newDate })} />
     </>
   );
 }
