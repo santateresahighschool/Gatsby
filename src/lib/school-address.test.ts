@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { RESERVED_SLUGS, addressUrl, cookieDomain, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
+import { RESERVED_SLUGS, addressUrl, cookieDomain, guessSchoolName, isValidSlug, parseHost, suggestSlug } from "./school-address.ts";
 
 test("a slug is 2 to 20 lowercase letters, digits and single inner hyphens", () => {
   for (const ok of ["sths", "lhs", "ab", "a1", "santa-teresa", "a".repeat(20), "mv-2"]) assert.equal(isValidSlug(ok), true, ok);
@@ -65,4 +65,18 @@ test("production cookies span subdomains and local ones do not", () => {
   assert.equal(cookieDomain("ourgatsby.com", "sths.ourgatsby.com"), ".ourgatsby.com");
   assert.equal(cookieDomain("ourgatsby.com", "gatsby-git-x.vercel.app"), undefined);
   assert.equal(addressUrl("a:@evil.com", "ourgatsby.com", "sths", "/x", "javascript"), "https://sths.ourgatsby.com/x");
+});
+
+test("a school's name is guessed from its email domain, or not at all", () => {
+  assert.equal(guessSchoolName("lincolnhs.org"), "Lincoln High School");
+  assert.equal(guessSchoolName("mail.lincolnhs.org"), "Lincoln High School");
+  assert.equal(guessSchoolName("lincoln-ms.net"), "Lincoln Middle School");
+  assert.equal(guessSchoolName("lincoln.k12.ca.us"), "Lincoln");
+  assert.equal(guessSchoolName("stanford.edu"), "Stanford");
+  assert.equal(guessSchoolName("williams.org"), "Williams");
+  assert.equal(guessSchoolName("jones.edu"), "Jones");
+  assert.equal(guessSchoolName("lincolnjhs.org"), "Lincoln Junior High School");
+  assert.equal(guessSchoolName("hs.org"), "");
+  assert.equal(guessSchoolName("a1.org"), "");
+  assert.equal(guessSchoolName(""), "");
 });

@@ -26,6 +26,24 @@ export function suggestSlug(name: string): string {
   return base;
 }
 
+const KINDS: Record<string, string> = { hs: "High School", ms: "Middle School", es: "Elementary School", jhs: "Junior High School" };
+
+// A placeholder guess at a school's name from its email domain: lincolnhs.org is "Lincoln High School", lincoln.k12.ca.us
+// is "Lincoln". Empty when the domain says nothing useful, so the field falls back to a plain prompt. Never a value.
+export function guessSchoolName(domain: string): string {
+  const labels = domain.trim().toLowerCase().split(".");
+  const k12 = labels.indexOf("k12");
+  const label = (k12 > 0 ? labels[k12 - 1] : labels[labels.length - 2]) ?? "";
+  const parts = label.split("-").filter(Boolean);
+  const last = parts[parts.length - 1] ?? "";
+  const joined = parts.length === 1 ? (/^(.{3,}?)(jhs|hs)$/.exec(last) ?? []) : [];
+  const kind = joined[2] ?? (parts.length > 1 && KINDS[last] ? last : "");
+  const stem = joined[1] ? [joined[1]] : kind ? parts.slice(0, -1) : parts;
+  if (stem.join("").length < 4 || !/^[a-z0-9]+$/.test(stem.join(""))) return "";
+  const title = stem.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  return kind ? `${title} ${KINDS[kind]}` : title;
+}
+
 export type Host = { kind: "school"; slug: string } | { kind: "apex" } | { kind: "unknown" } | { kind: "other" };
 
 const splitHost = (host: string) => {

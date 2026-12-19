@@ -31,10 +31,12 @@ export async function signInWithGoogle(next?: string) {
   redirect(data.url);
 }
 
-export async function signOut() {
+// A form may carry a `next` path (the start page does), so signing out to switch accounts returns to sign-in with that intent kept.
+export async function signOut(form?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/");
+  const next = cleanNext(String(form?.get("next") ?? ""));
+  redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/");
 }
 
 export type SendResult =

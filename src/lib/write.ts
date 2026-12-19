@@ -108,7 +108,7 @@ export function toast(text: string, undo?: () => void, redo?: () => void): numbe
 }
 toast.success = (text: string, opts: { undo?: () => void } = {}) => (opts.undo ? remember(entry(text, undefined, opts.undo)) : show(text, "success"));
 toast.error = (text: string, opts: { retry?: () => void } = {}) => show(text, "error", opts.retry && { label: "Retry", run: opts.retry });
-toast.info = (text: string, ms?: number) => show(text, "info", undefined, ms);
+toast.info = (text: string, ms?: number, action?: { label: string; run: () => void }) => show(text, "info", action, ms);
 
 // A write's life. `local` is whether apply() is on screen, `has` whether the server last confirmed it.
 //
