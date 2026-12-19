@@ -18,6 +18,7 @@ import { drop, signUp } from "./actions";
 import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
 import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
+import { withoutOpen } from "./open-param";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
 
@@ -47,7 +48,7 @@ function useLate(key: string | null) {
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
-export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; asked?: MyAssignment[] }) {
+export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, asked = [] }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; asked?: MyAssignment[] }) {
   const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
@@ -72,7 +73,17 @@ export function ShiftsView({ shifts, mine: initial, openId: first, asked = [] }:
   const openRef = useRef(openId);
   useEffect(() => {
     openRef.current = openId;
+    const clean = withoutOpen(location.href, openId);
+    if (clean) history.replaceState(history.state, "", clean);
   }, [openId]);
+  // A link to a shift that was cancelled, filled the list or has started says so once, instead of showing the list as if nothing was asked.
+  const told = useRef(false);
+  useEffect(() => {
+    if (gone && !told.current) {
+      told.current = true;
+      toast("That shift is no longer open");
+    }
+  }, [gone]);
 
   const list = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);
   const state = (s: ShiftWithCounts) => {
