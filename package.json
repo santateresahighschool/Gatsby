@@ -12,6 +12,8 @@
     "check:adr": "node scripts/check-adr-index.mjs && node scripts/check-settings.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "shots": "node scripts/screenshots.mjs",
+    "sizes": "node scripts/route-sizes.mjs",
+    "perf": "node scripts/perf.mjs",
     "e2e:shifts": "node scripts/e2e-shifts.mjs"
   },
   "dependencies": {
