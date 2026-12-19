@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export const field = "h-10 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
+export const field = "h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3";
 
 // The US zones a school is in, first and by name (area, city, label); anywhere else opens the full list.
 const COMMON: [string, string][] = (

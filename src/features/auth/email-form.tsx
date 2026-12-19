@@ -120,7 +120,7 @@ export function EmailForm({
               setError("");
               setRemembered(false);
             }}
-            className="h-10 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3"
+            className="h-11 w-full rounded-full border border-line bg-bg px-4 text-base text-ink placeholder:text-ink-3"
           />
         </label>
         {error ? (

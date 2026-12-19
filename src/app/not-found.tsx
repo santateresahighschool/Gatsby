@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, inkPill, pill } from "@/features/home/site-chrome";
 
-const column = "mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-start gap-8 px-6 pt-24 pb-24 lg:px-10 lg:pt-32"; // token-ok: the public pages' 40px gutter, same as the header
+export const metadata: Metadata = { title: "Page not found" };
+
+const column = "mx-auto flex w-full max-w-[1120px] flex-1 flex-col items-start gap-8 px-6 pt-16 pb-24 lg:px-10 lg:pt-24"; // token-ok: the public pages' 40px gutter, same as the header
 
 export default function NotFound() {
   return (

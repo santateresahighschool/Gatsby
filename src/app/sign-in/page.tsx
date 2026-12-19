@@ -8,7 +8,10 @@ import { listSignInDomains } from "@/features/auth/schools";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-type Params = { next?: string; step?: string; email?: string; google?: string };
+type Params = { next?: string; step?: string; email?: string; google?: string; notice?: string };
+
+const NOTICES = ["blocked", "failed", "bad_code", "scan"] as const;
+const noticeOf = ({ google, notice }: Params) => NOTICES.find((n) => n === (google === "blocked" || google === "failed" ? google : notice)) ?? null;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
@@ -22,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   return (
     <SignInPage
       initialEmail={looksLikeEmail(email) ? email : ""} initialStep={params.step === "code" ? "code" : "email"}
-      initialNotice={params.google === "blocked" || params.google === "failed" ? params.google : null}
+      initialNotice={noticeOf(params)}
       next={next}
       domains={domains}
       shapes={shapes}

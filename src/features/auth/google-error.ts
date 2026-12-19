@@ -38,7 +38,10 @@ export function fallbackUrl(outcome: GoogleOutcome, email?: string, next?: strin
   return s ? `/sign-in?${s}` : "/sign-in";
 }
 
-export const NOTICE: Record<Exclude<GoogleOutcome, "cancelled">, string> = {
+// Notices the sign-in page can open with: Google's outcomes, and a kiosk scan that failed before anyone was signed in.
+export const NOTICE = {
   blocked: "Google blocked this for your school account, so sign in with a code.",
   failed: "Google didn't sign you in, so sign in with a code.",
-};
+  bad_code: "That code didn't work. Scan the screen again.",
+  scan: "That scan didn't go through. Scan the screen again.",
+} as const;

@@ -36,11 +36,14 @@ function loadGis(): Promise<Gis> {
   });
 }
 
-// NEXT_PUBLIC_GIS_ORIGINS lists the origins Google Cloud has authorized; unset means every origin is treated as authorized.
+// Google Cloud authorizes exact origins and has no wildcard, so a school's own address (sths.ourgatsby.com) is never one of them and would answer 403 after the Google-branded button was already drawn. NEXT_PUBLIC_GIS_ORIGINS, when set, lists the authorized origins. Unset, the root domain, its www, and localhost count as authorized, and with no root domain at all (a bare run or a preview) every origin does.
 function originAllowed(): boolean {
   const env = process.env.NEXT_PUBLIC_GIS_ORIGINS;
-  if (!env) return true;
-  return env.split(",").map((o) => o.trim()).includes(window.location.origin);
+  const { origin, host, hostname } = window.location;
+  if (env) return env.split(",").map((o) => o.trim()).includes(origin);
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN?.toLowerCase();
+  if (!root) return true;
+  return host === root || host === `www.${root}` || hostname === "localhost";
 }
 
 // Google's own button, so the account chooser names this site instead of the Supabase project. The redirect flow stays as the fallback when Google's script does not load or the origin is not authorized.
@@ -63,6 +66,9 @@ export function GoogleButton({ fallback, onMiss, next }: { fallback: ReactNode; 
     if (!clientId || !el) return;
     let live = true;
     let failed = false;
+    let gisRef: Gis | undefined;
+    let drawn = 0;
+    let resize: ReturnType<typeof setTimeout> | undefined;
     // Google's popup has no cancel or error callback, so a popup closed without a credential (a cancel, or a school's block page) shows up as focus coming back with nothing after it.
     let opened = false;
     let answered = false;
@@ -112,16 +118,32 @@ export function GoogleButton({ fallback, onMiss, next }: { fallback: ReactNode; 
           }
         },
       });
-      gis.accounts.id.renderButton(el!, {
+      gisRef = gis;
+      draw();
+    }
+
+    // The button is drawn at a fixed pixel width, so a rotation, zoom or split view draws it again at the new width.
+    function draw() {
+      const width = Math.round(el!.clientWidth);
+      if (!gisRef || !width) return;
+      drawn = width;
+      gisRef.accounts.id.renderButton(el!, {
         type: "standard",
         theme: "outline",
         size: "large",
         text: "continue_with",
         shape: "pill",
         logo_alignment: "left",
-        width: Math.min(400, Math.round(el!.clientWidth)),
+        width: Math.min(400, width),
       });
     }
+    const observer = new ResizeObserver(() => {
+      clearTimeout(resize);
+      resize = setTimeout(() => {
+        if (live && !failed && Math.round(el.clientWidth) !== drawn) draw();
+      }, 150);
+    });
+    observer.observe(el);
 
     Promise.resolve()
       .then(() => {
@@ -143,15 +165,17 @@ export function GoogleButton({ fallback, onMiss, next }: { fallback: ReactNode; 
       live = false;
       clearTimeout(timer);
       clearTimeout(miss);
+      clearTimeout(resize);
+      observer.disconnect();
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
     };
   }, [router]);
 
-  if (state === "failed") return fallback;
+  if (state === "failed") return <div className="enter-fade">{fallback}</div>;
   return (
     <>
-      <div ref={slot} className="flex h-10 w-full items-center justify-center overflow-hidden rounded-full" />
+      <div ref={slot} className="flex h-11 min-h-11 w-full items-center justify-center overflow-hidden rounded-full" />
       <noscript>{fallback}</noscript>
     </>
   );
