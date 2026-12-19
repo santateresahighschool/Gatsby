@@ -81,7 +81,11 @@ export function StudentsView() {
                   Grade {g}
                 </Chip>
               ))}
-            {behind && <Chip onClear={() => setView(null)}>Behind pace</Chip>}
+            {paceOn && (
+              <Chip active={behind} aria-pressed={behind} onClick={() => setView(behind ? null : "behind-pace")} onClear={behind ? () => setView(null) : undefined}>
+                Behind pace
+              </Chip>
+            )}
           </>
         }
       />

@@ -51,7 +51,7 @@ export default function Body() {
           ))}
         </Command.Group>
 
-        <Command.Group heading="Views">
+        <Command.Group heading="Filters">
           <Item value="view missing check-out" onSelect={run(() => router.push("/teacher/signups?view=missing"))}>
             Missing check-out
           </Item>
