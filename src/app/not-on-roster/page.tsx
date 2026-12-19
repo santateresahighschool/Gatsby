@@ -43,6 +43,7 @@ export default async function Page({
       <div className="flex flex-col items-center gap-3 text-center">
         <Wordmark className="mb-6 text-[28px]" />
         {fork && <h1 className="display text-[28px] leading-9">Welcome to Gatsby</h1>}
+        {why === "scan" && <p className="text-[17px] text-balance text-ink-2">Finish joining, then scan again.</p>}
         {email && <p className="text-[17px] break-all text-ink-2">{email}</p>}
         {fork ? swap : <p className="mt-3 text-[17px] text-balance text-ink-2">{COPY[why]}</p>}
       </div>

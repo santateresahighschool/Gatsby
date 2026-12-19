@@ -89,7 +89,7 @@ export function ViewHeader({
         <span className={cn("max-[899px]:order-3", !showCreate && "max-[899px]:hidden")}>
           {showCreate && (
             <Tip label="New shift" k="C" align="end" className="max-[899px]:hidden">
-              <Button variant="primary" data-tour="new-shift" onClick={() => openCreate()} className="max-[899px]:hidden">
+              <Button variant="primary" onClick={() => openCreate()} className="max-[899px]:hidden">
                 New shift
               </Button>
             </Tip>
@@ -97,7 +97,6 @@ export function ViewHeader({
           <button
             onClick={() => openCreate()}
             aria-label="New shift"
-            data-tour="new-shift"
             className="-mr-1 grid size-11 place-items-center rounded-full bg-panel text-ink active:scale-[0.96] min-[900px]:hidden"
           >
             <Plus size={22} strokeWidth={1.75} />
