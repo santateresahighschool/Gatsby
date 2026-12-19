@@ -31,6 +31,7 @@ const sections = (mod: string): { title: string; rows: [string, string[]][] }[] 
       ["Mark absent", ["N"]],
       ["Assign people to a shift", ["I"]],
       ["Show the check-in word", ["W"]],
+      ["In Assign, move and pick", ["W / S", "Space"]],
       ["Search", ["/"]],
     ],
   },
