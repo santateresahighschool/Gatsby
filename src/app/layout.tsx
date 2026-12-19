@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "@/ui/toast";
+import { SITE } from "@/features/guides/types";
 import "./globals.css";
 
 // avoid-ai-design-ignore: T1 (Inter is a deliberate choice, DESIGN.md)
@@ -12,6 +13,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: "Gatsby", template: "%s · Gatsby" },
   applicationName: "Gatsby",
   manifest: "/manifest.webmanifest",

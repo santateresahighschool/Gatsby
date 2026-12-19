@@ -4,12 +4,12 @@ import { Home } from "@/features/home/home";
 import { landing } from "@/features/auth/claim";
 import { requestHost } from "@/features/auth/host";
 import { cleanNext } from "@/features/auth/email";
+import { publicMetadata } from "@/features/home/meta";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: { absolute: "Gatsby · Manage your student body, ASB and school staff" },
-  description: "Gatsby runs sign-ups, QR check-in, volunteer hours and Canvas grades for a school's student body, so nobody retypes a clipboard into a spreadsheet again.",
-};
+const title = "Gatsby · Manage your student body, ASB and school staff";
+const description = "Gatsby runs sign-ups, QR check-in, volunteer hours and Canvas grades for a school's student body, so nobody retypes a clipboard into a spreadsheet again.";
+export const metadata: Metadata = { ...publicMetadata("/", title, description), title: { absolute: title } };
 
 type Params = { next?: string; step?: string; email?: string; google?: string };
 

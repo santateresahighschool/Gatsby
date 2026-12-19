@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/features/home/meta";
 import Link from "next/link";
 import { LegalPage } from "@/features/legal/legal-page";
 
-export const metadata: Metadata = {
-  title: "Terms",
-  description: "The plain rules for using Gatsby, the sign-up, check-in and volunteer hours product.",
-};
+export const metadata: Metadata = publicMetadata("/terms", "Terms", "The plain rules for using Gatsby, the sign-up, check-in and volunteer hours product.");
 
 export default function Page() {
   return (
