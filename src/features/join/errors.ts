@@ -17,3 +17,12 @@ const WORDS: Record<string, string> = {
   bad_kind: "That link doesn't exist.",
 };
 export const words = (code: string) => WORDS[code] ?? "Something went wrong. Try again.";
+
+// A call that never reached the server (wifi dropped, tunnel, slow network) keeps the form and says what to tap.
+export const failedCall = (online: boolean, again: string) => (online ? `That didn't go through. Tap ${again} again.` : `No connection. Check your wifi, then tap ${again} again.`);
+
+// What the join form says under the button. A wrong address on a staff link is not a wrong school email, so it gets its own fix.
+export function joinRefusal(code: string, error: string, o: { kind: "student" | "staff"; email: string; school: string }): string {
+  if (code !== "domain_not_allowed") return error;
+  return o.kind === "staff" ? `${o.email} isn't a staff address. Students: ask your adviser for the student link.` : `${o.email} can't join ${o.school}. Use your school email.`;
+}

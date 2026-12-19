@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/ui/button";
 import { Dialog } from "@/ui/dialog";
 import { saveMyName } from "./actions";
+import { failedCall } from "./errors";
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -18,10 +19,15 @@ export function NamePrompt({ suggestion = "" }: { suggestion?: string }) {
   const ok = clean(who).length >= 2;
   const save = () =>
     start(async () => {
-      const r = await saveMyName(clean(who));
-      if (!r.ok) return setError(r.error);
-      setOpen(false);
-      router.refresh();
+      setError("");
+      try {
+        const r = await saveMyName(clean(who));
+        if (!r.ok) return setError(r.error);
+        setOpen(false);
+        router.refresh();
+      } catch {
+        setError(failedCall(navigator.onLine, "Save"));
+      }
     });
   return (
     <Dialog open={open} onOpenChange={setOpen} title="What should we call you?" sheet close>
