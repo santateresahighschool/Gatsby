@@ -21,6 +21,12 @@ export const getMe = cache(async (): Promise<{ person: Person; school: School | 
   return { person, school };
 });
 
+// The name the sign-in provider gave (Google carries one; a code sign-in leaves it empty).
+export async function getSignInName(): Promise<string> {
+  const meta = ((await (await createClient()).auth.getClaims()).data?.claims?.user_metadata ?? {}) as { full_name?: string; name?: string };
+  return meta.full_name ?? meta.name ?? "";
+}
+
 export const getPerson = cache(async (): Promise<Person | null> => (await getMe())?.person ?? null);
 
 // Where each person belongs (ADR 0030). Admins get the console, staff get /duties, students get /shifts.

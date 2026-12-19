@@ -79,3 +79,9 @@ export async function getStaffSetup(): Promise<{ staff: number; waiting: number;
   ]);
   return { staff: n(staff), waiting: n(waiting), studentsIn: n(studentsIn), canvas: n(canvas) > 0 };
 }
+
+// The caller's own name, class period and group claims after joining. A name replaces only an email left in its place.
+export async function setMyProfile(profile: { name?: string | null; period?: number | null; groupIds?: string[] }): Promise<Done> {
+  const r = await rpc<unknown>("set_my_profile", { p_name: profile.name ?? null, p_period: profile.period ?? null, p_group_ids: profile.groupIds?.length ? profile.groupIds : null });
+  return r.error ? { ok: false, code: code(r.error) } : { ok: true };
+}
