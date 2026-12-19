@@ -50,6 +50,21 @@ export async function signUp(shiftId: string, requestId: string, want: "confirme
   }
 }
 
+// One-tap Switch on a clash: drop the clashing signup and take the new shift in one database step, so a full or closed shift leaves the old one in place.
+// Undo is the same call the other way round; `back` lets it land on the waitlist place that was dropped.
+export async function switchSignup(dropId: string, shiftId: string, requestId: string, back = false): Promise<SignUpResult> {
+  if (!UUID.test(dropId) || !UUID.test(shiftId) || !UUID.test(requestId)) return { ok: false, reason: "shift_not_found" };
+  try {
+    const supabase = await createClient();
+    const r = await untypedRpc<{ id: string; slot: "confirmed" | "waitlist" }>(supabase as never, "switch_signup", { p_drop_signup_id: dropId, p_shift_id: shiftId, p_request_id: requestId, p_allow_waitlist: back });
+    if (r.error || !r.data) return { ok: false, reason: reasonOf((r.error as { message?: string } | null)?.message) };
+    done();
+    return { ok: true, signupId: r.data.id, slot: r.data.slot, tookLast: false };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
 export async function drop(signupId: string): Promise<DropResult> {
   if (!UUID.test(signupId)) return { ok: false, reason: "signup_not_found" };
   try {

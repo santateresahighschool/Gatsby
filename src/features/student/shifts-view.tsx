@@ -16,7 +16,7 @@ import type { ShiftWithCounts } from "@/db";
 import type { MyAssignment } from "@/db/types";
 import { AskedOfYou } from "@/features/assignments/asked-of-you";
 import { useFlag } from "@/features/settings/use-flags";
-import { drop, signUp } from "./actions";
+import { drop, signUp, switchSignup } from "./actions";
 import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
 import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
@@ -185,6 +185,31 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
     });
   }
 
+  // Drop the clashing shift and take this one in one step; the database keeps the old shift if the new one fails.
+  // `landing` is the place the new shift is taken in: confirmed, or the waitlist when an Undo restores a waitlist place.
+  function swap(to: ShiftWithCounts, from: ShiftWithCounts, dropped: Entry, landing: "confirmed" | "waitlist" = "confirmed") {
+    if (busy || !dropped.id) return;
+    const back = landing === "waitlist";
+    const requestId = back ? crypto.randomUUID() : requestFor(to.id);
+    setFailed(null);
+    setBusy(to.id);
+    startTransition(async () => {
+      patch({ shiftId: from.id, entry: null });
+      patch({ shiftId: to.id, entry: back ? { slot: "waitlist", position: to.waitlist + 1 } : { slot: "confirmed" } });
+      const res = await attempt(() => switchSignup(dropped.id!, to.id, requestId, back));
+      setBusy(null);
+      if (!res.ok) {
+        if (!retryable(res.reason)) requests.current.delete(to.id);
+        return fail(to, res.reason, () => swap(to, from, dropped, landing));
+      }
+      requests.current.delete(to.id);
+      buzz();
+      setJust(null);
+      setOpenId(null);
+      toast(`${back ? "Back on" : "Switched to"} ${to.title}`, () => swap(from, to, { id: res.signupId, slot: res.slot }, dropped.slot));
+    });
+  }
+
   return (
     <>
       <Header title="Shifts" install account={[account, setAccount]} />
@@ -302,6 +327,7 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
               setJust(null);
             }}
             onSeeClash={setOpenId}
+            onSwitch={clashOf(open) && mine[clashOf(open)!.id]?.id ? () => swap(open, clashOf(open)!, mine[clashOf(open)!.id]) : undefined}
             onJoin={(want) => join(open, want)}
             onLeave={(id, slot) => leave(open, id, slot)}
           />

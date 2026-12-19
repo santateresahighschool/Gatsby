@@ -24,3 +24,15 @@ export function earnsLine(rule: "fixed" | "actual", hours?: number): string {
   if (rule === "fixed" && hours && hours > 0) return `Earns ${+hours.toFixed(2)} h`;
   return "Earns hours for the time you scan in";
 }
+
+// The clock time check-in opens for a shift starting at "15:30", `lead` minutes early, never before midnight: "15:15".
+export function opensAt(start: string, lead: number): string {
+  const [h, m] = start.split(":").map(Number);
+  const t = Math.max(0, h * 60 + m - Math.max(0, lead));
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+// What a confirmed place says about checking in: when it opens, and the one way in. `opens` is already printed ("3:15 PM").
+export function checkInLine(opens: string, open: boolean): string {
+  return `${open ? "Check-in is open." : `Check-in opens at ${opens}.`} Tap the round Check in button, then scan the code at the door.`;
+}
