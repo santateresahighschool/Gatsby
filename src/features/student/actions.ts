@@ -77,12 +77,12 @@ async function sent(run: () => Promise<Sent>): Promise<HoursResult> {
   }
 }
 
-// Hours earned outside a shift. A teacher decides; the student sees it as waiting. The request id makes a resend after a lost answer land once.
-export async function askForHours(what: string, hours: number, requestId: string): Promise<HoursResult> {
-  if (typeof what !== "string" || typeof hours !== "number" || typeof requestId !== "string" || !UUID.test(requestId)) return { ok: false, reason: "error" };
+// Hours earned outside a shift. A teacher decides; the student sees it as waiting.
+export async function askForHours(what: string, hours: number): Promise<HoursResult> {
+  if (typeof what !== "string" || typeof hours !== "number") return { ok: false, reason: "error" };
   const text = what.trim().slice(0, 120);
   if (!text || !(hours > 0 && hours <= 24)) return { ok: false, reason: "error" };
-  return sent(() => requestHours(text, hours, requestId));
+  return sent(() => requestHours(text, hours));
 }
 
 // "This is wrong" on a shift row: the teacher gets the hours the shift should have earned plus the student's note.

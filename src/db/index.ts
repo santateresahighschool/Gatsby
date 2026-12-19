@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { local, nowIn } from "@/lib/time";
 import type { Attendance, CreditRule, HoursEntry, HoursItem, KioskCodes, Shift, ShiftWithCounts, Signup, SignupRow, Student, StudentWithHours } from "./types";
 import { isOver } from "./hours-outcomes";
+import { SHIFT_COLS, shiftFacts, type ShiftJoin } from "./to-shift";
 import { reportOf, requestItems, termResolver, turnedDownReports } from "./hours-requests";
 
 export type { Attendance, CreditRule, HoursEntry, HoursItem, HoursRequest, HoursState, KioskCodes, KioskLive, Shift, ShiftWithCounts, SignupRow, Student, StudentWithHours } from "./types";
@@ -27,22 +28,6 @@ const student = (p: { id: string; full_name: string; grade: number | null }): St
 const byStart = (a: Shift, b: Shift) => (a.date + a.start).localeCompare(b.date + b.start);
 const num = (n: number | string | null | undefined) => Number(n ?? 0);
 
-type ShiftJoin = {
-  id: string;
-  event_id: string;
-  starts_at: string;
-  ends_at: string;
-  capacity: number;
-  qr_enabled: boolean;
-  confirmed_count: number;
-  waitlist_count: number;
-  grades: number[] | null;
-  events: { title: string; description: string; location: string; credit_rule: string; fixed_hours: number | string };
-  // PostgREST's embedded count: one number per shift instead of one row per check-in.
-  sessions: { count: number }[];
-};
-const SHIFT_COLS = "id, event_id, starts_at, ends_at, capacity, qr_enabled, confirmed_count, waitlist_count, grades, events(title, description, location, credit_rule, fixed_hours)";
-
 function toShift(s: ShiftJoin, tz: string): Shift {
   const a = local(s.starts_at, tz);
   const b = local(s.ends_at, tz);
@@ -54,7 +39,7 @@ function toShift(s: ShiftJoin, tz: string): Shift {
     start: a.time,
     end: b.time,
     capacity: s.capacity,
-    location: s.events.location,
+    ...shiftFacts(s),
     creditRule: s.events.credit_rule as CreditRule,
     qr: s.qr_enabled,
     ...(s.grades?.length ? { grades: s.grades } : {}),
@@ -182,8 +167,10 @@ export async function getShifts(): Promise<ShiftWithCounts[]> {
 }
 
 // What a student or the kiosk picker can still act on: shifts that have not ended, with an hour of slack for the exact check callers make.
-export async function getUpcomingShifts(): Promise<ShiftWithCounts[]> {
-  return (await shiftRows({ endsAfter: new Date(Date.now() - 3_600_000).toISOString() })).map(withCounts).sort(byStart);
+// Cancelled ones are dropped unless the caller keeps them (the student's Shifts page, for a shift they were already credited on).
+export async function getUpcomingShifts({ keepCancelled = false }: { keepCancelled?: boolean } = {}): Promise<ShiftWithCounts[]> {
+  const rows = await shiftRows({ endsAfter: new Date(Date.now() - 3_600_000).toISOString() });
+  return rows.filter((r) => keepCancelled || !r.shift.cancelled).map(withCounts).sort(byStart);
 }
 
 export async function getShift(id: string): Promise<ShiftWithCounts | undefined> {
