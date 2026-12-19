@@ -23,8 +23,6 @@ const WORDS: Record<string, string> = {
   bad_times: "Check-out has to be after check-in.",
 };
 
-// What a blank reason becomes; the same words as bulk_add_hours writes, so the screen and the ledger agree.
-export const hoursWhy = (reason: string, delta: number) => reason.trim() || (delta > 0 ? "Hours added by your adviser" : "Hours adjusted by your adviser");
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const wordsFor = (reason: string, fallback = "Could not save. Try again.") => WORDS[reason] ?? fallback;
 export const say = (e: unknown, fallback?: string) => wordsFor(e instanceof Error ? e.message : "", fallback);

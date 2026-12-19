@@ -5,6 +5,7 @@ import { removeSchoolCanvas, saveSchoolCanvas } from "@/db/school-canvas";
 import { getMe } from "@/features/auth/session";
 import type { Result } from "@/lib/write";
 import { CANVAS_COPY, checkCanvas, type CanvasCode } from "./check";
+import { pullCanvasRoster } from "./api";
 import { sealToken } from "./seal";
 
 export type ConnectResult = { ok: true; courseName: string; students: number | null } | { ok: false; error: string; field?: "token" | "address" };
@@ -28,4 +29,12 @@ export async function disconnectCanvas(): Promise<Result> {
   if (!r.ok) return { ok: false, error: "Could not disconnect Canvas. Try again." };
   revalidatePath("/teacher");
   return { ok: true };
+}
+
+// Reads the connected course's students and sections with the saved token. Names and emails pass through to the caller
+// only: nothing is stored, logged or cached (ADR 0041, 0078).
+export async function pullRoster() {
+  const me = await getMe();
+  if (!me?.person.is_admin) return { ok: false as const, error: "Only an admin can pull a roster." };
+  return pullCanvasRoster(me.person.school_id);
 }

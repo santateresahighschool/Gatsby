@@ -1,4 +1,5 @@
 import { requireTeacher } from "@/features/auth/session";
+import { getCanvasConnection } from "@/db/school-canvas";
 import { ImportView } from "@/features/students/import-view";
 
 export const metadata = { title: "Import roster" };
@@ -7,5 +8,6 @@ export const metadata = { title: "Import roster" };
 // the same check every roster_import RPC makes.
 export default async function Page() {
   await requireTeacher();
-  return <ImportView />;
+  const canvas = await getCanvasConnection();
+  return <ImportView canvas={canvas?.course_name ?? null} />;
 }

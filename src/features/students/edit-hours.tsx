@@ -40,7 +40,7 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
   const n = value.trim() === "" ? NaN : Number(value);
   const delta = Number.isFinite(n) ? Math.round((mode === "total" ? n - current : n) * 100) / 100 : 0;
   const next = Math.round((current + delta) * 100) / 100;
-  const valid = delta !== 0;
+  const valid = delta !== 0 && reason.trim() !== "";
 
   function submit() {
     if (!valid) return;
@@ -78,7 +78,7 @@ function Form({ studentId, current, close }: { studentId: string; current: numbe
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="Reason (optional, the student sees it)"
+        placeholder="Reason (required)"
         aria-label="Reason"
         className="h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent"
       />

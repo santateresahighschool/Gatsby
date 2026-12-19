@@ -7,7 +7,7 @@ import { setGrade as saveGrade } from "@/features/students/grade-action";
 import { useSchoolClock } from "@/lib/school-clock";
 import { clock as clockText, duration } from "@/lib/time";
 import { toast } from "@/ui/toast";
-import { hoursWhy, wordsFor } from "@/features/signups/words";
+import { wordsFor } from "@/features/signups/words";
 import { write } from "@/lib/write";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -161,8 +161,7 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, gr
       const who = [...new Set(studentIds)].filter((id) => id in names);
       if (!who.length) return;
       const date = clock.now().date;
-      const why = hoursWhy(reason, delta);
-      let mine: HoursEntry[] = who.map((studentId) => ({ id: `h-${studentId}-adj-${++counter.current}`, studentId, date, label: why, hours: delta, reason: why }));
+      let mine: HoursEntry[] = who.map((studentId) => ({ id: `h-${studentId}-adj-${++counter.current}`, studentId, date, label: reason, hours: delta, reason }));
       let batch = "";
       const ours = () => new Set(mine.map((e) => e.id));
       void write({
