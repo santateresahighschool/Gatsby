@@ -1,6 +1,6 @@
 "use server";
 
-// Roster import (ADR 0041). Names, emails and grades pass through here to the database and nowhere else:
+// Roster import (ADR 0041, 0075). Names, emails, grades and hours pass through here to the database and nowhere else:
 // nothing is logged, cached or written to disk, because they are minors' data.
 
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +18,7 @@ const WORDS: Record<string, string> = {
   batch_id_in_use: "That import was already used. Try again.",
   batch_not_found: "Nothing to undo.",
   batch_already_undone: "Already undone.",
+  reason_required: "Could not name the file. Try again.",
 };
 const words = (msg: string | undefined, fallback: string) => (msg && WORDS[msg]) ?? fallback;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,5 +59,31 @@ export async function undoRoster(batchId: string): Promise<Result> {
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not undo. Try again." };
+  }
+}
+
+export type HoursResult = { ok: true; applied: number; skipped: number } | { ok: false; error: string };
+
+// Past hours from the same file, credited to people the roster step just added or already held. Safe to repeat: the
+// batch id and the file's reason both make a second run add nothing.
+export async function importHours(batchId: string, rows: { email: string; hours: string }[], reason: string): Promise<HoursResult> {
+  if (!UUID.test(batchId)) return { ok: false, error: "Could not import hours. Try again." };
+  try {
+    const { data, error } = await (await rpc())("roster_import_hours", { p_batch: batchId, p_rows: rows, p_reason: reason });
+    if (error) return { ok: false, error: words(error.message, "Could not import hours. Try again.") };
+    const d = data as { applied?: number; skipped?: unknown[] };
+    return { ok: true, applied: Number(d.applied ?? 0), skipped: d.skipped?.length ?? 0 };
+  } catch {
+    return { ok: false, error: "Could not import hours. Try again." };
+  }
+}
+
+export async function undoHours(batchId: string): Promise<Result> {
+  if (!UUID.test(batchId)) return { ok: false, error: "Nothing to undo." };
+  try {
+    const { error } = await (await rpc())("undo_batch", { p_batch_id: batchId, p_reason: "Hours import undone" });
+    return error && error.message !== "batch_already_undone" ? { ok: false, error: "Could not undo the hours. Try again." } : { ok: true };
+  } catch {
+    return { ok: false, error: "Could not undo the hours. Try again." };
   }
 }

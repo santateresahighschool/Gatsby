@@ -1,49 +1,54 @@
 "use client";
 
-// Roster import (ADR 0041, 0067): drop or paste a CSV, check the columns, see what will happen, press one button. Parsing happens in this tab;
-// the database judges every row again, so the counts shown here are the counts that land.
+// Roster import (ADR 0041, 0067, 0075): drop or paste a CSV, check the columns, see what will happen, press one button. Parsing happens in this tab;
+// the database judges every row again, so the counts shown here are the counts that land. The same screen fills the Staff tab and credits past hours.
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { write } from "@/lib/write";
+import { toast, write } from "@/lib/write";
 import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
-import { Switch } from "@/ui/switch";
 import { ViewHeader } from "@/features/teacher/header";
 import { pullRoster } from "@/features/canvas/actions";
 import type { PulledSection, PulledStudent } from "@/features/canvas/roster";
 import { CanvasPick, pulledSheet } from "./canvas-pull";
-import { importRoster, previewRoster, undoRoster, type Preview } from "./actions";
-import { RosterMapper } from "./roster-mapper";
-import { buildRows, cells, detectColumns, looksLikeHeader, mappingOf, type Mapped, type RosterRow } from "./roster-parse";
+import { importHours, importRoster, previewRoster, undoHours, undoRoster } from "./actions";
+import { labelColumns } from "./label-columns";
+import { RosterReview } from "./roster-review";
+import { bodyOf, needs, plural, type Ready, type Sheet } from "./roster-sheet";
+import { buildRows, cells, detectColumns, leftovers, looksLikeHeader, mappingOf, type Mapped, type RosterRow } from "./roster-parse";
 
-const WORD: Record<string, string> = { name: "no name", email: "bad email", grade: "bad grade", duplicate: "repeated" };
-const plural = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
-type Sheet = { all: string[][]; head: boolean; map: Mapped[] };
-type Ready = { sheet: Sheet; rows: RosterRow[]; p: Preview | null };
-type State = { kind: "idle" } | { kind: "canvas"; students: PulledStudent[]; sections: PulledSection[] } | { kind: "reading" } | { kind: "error"; error: string } | ({ kind: "ready" } & Ready) | { kind: "done"; added: number };
+type State = { kind: "idle" } | { kind: "canvas"; students: PulledStudent[]; sections: PulledSection[] } | { kind: "reading" } | { kind: "error"; error: string } | ({ kind: "ready" } & Ready) | { kind: "done"; added: number; hours: number };
 
-const bodyOf = (s: Sheet) => (s.head ? s.all.slice(1) : s.all);
-const needs = (m: Mapped[]) => (!m.includes("email") ? "Pick the email column." : !(m.includes("name") || m.includes("first") || m.includes("last")) ? "Pick the name column." : null);
+const hoursOnly = (rows: RosterRow[]) => rows.flatMap((r) => (Number(r.hours) > 0 ? [{ email: r.email, hours: r.hours! }] : []));
 
 // A file read with defaults: the first row is headings unless it holds an address.
-function sheetOf(all: string[][], head = looksLikeHeader(all[0])): Sheet {
-  return { all, head, map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [] }).slice(0, 20))) };
+// FNV-1a over the cells, four base-36 characters: enough to tell two files apart, short enough for a student to read past.
+function print(all: string[][]): string {
+  let h = 0x811c9dc5;
+  for (const ch of all.map((r) => r.join("\t")).join("\n")) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return (h % 36 ** 4).toString(36).padStart(4, "0");
 }
 
-export function ImportView({ canvas }: { canvas: string | null }) {
+function sheetOf(all: string[][], source: string, head = looksLikeHeader(all[0])): Sheet {
+  return { all, head, source, fill: "", map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [], source, fill: "" }).slice(0, 20))) };
+}
+
+export function ImportView({ staff = false, canvas }: { staff?: boolean; canvas: string | null }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const seq = useRef(0);
+  const latest = useRef<Sheet | null>(null);
 
   // Judges the rows under this mapping. The mapper stays on screen while the database answers.
   async function check(sheet: Sheet) {
     const mine = ++seq.current;
-    const rows = buildRows(bodyOf(sheet), sheet.map);
+    latest.current = sheet;
+    const rows = buildRows(bodyOf(sheet), sheet.map).map((r) => (staff ? { ...r, grade: "", role: "staff" as const } : r.grade || !sheet.fill ? r : { ...r, grade: sheet.fill }));
     if (needs(sheet.map) || !rows.length) return setState({ kind: "ready", sheet, rows, p: null });
     setState((s) => (s.kind === "ready" ? { ...s, sheet, rows } : { kind: "reading" }));
     const r = await previewRoster(rows);
@@ -51,9 +56,24 @@ export function ImportView({ canvas }: { canvas: string | null }) {
     setState(r.ok ? { kind: "ready", sheet, rows, p: r } : { kind: "error", error: r.error });
   }
 
-  function read(text: string) {
+  function read(text: string, source = "pasted list") {
     const all = cells(text);
-    if (all.length) void check(sheetOf(all));
+    if (!all.length) return;
+    const sheet = sheetOf(all, source);
+    void check(sheet);
+    // The rules have named what they can; a model only gets a look at the columns left over.
+    const head = sheet.head ? all[0] : null;
+    const left = leftovers(head, bodyOf(sheet), detectColumns(head, bodyOf(sheet).slice(0, 20)));
+    if (left.length) void labelColumns(left).then((labels) => labels.length && refine(sheet, labels));
+  }
+
+  // Applies a model's labels to the file still on screen, only to columns the person has not touched and fields not yet taken.
+  function refine(first: Sheet, labels: { col: number; field: Exclude<Mapped, null> }[]) {
+    const cur = latest.current;
+    if (!cur || cur.all !== first.all) return;
+    const map = [...cur.map];
+    for (const l of labels) if (map[l.col] === null && !map.includes(l.field) && !(staff && l.field === "grade")) map[l.col] = l.field;
+    void check({ ...cur, map });
   }
 
   // The zero-typing path: the connected Canvas course's students, one section pick away from the same column check.
@@ -62,7 +82,7 @@ export function ImportView({ canvas }: { canvas: string | null }) {
     if (!r.ok) return setState({ kind: "error", error: r.error });
     if (!r.students.length) return setState({ kind: "error", error: "Canvas lists no active students in that course. Check the course in Settings." });
     if (r.sections.length > 1) return setState({ kind: "canvas", students: r.students, sections: r.sections });
-    void check(sheetOf(pulledSheet(r.students), true));
+    void check(sheetOf(pulledSheet(r.students), "Canvas", true));
   }
   const pull = () => (setState({ kind: "reading" }), void load());
 
@@ -77,42 +97,55 @@ export function ImportView({ canvas }: { canvas: string | null }) {
 
   const reset = () => {
     seq.current++;
+    latest.current = null;
     setState({ kind: "idle" });
   };
 
   function run() {
-    if (state.kind !== "ready" || !state.p?.new) return;
+    if (state.kind !== "ready" || !state.p) return;
     const prev = state;
     const added = state.p.new;
+    const hours = hoursOnly(state.rows);
+    if (!added && !hours.length) return;
+    // The file's name plus a short print of its contents, so the same file twice credits once but two different pastes
+    // (or next month's report under the same name) are not mistaken for a repeat.
+    const reason = `Imported: ${state.sheet.source.slice(0, 100)} (${print(state.sheet.all)})`;
+    const hoursBatch = crypto.randomUUID();
     let batch: string | null = null;
     void write({
-      label: `Imported ${plural(added)}`,
+      label: added ? `Imported ${plural(added, staff)}${hours.length ? " and hours" : ""}` : "Imported hours",
       key: "roster:import",
       fail: "Could not import the roster",
-      apply: () => setState({ kind: "done", added }),
+      apply: () => ((latest.current = null), setState({ kind: "done", added, hours: hours.length })),
       revert: () => setState(prev),
+      // Both steps are safe to repeat, so a retry after a failed hours step adds nobody twice.
       commit: async (id) => {
         batch = id;
-        const r = await importRoster(id, prev.rows);
-        if (r.ok) router.refresh();
-        return r.ok ? { ok: true } : r;
+        const r = added ? await importRoster(id, prev.rows) : { ok: true as const, added: 0 };
+        if (!r.ok) return r;
+        const h = hours.length ? await importHours(hoursBatch, hours, reason) : null;
+        router.refresh();
+        if (h && !h.ok) return h;
+        if (h?.ok && h.skipped > 0) toast.info(`${h.skipped} hour ${h.skipped === 1 ? "row" : "rows"} skipped: not on the roster, or already imported from this file.`);
+        return { ok: true };
       },
       undoCommit: async () => {
-        const r = batch ? await undoRoster(batch) : { ok: true as const };
-        if (r.ok) router.refresh();
-        return r;
+        const h = hours.length ? await undoHours(hoursBatch) : { ok: true as const };
+        const r = batch && added ? await undoRoster(batch) : { ok: true as const };
+        router.refresh();
+        return h.ok ? r : h;
       },
     });
   }
 
   return (
     <>
-      <ViewHeader crumbs={[{ label: "People", href: "/teacher/students" }, "Import"]} />
-      <input ref={file} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden onChange={(e) => void e.target.files?.[0]?.text().then(read).finally(() => (e.target.value = ""))} />
+      <ViewHeader crumbs={[{ label: "People", href: staff ? "/teacher/students?tab=staff" : "/teacher/students" }, staff ? "Import staff" : "Import"]} />
+      <input ref={file} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden onChange={(e) => void e.target.files?.[0]?.text().then((t) => read(t, e.target.files?.[0]?.name)).finally(() => (e.target.value = ""))} />
       <div className="scroll-y flex flex-1 flex-col">
         {(state.kind === "idle" || state.kind === "error") && (
           <div className="flex flex-1 flex-col gap-3 p-4">
-            {canvas ? (
+            {staff ? null : canvas ? (
               <Button variant="primary" size="md" autoFocus onClick={pull} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
                 Pull students from Canvas
               </Button>
@@ -129,7 +162,8 @@ export function ImportView({ canvas }: { canvas: string | null }) {
               onDrop={(e) => {
                 e.preventDefault();
                 setOver(false);
-                void e.dataTransfer.files[0]?.text().then(read);
+                const f = e.dataTransfer.files[0];
+                void f?.text().then((t) => read(t, f.name));
               }}
               className={cn(
                 "flex min-h-64 flex-1 items-center justify-center rounded-sheet border border-dashed border-line px-6 text-center text-[15px] text-ink-3 transition-colors hover:bg-panel focus-visible:border-accent",
@@ -137,9 +171,11 @@ export function ImportView({ canvas }: { canvas: string | null }) {
               )}
             >
               <span className="flex flex-col gap-2">
-                <span>Drop a CSV or paste from Sheets</span>
+                <span>{staff ? "Drop a CSV or paste a staff list" : "Drop a CSV or paste from Sheets, Forms or SignUp.com"}</span>
                 <span className="text-[13px]">
-                  Needs a name and an email column; grade is optional. No list? Skip this: students who open your link are added themselves.
+                  {staff
+                    ? "Needs a name and an email column. Staff can sign in with their school account once they are on the list."
+                    : "Needs a name and an email column. Grade and hours are used when the file has them. No list? Skip this: students who open your link are added themselves."}
                 </span>
               </span>
             </button>
@@ -147,73 +183,16 @@ export function ImportView({ canvas }: { canvas: string | null }) {
           </div>
         )}
         {state.kind === "canvas" && (
-          <CanvasPick students={state.students} sections={state.sections} onBack={reset} onReview={(rows) => void check(sheetOf(pulledSheet(rows), true))} />
+          <CanvasPick students={state.students} sections={state.sections} onBack={reset} onReview={(rows) => void check(sheetOf(pulledSheet(rows), "Canvas", true))} />
         )}
         {state.kind === "reading" && <Pending busy label="Reading" className="py-6" />}
         {state.kind === "done" && (
-          <Empty action="Students" onAction={() => router.push("/teacher/students")}>
-            Imported {plural(state.added)}.
+          <Empty action={staff ? "Staff" : "Students"} onAction={() => router.push(staff ? "/teacher/students?tab=staff" : "/teacher/students")}>
+            {state.added ? `Imported ${plural(state.added, staff)}${state.hours ? " and their hours" : ""}.` : "Imported their hours."}
           </Empty>
         )}
-        {state.kind === "ready" && <Review r={state} onSheet={(sheet) => void check(sheet)} onImport={run} onClear={reset} />}
+        {state.kind === "ready" && <RosterReview r={state} staff={staff} onSheet={(sheet) => void check(sheet)} onImport={run} onClear={reset} />}
       </div>
     </>
-  );
-}
-
-function Review({ r, onSheet, onImport, onClear }: { r: Ready; onSheet: (s: Sheet) => void; onImport: () => void; onClear: () => void }) {
-  const { sheet, rows, p } = r;
-  const pick = (col: number, f: Mapped) => onSheet({ ...sheet, map: sheet.map.map((x, c) => (c === col ? f : x === f && f !== null ? null : x)) });
-  const flip = (head: boolean) => onSheet(sheetOf(sheet.all, head));
-  const hint = needs(sheet.map);
-  const skipped = p ? p.rejected.reduce<Record<string, number>>((n, x) => ({ ...n, [x.reason]: (n[x.reason] ?? 0) + 1 }), {}) : {};
-  const stat = (n: number, label: string, note?: string) => (
-    <div className="flex flex-col gap-0.5">
-      <span className="num text-[28px] font-semibold leading-none text-ink">{n}</span>
-      <span className="text-[13px] text-ink-3">{label}</span>
-      {note && <span className="text-[12px] text-ink-3">{note}</span>}
-    </div>
-  );
-  return (
-    <div className="flex flex-col gap-6 p-4">
-      <div className="flex flex-col gap-3">
-        <RosterMapper head={sheet.head ? sheet.all[0] : null} body={bodyOf(sheet)} map={sheet.map} onPick={pick} />
-        <label className="flex items-center gap-2 text-[13px] text-ink-2 max-[899px]:text-[15px]">
-          <Switch checked={sheet.head} onChange={flip} label="First row is headings" />
-          First row is headings
-        </label>
-      </div>
-      {hint && <p role="status" className="text-[13px] text-warn max-[899px]:text-[15px]">{hint}</p>}
-      {p && (
-        <>
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-            {stat(p.new, "new", rows.some((x) => !x.grade) ? "some without a grade" : undefined)}
-            {stat(p.exists, "already there")}
-            {stat(p.rejected.length, "skipped", Object.entries(skipped).map(([k, n]) => `${n} ${WORD[k] ?? k}`).join(", "))}
-            {p.offDomain > 0 && stat(p.offDomain, "other domain")}
-          </div>
-          {p.rejected.length > 0 && (
-            <div role="table" aria-label="Skipped rows" className="flex flex-col">
-              {p.rejected.slice(0, 12).map((x) => (
-                <div role="row" key={x.row} className="grid grid-cols-[48px_minmax(0,1fr)_72px] items-center gap-3 border-t border-line/60 py-1.5 text-[13px]">
-                  <span className="num text-ink-3">{x.row}</span>
-                  <span className="truncate text-ink-2">{rows[x.row - 1]?.email || rows[x.row - 1]?.name || "—"}</span>
-                  <span className="text-warn">{WORD[x.reason] ?? x.reason}</span>
-                </div>
-              ))}
-              {p.rejected.length > 12 && <span className="border-t border-line/60 pt-1.5 text-[13px] text-ink-3">and {p.rejected.length - 12} more</span>}
-            </div>
-          )}
-        </>
-      )}
-      <div className="flex items-center gap-2 max-[899px]:flex-col-reverse max-[899px]:items-stretch">
-        <Button variant="quiet" size="md" onClick={onClear} className="max-[899px]:h-11">
-          Clear
-        </Button>
-        <Button variant="primary" size="md" onClick={onImport} disabled={!p || p.new === 0} className="max-[899px]:h-11 max-[899px]:text-[16px]">
-          Import {plural(p?.new ?? 0)}
-        </Button>
-      </div>
-    </div>
   );
 }

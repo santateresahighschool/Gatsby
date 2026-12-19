@@ -11,10 +11,11 @@ const OPTIONS: { value: Exclude<Mapped, null>; label: string }[] = [
   { value: "last", label: "Last name" },
   { value: "email", label: "Email" },
   { value: "grade", label: "Grade" },
+  { value: "hours", label: "Hours" },
 ];
 const SHOWN = 4;
 
-export function RosterMapper({ head, body, map, onPick }: { head: string[] | null; body: string[][]; map: Mapped[]; onPick: (col: number, f: Mapped) => void }) {
+export function RosterMapper({ head, body, map, staff, onPick }: { head: string[] | null; body: string[][]; map: Mapped[]; staff?: boolean; onPick: (col: number, f: Mapped) => void }) {
   const cols = map.map((_, c) => c).filter((c) => (head?.[c] ?? "") !== "" || body.some((r) => r[c]));
   return (
     <div className="overflow-x-auto rounded-sheet border border-line">
@@ -31,7 +32,7 @@ export function RosterMapper({ head, body, map, onPick }: { head: string[] | nul
               )}
             >
               <option value="">Skip</option>
-              {OPTIONS.map((o) => (
+              {OPTIONS.filter((o) => !staff || o.value !== "grade").map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
