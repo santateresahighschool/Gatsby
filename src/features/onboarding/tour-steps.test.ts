@@ -66,3 +66,12 @@ test("tour: an empty Review is never told to swipe or press a card", () => {
   const calendar = TOUR_STEPS[0] as Step;
   assert.equal(lineFor(calendar, { phone: true, empty: true }), calendar.phoneLine);
 });
+
+test("tour: a step that names a section uses the label the rail and More sheet show", () => {
+  const label = (ROUTES as { path: string; label: string }[]).find((r) => r.path === "/teacher/students")?.label;
+  assert.equal(label, "People");
+  const s = (TOUR_STEPS as Step[]).find((x) => x.id === "students");
+  assert.match(s?.line ?? "", /^People /);
+  assert.match(s?.phoneLine ?? "", /Tap More, then People\.$/);
+  assert.doesNotMatch(`${s?.line} ${s?.phoneLine}`, /Students/);
+});
