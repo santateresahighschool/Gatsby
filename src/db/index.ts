@@ -252,7 +252,7 @@ export async function getLeaderboard() {
   const { supabase, person } = await ctx();
   const [rows, school] = await Promise.all([supabase.rpc("leaderboard"), getSchool()]);
   const list: StudentWithHours[] = must(rows).map((r) => ({ id: r.person_id, name: r.full_name, grade: r.grade as Student["grade"], hours: num(r.hours), rank: Number(r.rank) }));
-  return { rows: list, viewerId: person.id, goal: school.hoursGoal };
+  return { rows: list, viewerId: person.id, goal: school.hoursGoal, term: school.term };
 }
 
 export async function getMyHours(studentId?: string): Promise<{ total: number; goal: number; term: string; items: HoursItem[] }> {
