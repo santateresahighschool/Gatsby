@@ -15,6 +15,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { CreateShift } from "@/features/calendar/create-shift";
 import { Palette } from "@/features/palette/palette";
 import { ShortcutSheet } from "./shortcuts";
+import { LiveToast } from "./live-toast";
 import { SchoolIdentityProvider, useSchoolName } from "./school-identity";
 import { TeacherProvider, useTeacher } from "./store";
 import { NavTracker, useBack } from "./nav";
@@ -38,6 +39,7 @@ export function TeacherShell({ children, clubName, tz, ...data }: Props) {
     <SchoolIdentityProvider name={clubName} tz={tz}>
       <TeacherProvider {...data}>
         <Nav>{children}</Nav>
+        <LiveToast />
       </TeacherProvider>
     </SchoolIdentityProvider>
   );
