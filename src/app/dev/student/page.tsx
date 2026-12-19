@@ -56,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           {v === "loading" ? (
             <Skeleton title="Shifts" rows={6} row={64} pills top={52} cards />
           ) : v === "error" ? (
-            <StudentError error={new Error("x")} reset={undefined as never} />
+            <StudentError error={new Error("x")} retry={undefined as never} />
           ) : v === "shifts-empty" ? (
             <ShiftsView shifts={[]} mine={{}} />
           ) : v === "long" ? (
