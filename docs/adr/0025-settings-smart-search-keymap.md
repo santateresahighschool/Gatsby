@@ -1,6 +1,6 @@
 # 0025 Settings registry, smart search and the WASD keymap
 
-Status: accepted, 2026-12-18. Extends 0010 and 0018, and supersedes the old `A` attended and `N` absent keys in the Keyboard section of `DESIGN.md`.
+Status: accepted, 2026-12-18. Extends 0010 and 0018, is superseded in part by 0059 (the Review keys `S`, `Z`, `Space` and `Shift+D`/`Shift+A`), and supersedes the old `A` attended and `N` absent keys in the Keyboard section of `DESIGN.md`.
 
 ## Context
 
