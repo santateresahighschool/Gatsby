@@ -1,5 +1,5 @@
 // Gatsby service worker: shows shift reminders sent by web push and opens the shift on a tap, and a small offline page when a page load has no network.
-const CACHE = "gatsby-offline-v1";
+const CACHE = "gatsby-offline-v2";
 const ICON = "/icon-192.png";
 const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Offline - Gatsby</title>
 <style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:oklch(0.995 0.002 85);color:oklch(0.22 0.01 285);font:16px/1.5 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}

@@ -1,7 +1,7 @@
 "use client";
-// The Gatsby mark as a padlock with a hinged shackle: the left leg is the pivot and stays seated, the right leg lifts out, and the shackle swings shut and clicks once when it comes into view (and again on hover).
+// The Gatsby mark as a padlock with a hinged shackle seated in the flat top of its upper piece: the left leg is the pivot and stays seated, the right leg lifts out, and the shackle swings shut and clicks once when it comes into view (and again on hover).
 import { useEffect, useRef, useState } from "react";
-import { HALF } from "@/ui/wordmark";
+import { MARK_BOTTOM, MARK_TOP } from "@/ui/wordmark";
 import s from "./lock-mark.module.css";
 
 type Phase = "closed" | "armed" | "shut" | "cycle";
@@ -32,10 +32,10 @@ export function LockMark({ className }: { className?: string }) {
   const replay = () => setPhase((p) => (p === "closed" ? "cycle" : p));
 
   return (
-    <svg ref={ref} viewBox="-1000 -1680 2000 2307" fill="currentColor" aria-hidden className={`${s.lock} ${className ?? ""}`} data-phase={phase} onPointerEnter={replay} onAnimationEnd={() => setPhase("closed")}>
-      <path className={s.shackle} d="M -520 -480 V -780 A 520 520 0 0 1 520 -780 V -480" fill="none" stroke="currentColor" strokeWidth="190" />
-      <path transform="matrix(0.1 0 0 -0.1 -1200 1200)" d={HALF} />
-      <path transform="scale(-1 1) matrix(0.1 0 0 -0.1 -1200 1200)" d={HALF} />
+    <svg ref={ref} viewBox="0 -36 100 136" fill="currentColor" aria-hidden className={`${s.lock} ${className ?? ""}`} data-phase={phase} onPointerEnter={replay} onAnimationEnd={() => setPhase("closed")}>
+      <path className={s.shackle} d="M 41 12 V -8 A 19 19 0 0 1 79 -8 V 12" fill="none" stroke="currentColor" strokeWidth="9" />
+      <path d={MARK_TOP} />
+      <path d={MARK_BOTTOM} />
     </svg>
   );
 }

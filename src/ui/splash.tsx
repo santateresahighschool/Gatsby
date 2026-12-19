@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { MarkLoader } from "./mark-loader";
 
-// The first screen of a visit: the mark builds its four quarters once, then the whole overlay fades into the app.
+// The first screen of a visit: the two pieces of the mark close into the S once, then the whole overlay fades into the app.
 // It paints with the first byte while the app's data streams in underneath, and lifts the moment the app below has
 // hydrated, after a short floor so the mark is seen whole rather than flashed (a ready screen never waits on the
 // animation). Once per tab (sessionStorage): the inline script hides it before first paint on every later load.
 const KEY = "gatsby.splash";
-const FLOOR = 300; // the mark builds in 300ms under .mark-once (globals.css); it never holds longer than the app needs
+const FLOOR = 300; // the mark closes in about 300ms under .mark-once (globals.css); it never holds longer than the app needs
 const SEEN = `window.__splashAt=performance.now();try{sessionStorage.getItem("${KEY}")&&document.documentElement.setAttribute("data-splashed","")}catch(e){}`;
 
 declare global {
