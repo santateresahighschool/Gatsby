@@ -500,6 +500,7 @@ select pg_temp.snap();
 select pg_temp.eq('M2 live shift now holds three confirmed', $q$select confirmed_count::text || '/' || waitlist_count::text from public.shifts where id = {live}$q$, '3/0');
 
 select pg_temp.as_('t1');
+select pg_temp.errs('M2 bulk_add_hours needs a reason', $q$select public.bulk_add_hours(gen_random_uuid(), array[{s5}]::uuid[], 1, ' ')$q$, 'reason_required');
 select pg_temp.errs('M2 bulk_add_hours needs non-zero hours', $q$select public.bulk_add_hours(gen_random_uuid(), array[{s5}]::uuid[], 0, 'x')$q$, 'bad_hours');
 select pg_temp.runj('BH', $q$select public.bulk_add_hours({b_hrs}, array[{s5},{s7},{to1},{s5}]::uuid[], 1.5, 'pilot test credit')::text$q$);
 select pg_temp.eq('M2 bulk_add_hours applied', $q$select pg_temp.getj('BH') ->> 'applied'$q$, '2');

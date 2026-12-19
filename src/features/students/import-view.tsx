@@ -4,6 +4,7 @@
 // the database judges every row again, so the counts shown here are the counts that land.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { write } from "@/lib/write";
@@ -11,6 +12,9 @@ import { Button } from "@/ui/button";
 import { Empty, InlineError, Pending } from "@/ui/feedback";
 import { Switch } from "@/ui/switch";
 import { ViewHeader } from "@/features/teacher/header";
+import { pullRoster } from "@/features/canvas/actions";
+import type { PulledSection, PulledStudent } from "@/features/canvas/roster";
+import { CanvasPick, pulledSheet } from "./canvas-pull";
 import { importRoster, previewRoster, undoRoster, type Preview } from "./actions";
 import { RosterMapper } from "./roster-mapper";
 import { buildRows, cells, detectColumns, looksLikeHeader, mappingOf, type Mapped, type RosterRow } from "./roster-parse";
@@ -19,7 +23,7 @@ const WORD: Record<string, string> = { name: "no name", email: "bad email", grad
 const plural = (n: number) => `${n} student${n === 1 ? "" : "s"}`;
 type Sheet = { all: string[][]; head: boolean; map: Mapped[] };
 type Ready = { sheet: Sheet; rows: RosterRow[]; p: Preview | null };
-type State = { kind: "idle" } | { kind: "reading" } | { kind: "error"; error: string } | ({ kind: "ready" } & Ready) | { kind: "done"; added: number };
+type State = { kind: "idle" } | { kind: "canvas"; students: PulledStudent[]; sections: PulledSection[] } | { kind: "reading" } | { kind: "error"; error: string } | ({ kind: "ready" } & Ready) | { kind: "done"; added: number };
 
 const bodyOf = (s: Sheet) => (s.head ? s.all.slice(1) : s.all);
 const needs = (m: Mapped[]) => (!m.includes("email") ? "Pick the email column." : !(m.includes("name") || m.includes("first") || m.includes("last")) ? "Pick the name column." : null);
@@ -29,7 +33,7 @@ function sheetOf(all: string[][], head = looksLikeHeader(all[0])): Sheet {
   return { all, head, map: mappingOf(detectColumns(head ? all[0] : null, bodyOf({ all, head, map: [] }).slice(0, 20))) };
 }
 
-export function ImportView() {
+export function ImportView({ canvas }: { canvas: string | null }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "idle" });
   const [over, setOver] = useState(false);
@@ -51,6 +55,16 @@ export function ImportView() {
     const all = cells(text);
     if (all.length) void check(sheetOf(all));
   }
+
+  // The zero-typing path: the connected Canvas course's students, one section pick away from the same column check.
+  async function load() {
+    const r = await pullRoster().catch(() => ({ ok: false as const, error: "Could not reach the server. Try again." }));
+    if (!r.ok) return setState({ kind: "error", error: r.error });
+    if (!r.students.length) return setState({ kind: "error", error: "Canvas lists no active students in that course. Check the course in Settings." });
+    if (r.sections.length > 1) return setState({ kind: "canvas", students: r.students, sections: r.sections });
+    void check(sheetOf(pulledSheet(r.students), true));
+  }
+  const pull = () => (setState({ kind: "reading" }), void load());
 
   useEffect(() => {
     const paste = (e: ClipboardEvent) => {
@@ -98,6 +112,15 @@ export function ImportView() {
       <div className="scroll-y flex flex-1 flex-col">
         {(state.kind === "idle" || state.kind === "error") && (
           <div className="flex flex-1 flex-col gap-3 p-4">
+            {canvas ? (
+              <Button variant="primary" size="md" autoFocus onClick={pull} className="self-start max-[899px]:h-11 max-[899px]:self-stretch max-[899px]:text-[16px]">
+                Pull students from Canvas
+              </Button>
+            ) : (
+              <p className="text-[13px] text-ink-3 max-[899px]:text-[15px]">
+                Use Canvas? <Link href="/teacher/settings" className="text-accent underline underline-offset-2">Connect it in Settings</Link> and pull your classes here with no typing.
+              </p>
+            )}
             <button
               type="button"
               onClick={() => file.current?.click()}
@@ -122,6 +145,9 @@ export function ImportView() {
             </button>
             {state.kind === "error" && <InlineError reason={state.error} onRetry={reset} />}
           </div>
+        )}
+        {state.kind === "canvas" && (
+          <CanvasPick students={state.students} sections={state.sections} onBack={reset} onReview={(rows) => void check(sheetOf(pulledSheet(rows), true))} />
         )}
         {state.kind === "reading" && <Pending busy label="Reading" className="py-6" />}
         {state.kind === "done" && (

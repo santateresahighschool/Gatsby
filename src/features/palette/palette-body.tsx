@@ -75,6 +75,9 @@ export default function Body() {
           <Item value="import roster students csv paste" onSelect={run(() => router.push("/teacher/students/import"))}>
             Import roster
           </Item>
+          <Item value="pull students roster from canvas sync classes" onSelect={run(() => router.push("/teacher/students/import"))}>
+            Pull students from Canvas
+          </Item>
           {kiosk && (
             <Item value="open kiosk" onSelect={run(() => router.push("/kiosk"))}>
               Open kiosk
