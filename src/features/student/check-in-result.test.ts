@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { afterRedeem, errorCode, scanCrashTo, fmtDuration, resolveCheckIn, scanError } from "./check-in-result.ts";
+import { afterRedeem, errorCode, scanCrashTo, fmtDuration, hoursLine, resolveCheckIn, scanError } from "./check-in-result.ts";
 
 const open = { title: "Library shelving", room: "Room 204", inTime: "15:02", minutes: null };
 const closed = { ...open, minutes: 90 };
@@ -120,4 +120,9 @@ test("a scan whose database call threw lands on a page that says so, never a bar
   assert.equal(scanCrashTo(true), "/check-in?r=error:unknown");
   assert.equal(scanCrashTo(false), "/sign-in?notice=scan");
   assert.equal(errorCode(scanCrashTo(true).split("?r=")[1]), "unknown");
+});
+
+test("a school with no hours goal never reads '0 h of 0 h'", () => {
+  assert.equal(hoursLine("3.5", 25), "3.5 of 25 h");
+  assert.equal(hoursLine("3.5", 0), "3.5 h this term");
 });

@@ -59,7 +59,7 @@ function Widget({ onToken, className }: { onToken: (t: string) => void; classNam
       <div ref={box} className={className} />
       {failed && (
         <p role="alert" className="text-base text-bad">
-          The security check didn&apos;t load. Reload the page and try again.
+          The security check didn&apos;t load. A school network or ad blocker can block it, so try another network, then reload.
         </p>
       )}
     </>

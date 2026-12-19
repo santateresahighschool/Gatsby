@@ -132,3 +132,7 @@ test("rosterWhy: only a missing school gets the join-or-start fork", () => {
   assert.equal(rosterWhy("error"), "error");
   assert.equal(rosterWhy("canceling statement due to statement timeout"), "error");
 });
+
+test("the pricing school tier sends an adviser to start a school after sign-in", () => {
+  assert.equal(signInHref("/start"), "/sign-in?next=%2Fstart");
+});

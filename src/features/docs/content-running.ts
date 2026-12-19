@@ -87,7 +87,8 @@ export const RUNNING: Doc[] = [
         steps: [
           "Check in by name for the student who forgot their phone. They type three or more letters and pick themselves from up to five matches. Only people signed up for the shift appear.",
           "New code now makes every code shown so far stop working, if you think one leaked.",
-          "Full screen and Open in a new window.",
+          "Pause check-in stops scans and name check-ins until you choose Resume check-in.",
+          "Open in a new window and Full screen.",
           "Exit kiosk to end check-in on that screen.",
         ],
       },
@@ -139,7 +140,7 @@ export const RUNNING: Doc[] = [
       {
         heading: "Join",
         body: [
-          "Open the link or scan the QR code your teacher shared. It names your school, so you know you are in the right place. Sign in with Continue with Google or Email me a code, which sends a six-digit code to your school email. There are no passwords. Then Gatsby asks a few quick things: your name if it does not know it yet, What grade are you in, Which period is your ASB class, and, if your school has groups, Are you in any of these, which you can leave empty. Tap Join and you are in.",
+          "Open the link or scan the QR code your teacher shared. It names your school, so you know you are in the right place. Sign in with Continue with Google or Email me a code, which sends a six-digit code to your school email. There are no passwords. Then Gatsby asks a few quick things: your name if it does not know it yet, What grade are you in, Which period is your ASB class, and, if your school has groups, Are you in any of these, which you can leave empty. Tap Join and you are in. If the link says it was replaced or does not work, your adviser made a new one, so ask them for the new link or QR code.",
           "Signed in already but not on a school yet? Gatsby shows I'm a student or teacher, Join my school, and a box to Paste your invite link. Paste the link your teacher shared and you land on the same screens.",
           "If Gatsby says you are not on the roster, your school may not use your email address yet. Ask your teacher.",
         ],
