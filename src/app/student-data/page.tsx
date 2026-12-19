@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/features/home/meta";
 import Link from "next/link";
 import { LegalPage } from "@/features/legal/legal-page";
 
-export const metadata: Metadata = {
-  title: "Student data",
-  description: "How Gatsby handles student records for schools and districts: the FERPA school-official role, COPPA school consent, California SOPIPA and AB 1584 commitments, security, breach notice and deletion.",
-};
+export const metadata: Metadata = publicMetadata("/student-data", "Student data", "How Gatsby handles student records for schools and districts: the FERPA school-official role, COPPA school consent, California SOPIPA and AB 1584 commitments, security, breach notice and deletion.");
 
 const MAIL = "hello@ourgatsby.com";
 const mail = (subject: string) => `mailto:${MAIL}?subject=${encodeURIComponent(subject)}`;

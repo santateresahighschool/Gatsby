@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { publicMetadata } from "@/features/home/meta";
 import Link from "next/link";
 import { LegalPage } from "@/features/legal/legal-page";
 
-export const metadata: Metadata = {
-  title: "Privacy policy",
-  description: "What Gatsby, the sign-up, check-in and volunteer hours product, collects, why, who processes it, and how long it is kept.",
-};
+export const metadata: Metadata = publicMetadata("/privacy", "Privacy policy", "What Gatsby, the sign-up, check-in and volunteer hours product, collects, why, who processes it, and how long it is kept.");
 
 const List = ({ items }: { items: string[] }) => (
   <ul className="flex list-disc flex-col gap-1 pl-5">
