@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 import { buzz } from "@/lib/device";
 import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
-import { fmtDuration, type CheckInResult } from "./check-in-result";
+import { fmtDuration, type CheckInResult, type ErrorAction } from "./check-in-result";
 import { fmtHours } from "./fmt";
 import { WordPicker, type WordChoices } from "./word-picker";
 
@@ -84,15 +84,15 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
           </div>
         )}
       </div>
-      <DoneButton accent={ok} error={result.kind === "error" ? (result.retry ? "retry" : "find") : undefined} />
+      <DoneButton accent={ok} error={result.kind === "error" ? result.action : undefined} />
     </div>
   );
 }
 
 // Done goes back to where the student came from, unless they arrived from the camera or the kiosk scan route,
 // where going back would land outside the app or replay the scan. A failed scan has a next step instead:
-// "Try again" clears the error and shows the camera hint, "Find a shift" opens the shift list.
-function DoneButton({ accent, error }: { accent: boolean; error?: "retry" | "find" }) {
+// "Try again" clears the error and shows the camera hint, "Find a shift" opens the shift list, and "Done" (waiting on an adviser) goes to Shifts.
+function DoneButton({ accent, error }: { accent: boolean; error?: ErrorAction }) {
   const router = useRouter();
   const done = () => {
     if (error) return router.replace(error === "retry" ? "/check-in" : "/shifts");

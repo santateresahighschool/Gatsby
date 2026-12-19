@@ -2,13 +2,17 @@
 // so a link opened by hand (or ?r=in with no session behind it) can never show a success.
 
 // My session today: still open (minutes null) or closed with the minutes between in and out.
-export type Visit = { title: string; room: string; inTime: string; minutes: number | null };
+export type Visit = { shiftId?: string; title: string; room: string; inTime: string; minutes: number | null };
 
 export type CheckInResult =
   | { kind: "in"; title: string; room: string; inTime: string }
   | { kind: "out"; title: string; room: string; minutes: number }
   | { kind: "none"; live?: string }
-  | { kind: "error"; message: string; retry: boolean; live?: string };
+  | { kind: "error"; message: string; action: ErrorAction; live?: string };
+
+// What the one button on an error screen does: "retry" clears the error to show the camera hint, "find" opens the shift list,
+// "done" just leaves (the fix is waiting for the adviser or the right room, not another shift).
+export type ErrorAction = "retry" | "find" | "done";
 
 // The soonest confirmed shift of mine today that has not opened yet, with the clock time check-in opens, ready to print ("3:15 PM").
 export type NextShift = { title: string; opens: string };
@@ -33,12 +37,21 @@ const ERRORS: Record<string, string> = {
   grade_not_allowed: "This shift isn't open to your grade.",
   device_in_use: "This phone already checked someone in.",
 };
-// A fresh scan fixes these, so the button on the error screen says "Try again". The rest need a different shift or an adviser.
-const RETRY = new Set(["bad_code", "ticket_expired", "ticket_used"]);
+// A fresh scan (or a moment's wait) fixes these, so the button on the error screen says "Try again".
+const RETRY = new Set(["bad_code", "ticket_expired", "ticket_used", "rate_limited", "offline", "not_allowed", "wrong_word"]);
+// These need a different shift, so the button opens the shift list. Everything else is waiting on an adviser or the room: "Done".
+const FIND = new Set(["not_signed_up", "overlap", "shift_full", "grade_not_allowed"]);
 const FALLBACK = "That scan didn't go through. Scan the screen again.";
 
 export function scanError(code: string) {
   return ERRORS[code] ?? FALLBACK;
+}
+
+// An unknown code says "scan again", so it retries. No shift open with nothing of mine coming up is the one waiting case where the shift list helps.
+export function errorAction(code: string, early = false): ErrorAction {
+  if (RETRY.has(code) || !(code in ERRORS)) return "retry";
+  if (FIND.has(code) || (code === "no_shift" && !early)) return "find";
+  return "done";
 }
 
 // The kiosk contract: r is in | out | just_in | error:<code>. Only the error carries information the
@@ -56,13 +69,16 @@ function earlyLine(next: NextShift) {
 // An open session always wins (a double scan fails the second time). A closed one from earlier today only wins when the scan
 // did not fail: a failed scan of a different shift must not look like a checkout. ticket_used stays a checkout, since the
 // first scan of that same code is the one that checked the student out.
-export function resolveCheckIn({ r, visit, live, next }: { r?: string; visit?: Visit; live?: string; next?: NextShift }): CheckInResult {
+// A closed session from a different shift than the one live now (a second shift the same day) is history, so it does not hide the
+// new shift's picture: the picker shows instead of a stale "Checked out".
+export function resolveCheckIn({ r, visit, live, liveId, next }: { r?: string; visit?: Visit; live?: string; liveId?: string; next?: NextShift }): CheckInResult {
   const code = errorCode(r);
   if (visit && visit.minutes === null) return { kind: "in", title: visit.title, room: visit.room, inTime: visit.inTime };
-  if (visit && !(code && code !== "ticket_used")) return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes! };
+  const older = visit?.shiftId && liveId && visit.shiftId !== liveId;
+  if (visit && !older && !(code && code !== "ticket_used")) return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes! };
   if (!code) return { kind: "none", live };
-  const message = code === "no_shift" && next && !live ? earlyLine(next) : scanError(code);
-  return { kind: "error", message, retry: RETRY.has(code), live };
+  const early = code === "no_shift" && !!next && !live;
+  return { kind: "error", message: early ? earlyLine(next!) : scanError(code), action: errorAction(code, early), live };
 }
 
 // 90 -> "1 h 30 min", 120 -> "2 h", 45 -> "45 min".
