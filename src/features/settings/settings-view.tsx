@@ -16,10 +16,10 @@ import { SchoolSection } from "./school-section";
 import { useSetting, useWriter } from "./use-flags";
 
 const SECTIONS = ["Features", "Hours", "Texts", "Canvas"] as const;
-const UNUSED: { usage: keyof SettingsUsage; feature: FeatureId }[] = [
-  { usage: "waitlist", feature: "waitlist" },
-  { usage: "recurring", feature: "recurring" },
-  { usage: "hour_requests", feature: "hour_requests" },
+const UNUSED: { usage: keyof SettingsUsage; feature: FeatureId; why: string }[] = [
+  { usage: "waitlist", feature: "waitlist", why: "Nobody waitlisted" },
+  { usage: "recurring", feature: "recurring", why: "No repeating shifts" },
+  { usage: "hour_requests", feature: "hour_requests", why: "No hours requested" },
 ];
 
 type Dir = -1 | 1;
@@ -153,7 +153,7 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   const label = (f: FeatureId) => SETTINGS.find((s) => s.id === featureKey(f))?.label ?? f;
   const hide = () => {
     const changes: [string, Json][] = unused.map((u) => [featureKey(u.feature), false]);
-    void many(changes, `Hid ${changes.length} unused ${changes.length === 1 ? "feature" : "features"}`);
+    void many(changes, `Hid ${unused.map((u) => label(u.feature)).join(", ")}`);
   };
   return (
     <section className="mb-8">
@@ -161,7 +161,8 @@ function Unused({ usage }: { usage: SettingsUsage }) {
       <div className="divide-y divide-line">
         {unused.map((u) => (
           <div key={u.feature} className="flex min-h-11 items-center px-2 text-[15px] min-[900px]:min-h-9 min-[900px]:text-[13px]">
-            {label(u.feature)}
+            <span className="min-w-0 flex-1">{label(u.feature)}</span>
+            <span className="ml-3 shrink-0 text-[12px] text-ink-3">{u.why}</span>
           </div>
         ))}
       </div>

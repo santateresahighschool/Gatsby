@@ -98,7 +98,7 @@ export function WaitingRow({ count }: { count: number }) {
         {count === 1 ? "1 staff member asked to join your school." : `${count} staff members asked to join your school.`}
       </span>
       <Button variant="outline" onClick={() => router.push("/teacher/settings#invite")} className={btn}>
-        Review
+        Open requests
       </Button>
     </div>
   );
