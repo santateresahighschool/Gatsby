@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const meta = (claims.data?.claims?.user_metadata ?? {}) as { full_name?: string; name?: string };
   const defaultName = meta.full_name ?? meta.name ?? "";
   return (
-    <div className="student mx-auto flex h-dvh max-w-[430px] flex-col items-center px-6 pt-[calc(env(safe-area-inset-top)+25dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
+    <div className="student mx-auto flex h-dvh max-w-[430px] flex-col items-center px-6 pt-[calc(env(safe-area-inset-top)+10dvh)] pb-[calc(env(safe-area-inset-bottom)+32px)]">
       <Wordmark className="text-[28px]" />
       {!info ? (
         <div className="mt-12 flex w-full flex-col gap-6">
@@ -42,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
                   Use a different email
                 </button>
               </form>
-              <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} />
+              <JoinForm token={token} name={info.name} kind={info.kind} member={info.member} email={email} defaultName={defaultName} groups={info.groups} />
             </>
           ) : (
             <>

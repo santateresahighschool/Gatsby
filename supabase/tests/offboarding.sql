@@ -104,6 +104,7 @@ begin
 
   -- events, shifts, signups (capacity 1: s is confirmed, o waits)
   insert into public.groups (school_id, name) values (sc, 'Club ' || p_slug) returning id into grp;
+  insert into public.group_members (group_id, person_id, school_id) values (grp, s, sc);
   insert into public.shift_templates (school_id, name, roles, created_by) values (sc, 'Template ' || p_slug, '[]', t);
   insert into public.events (school_id, title, credit_rule, fixed_hours, created_by, group_id)
   values (sc, 'Event ' || p_slug, 'fixed', 2, t, grp) returning id into ev;
@@ -315,7 +316,7 @@ begin
     if n = 0 and r.tbl || '.' || r.col not in ('people.school_id') then v_missing := v_missing || r.tbl || '.' || r.col || ' '; end if;
   end loop;
   -- tables whose people column is school-level or whose rows need a state the fixture does not reach
-  v_missing := regexp_replace(v_missing, '(canvas_links|canvas_overrides|memberships|school_canvas_senders)\.school_id ', '', 'g');
+  v_missing := regexp_replace(v_missing, '(canvas_links|canvas_overrides|memberships|school_canvas_senders|group_members)\.school_id ', '', 'g');
   perform pg_temp.ck(v_missing = '', 'fixture leaves foreign keys to people unexercised: ' || v_missing);
 end $$;
 
