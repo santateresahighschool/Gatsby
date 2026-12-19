@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { HoursItem, HoursState } from "@/db";
 import { Button } from "@/ui/button";
 import { Panel } from "@/ui/drawer";
@@ -27,7 +28,7 @@ export type NextOpen = { id: string; title: string; when: string };
 
 function Row({ it, flagged, onTap, disabled }: { it: HoursItem; flagged: boolean; onTap: () => void; disabled: boolean }) {
   return (
-    <button onClick={onTap} disabled={disabled} className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left">
+    <button onClick={onTap} disabled={disabled} className="flex min-h-16 w-full items-center justify-between gap-4 py-2 text-left active:opacity-60">
       <div className="min-w-0">
         <div className="truncate">{it.label}</div>
         <div className="num text-ink-2">
@@ -141,16 +142,17 @@ export function HoursView({ total, goal, term, items: initial, next }: { total: 
               <button
                 aria-expanded={on}
                 onClick={() => setShown((p) => { const n = new Set(p); if (on) n.delete(name); else n.add(name); return n; })}
-                className="num flex min-h-12 w-full items-center text-left text-ink-2"
+                className="num flex min-h-12 w-full items-center text-left text-ink-2 active:opacity-60 max-[899px]:justify-between"
               >
-                {name} · {fmtHours(sum)} h
+                <span>{name} · {fmtHours(sum)} h</span>
+                <ChevronDown size={20} strokeWidth={1.5} className={cn("text-ink-3 transition-transform min-[900px]:ml-2 min-[900px]:size-[15px]", on && "rotate-180")} />
               </button>
               {on && list.map((it) => <Row key={it.id} it={it} flagged={flagged.has(it.id)} onTap={() => tap(it)} disabled={!requests} />)}
             </div>
           );
         })}
         {requests && (
-          <button onClick={() => setOpen(true)} className="mt-4 mb-2 h-11 min-h-11 text-[16px] font-medium text-accent">
+          <button onClick={() => setOpen(true)} className="mt-4 mb-2 h-11 min-h-11 text-[16px] font-medium text-accent active:opacity-60 max-[899px]:mt-6 max-[899px]:h-[52px] max-[899px]:w-full max-[899px]:rounded-sheet max-[899px]:border max-[899px]:border-line">
             Request hours
           </button>
         )}

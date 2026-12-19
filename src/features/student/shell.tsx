@@ -1,9 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ScanLine } from "lucide-react";
-import { ViewTransition } from "react";
+import { useEffect, ViewTransition } from "react";
 import { signOut } from "@/features/auth/actions";
 import { isFeatureOn } from "@/features/settings/registry";
 import { useSetting } from "@/features/settings/use-flags";
@@ -12,11 +12,26 @@ import { RailRow } from "@/ui/rail";
 import { Mark } from "@/ui/wordmark";
 import { TabBar, tabs } from "./tab-bar";
 
+// A phone app sits in the background for hours, so spots left and hours are fetched again when it comes back after a minute away.
+function useRefreshOnReturn() {
+  const router = useRouter();
+  useEffect(() => {
+    let left = 0;
+    const on = () => {
+      if (document.visibilityState === "hidden") left = Date.now();
+      else if (left && Date.now() - left > 60_000) router.refresh();
+    };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, [router]);
+}
+
 // The student frame. On a phone it is one centered column with the floating tab bar; from 900px up it is the console's frame:
 // a sidebar and a bordered main panel, with the content in a wide centered column.
 export function StudentShell({ school, name, grade, canScan, loading, children }: { school: string; name: string; grade: number | null; canScan: boolean; loading?: boolean; children?: React.ReactNode }) {
   const path = usePathname();
   const board = isFeatureOn(useSetting("feature.leaderboard"));
+  useRefreshOnReturn();
   return (
     <div className="student flex h-dvh bg-panel max-[899px]:mx-auto max-[899px]:max-w-[430px] max-[899px]:bg-bg">
       <aside className="hidden w-56 shrink-0 flex-col px-2 pt-2 pb-2 min-[900px]:flex">

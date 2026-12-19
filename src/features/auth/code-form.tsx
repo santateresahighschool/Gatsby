@@ -120,7 +120,7 @@ export function CodeForm({ email, next, onBack }: { email: string; next: string;
             e.preventDefault();
             change(e.clipboardData.getData("text"));
           }}
-          className={`num h-10 w-full rounded-full border border-line bg-bg pl-[0.4em] text-center text-[20px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
+          className={`num h-11 w-full rounded-full border border-line bg-bg pl-[0.4em] text-center text-[20px] tracking-[0.4em] text-ink placeholder:text-ink-3 disabled:opacity-40 ${shake ? "code-shake" : ""}`}
         />
         {error && (
           <p role="alert" className="text-base text-bad">

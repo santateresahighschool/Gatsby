@@ -17,7 +17,7 @@ export function Header({ title }: { title: string }) {
       <button
         aria-label="Account"
         onClick={() => setOpen(true)}
-        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 min-[900px]:hidden"
+        className="grid size-11 place-items-center rounded-full bg-panel text-[16px] font-medium text-ink-2 active:opacity-60 min-[900px]:hidden"
       >
         {initials}
       </button>
@@ -28,7 +28,7 @@ export function Header({ title }: { title: string }) {
             {me.grade && <span className="num text-ink-2">Grade {me.grade}</span>}
           </div>
           <form action={signOut}>
-            <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad">
+            <button type="submit" className="flex h-[52px] w-full items-center rounded-sheet bg-panel px-4 text-bad active:opacity-60">
               Sign out
             </button>
           </form>
@@ -56,7 +56,7 @@ export function Pills<T extends string>({
           aria-selected={value === i.id}
           onClick={() => onChange(i.id)}
           className={cn(
-            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors min-[900px]:h-9",
+            "h-11 rounded-full px-4 text-[16px] font-medium transition-colors active:opacity-60 min-[900px]:h-9",
             value === i.id ? "bg-panel text-ink" : "text-ink-3",
           )}
         >

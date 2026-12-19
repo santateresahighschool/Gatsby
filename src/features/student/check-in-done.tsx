@@ -77,7 +77,7 @@ function DoneButton({ accent }: { accent: boolean }) {
       type="button"
       onClick={done}
       className={cn(
-        "absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+32px)] mx-auto grid h-[52px] max-w-[382px] place-items-center rounded-sheet font-medium",
+        "absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+32px)] mx-auto grid h-[52px] max-w-[382px] place-items-center rounded-sheet font-medium transition-transform active:scale-[0.98]",
         accent ? "bg-white text-accent" : "bg-ink text-bg",
       )}
     >
