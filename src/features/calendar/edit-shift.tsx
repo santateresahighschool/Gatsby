@@ -34,15 +34,16 @@ function Form({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => void 
   const taken = shift.filled;
   const why = editProblem(d, taken);
   const changed = (Object.keys(d) as (keyof typeof d)[]).some((k) => (k === "title" ? d.title.trim() : d[k]) !== shift[k]);
-  // A title belongs to its event; only a one-shift event can rename here.
-  const shared = !!shift.eventId && shifts.filter((s) => s.eventId === shift.eventId).length > 1;
+  // A title belongs to its event, so renaming one shift renames the event's others too, and the form says so.
+  const siblings = shift.eventId ? shifts.filter((s) => s.eventId === shift.eventId && s.id !== shift.id).map((s) => s.id) : [];
+  const renamesAll = siblings.length > 0 && !!d.title.trim() && d.title.trim() !== shift.title;
   const cancelled = !!shift.cancelled;
   const over = clock.isPast(shift.date, shift.end);
   const empty = shift.filled + shift.waitlist === 0 && !cancelled;
 
   function save() {
     if (why || !changed || cancelled) return;
-    editShift(shift, d);
+    editShift(shift, d, siblings);
     onClose();
   }
 
@@ -58,9 +59,8 @@ function Form({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => void 
         autoFocus={!touchFirst()}
         value={d.title}
         onChange={(e) => set("title", e.target.value)}
-        readOnly={shared || cancelled}
+        readOnly={cancelled}
         aria-label="Shift title"
-        title={shared ? "This title is shared by several shifts" : undefined}
         className="h-14 w-full bg-transparent px-5 text-[17px] max-[899px]:text-[16px] font-medium outline-none read-only:text-ink-2"
       />
       <fieldset disabled={cancelled} className="flex flex-wrap gap-1.5 px-5 pb-5 max-[899px]:grid max-[899px]:grid-cols-2 max-[899px]:gap-2">
@@ -94,9 +94,9 @@ function Form({ shift, onClose }: { shift: ShiftWithCounts; onClose: () => void 
           Cancelled
         </p>
       ) : (
-        why && (
+        (why || renamesAll) && (
           <p role="status" className="border-t border-line px-5 py-2 text-[13px] text-ink-2">
-            {why}
+            {why || "Renames every shift of this event."}
           </p>
         )
       )}

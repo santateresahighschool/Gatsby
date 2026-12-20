@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { cancelShift as saveCancel, createShifts as saveShifts, deleteShift as saveDelete, editShift as saveEdit, undoShifts } from "@/features/calendar/actions";
+import { cancelShift as saveCancel, createShifts as saveShifts, deleteShift as saveDelete, editShift as saveEdit, undoCancel, undoShifts } from "@/features/calendar/actions";
 import { expand, headsUp, span, type Series } from "@/features/calendar/series";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
@@ -40,7 +40,7 @@ type Store = {
   setGrade: (id: string, grade: number) => void;
   setName: (id: string, name: string) => void;
   createShifts: (d: Draft) => void;
-  editShift: (shift: Shift, to: ShiftEdit) => void;
+  editShift: (shift: Shift, to: ShiftEdit, siblings?: string[]) => void; // siblings: the event's other shifts, renamed with it
   cancelShift: (shift: Shift, reason: string) => void;
   deleteShift: (shift: Shift) => void;
   addLedger: (studentId: string, delta: number, reason: string) => void;
@@ -192,32 +192,50 @@ export function TeacherProvider({
     });
   }, []);
 
-  // Overlay one shift's fields; revert puts back exactly what was there, so Undo and Redo alternate cleanly.
-  const patchShift = useCallback((id: string, patch: Partial<Shift>) => {
-    let before: Partial<Shift> | undefined;
+  // Overlay shifts' fields; revert puts back exactly what was there, so Undo and Redo alternate cleanly.
+  const patchShifts = useCallback((ids: string[], patch: Partial<Shift>) => {
+    const before = new Map<string, Partial<Shift> | undefined>();
     return {
       apply: () =>
         setEdits((cur) => {
-          before = cur[id];
-          return { ...cur, [id]: { ...before, ...patch } };
+          const next = { ...cur };
+          for (const id of ids) {
+            before.set(id, cur[id]);
+            next[id] = { ...cur[id], ...patch };
+          }
+          return next;
         }),
       revert: () =>
         setEdits((cur) => {
-          const rest = { ...cur };
-          delete rest[id];
-          return before ? { ...rest, [id]: before } : rest;
+          const next = { ...cur };
+          for (const id of ids) {
+            const was = before.get(id);
+            if (was) next[id] = was;
+            else delete next[id];
+          }
+          return next;
         }),
     };
   }, []);
 
+  // A title is the event's, so a new one shows on every shift of the event at once.
   const editShift = useCallback(
-    (shift: Shift, to: ShiftEdit) => {
+    (shift: Shift, to: ShiftEdit, siblings: string[] = []) => {
       const title = to.title.trim();
       const next = { ...to, title };
       const same = (k: keyof ShiftEdit) => next[k] === shift[k];
       const patch = Object.fromEntries((Object.keys(next) as (keyof ShiftEdit)[]).filter((k) => !same(k)).map((k) => [k, next[k]])) as Partial<ShiftEdit>;
       if (!Object.keys(patch).length) return;
-      const { apply, revert } = patchShift(shift.id, patch);
+      const own = patchShifts([shift.id], patch);
+      const renamed = patch.title !== undefined ? patchShifts(siblings, { title: patch.title }) : null;
+      const apply = () => {
+        own.apply();
+        renamed?.apply();
+      };
+      const revert = () => {
+        renamed?.revert();
+        own.revert();
+      };
       let batch = "";
       void write({
         label: `Saved ${title}`,
@@ -232,13 +250,14 @@ export function TeacherProvider({
         undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),
       });
     },
-    [patchShift],
+    [patchShifts],
   );
 
   const cancelShift = useCallback(
     (shift: Shift, reason: string) => {
-      const { apply: mark, revert: unmark } = patchShift(shift.id, { cancelled: true });
+      const { apply: mark, revert: unmark } = patchShifts([shift.id], { cancelled: true });
       let gone: SignupRow[] = [];
+      let batch = "";
       void write({
         label: `Cancelled ${shift.title}`,
         key: `shifts:${shift.id}:cancel`,
@@ -254,10 +273,14 @@ export function TeacherProvider({
           unmark();
           setSignups((cur) => [...cur, ...gone.filter((g) => !cur.some((r) => r.id === g.id))]);
         },
-        commit: (id) => saveCancel(id, shift.id, reason.trim()),
+        commit: async (id) => {
+          batch = id;
+          return saveCancel(id, shift.id, reason.trim());
+        },
+        undoCommit: async () => (batch ? undoCancel(batch) : { ok: true }),
       });
     },
-    [patchShift],
+    [patchShifts],
   );
 
   const deleteShift = useCallback((shift: Shift) => {

@@ -81,3 +81,4 @@
 - [0084 A student promoted off a waitlist gets one push, "You got a spot"](0084-promoted-student-gets-a-push.md)
 - [0085 The kiosk PIN is changed or reset from Settings, never from the kiosk](0085-kiosk-pin-change-and-reset.md)
 - [0086 Sign-in checks cap a network at 2000 an hour, because a school is one address](0086-sign-in-network-cap.md)
+- [0087 Cancelling a shift has Undo, and a shift's title renames its event](0087-cancel-undo-and-event-rename.md)
