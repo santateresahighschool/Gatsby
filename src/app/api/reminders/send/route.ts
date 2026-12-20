@@ -1,12 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendPromoted } from "@/features/reminders/send-promoted";
 import * as webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dueKind, isQuietHour, reminderText, reminderUrl } from "@/features/reminders/due";
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-// Hourly, from pg_cron through pg_net. Sends the 24 hour and 2 hour reminders for confirmed signups, once each.
+// Hourly, from pg_cron through pg_net. Sends the 24 hour and 2 hour reminders for confirmed signups, and "you got a spot" to the newly promoted, once each.
 export async function POST(req: Request) {
   const secret = process.env.CRON_SECRET;
   const given = req.headers.get("x-cron-secret") ?? "";
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
   const loose = db as unknown as SupabaseClient;
   const now = new Date();
   const horizon = new Date(now.getTime() + 24 * 3_600_000).toISOString();
+  await sendPromoted(loose, now);
 
   const { data: signups, error } = await db
     .from("signups")
