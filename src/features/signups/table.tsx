@@ -101,8 +101,8 @@ export function SignupTable({
               onCopy={() => copyNames(rows.map((r) => r.student.name))}
               sticky
             />
-            {!shut[shift.id] && rows.map((r) => <Row key={r.id} r={r} grid={grid} cols={cols} {...row} />)}
             {!shut[shift.id] && state === "done" && <Rest rows={rows} onRest={onRest} />}
+            {!shut[shift.id] && rows.map((r) => <Row key={r.id} r={r} grid={grid} cols={cols} {...row} />)}
           </section>
         );
       })}
@@ -119,7 +119,7 @@ async function copyNames(names: string[]) {
   }
 }
 
-// After a shift ends, whoever never checked in can be marked absent in one go (undoable).
+// After a shift ends, whoever never checked in can be marked absent in one go (undoable); it sits under the header so it is there without scrolling.
 function Rest({ rows, onRest }: { rows: SignupRow[]; onRest: (ids: string[]) => void }) {
   const open = rows.filter((r) => r.slot === "confirmed" && r.attendance === "signed_up").map((r) => r.id);
   if (!open.length) return null;

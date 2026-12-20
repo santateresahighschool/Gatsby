@@ -7,7 +7,7 @@ import type { ShiftWithCounts, SignupRow } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
-import { dayShort, isPast } from "@/lib/time";
+import { addDays, dayShort } from "@/lib/time";
 import { Popover, MenuItem } from "@/features/teacher/popover";
 import { Chip, DisplayOptions, Empty, Segmented, ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
@@ -23,19 +23,13 @@ import { Peek } from "./peek";
 import { COLUMNS, columnOf, type Column } from "./status";
 import { SignupTable, type Cols, type Group } from "./table";
 import { emptyLine } from "./empty-copy";
+import { REST_DAYS, inView, unmarkedShifts } from "./in-view";
 
 const TABS = [
   { id: "upcoming", label: "Upcoming" },
   { id: "attention", label: "Needs attention" },
   { id: "all", label: "All" },
 ];
-
-function inView(view: string, r: SignupRow, tz: string) {
-  if (view === "upcoming") return !isPast(r.shift.date, r.shift.end, tz);
-  if (view === "attention") return r.attendance === "review" || r.attendance === "missing_checkout" || r.slot === "waitlist";
-  if (view === "missing") return r.attendance === "missing_checkout";
-  return true;
-}
 
 export function SignupsView() {
   const t = useTeacher();
@@ -54,7 +48,8 @@ export function SignupsView() {
   const anchor = useRef<string | null>(null);
   const board = layout === "board";
 
-  const viewRows = useMemo(() => t.signups.filter((r) => inView(view, r, sc.tz)), [t.signups, view, sc.tz]);
+  const keep = useMemo(() => unmarkedShifts(t.signups, addDays(sc.now().date, -REST_DAYS), sc.isPast), [t.signups, sc]);
+  const viewRows = useMemo(() => t.signups.filter((r) => inView(view, r, sc.isPast, keep)), [t.signups, view, sc, keep]);
   const fallbackShift = board ? (t.shifts.find((s) => sc.isLive(s.date, s.start, s.end))?.id ?? viewRows[0]?.shiftId ?? "") : "";
   const shiftId = shiftParam || fallbackShift;
   const rows = useMemo(() => viewRows.filter((r) => !shiftId || r.shiftId === shiftId), [viewRows, shiftId]);
@@ -154,7 +149,7 @@ export function SignupsView() {
   };
   const onAdd = (s: ShiftWithCounts) => t.openCreate({ title: s.title, location: s.location, start: s.start, end: s.end, capacity: s.capacity, creditRule: s.creditRule });
 
-  const attention = useMemo(() => t.signups.filter((r) => inView("attention", r, sc.tz)).length, [t.signups, sc.tz]);
+  const attention = useMemo(() => t.signups.filter((r) => inView("attention", r, sc.isPast, keep)).length, [t.signups, sc, keep]);
   const tabs = view === "missing" ? [...TABS, { id: "missing", label: "Missing check-out" }] : TABS;
 
   const shiftFilterMenu = (phone?: boolean) => (
@@ -315,12 +310,12 @@ export function SignupsView() {
         </div>
 
         <WordDialog shift={wordShift} open={!!wordParam && !!wordShift} onClose={() => setWord(null)} />
-        <Peek row={row} open={peek && !!row} onClose={() => setPeek(false)} onShift={(id) => (setShift(id), setPeek(false))} />
+        <Peek row={row} open={peek && !!row} onClose={() => setPeek(false)} onShift={(id) => (setShift(id), setPeek(false))} onMove={() => setBatch("move")} />
       </div>
       <AssignDialog open={!!assignParam} shiftId={shiftId} onPick={setShift} onClose={() => setAssign(null)} />
       <BatchDialog
         kind={batch}
-        rows={t.signups.filter((r) => selected.has(r.id) && order.includes(r.id))}
+        rows={batch === "move" ? (row ? [row] : []) : t.signups.filter((r) => selected.has(r.id) && order.includes(r.id))}
         onClose={() => setBatch(null)}
         onDone={() => {
           setBatch(null);
