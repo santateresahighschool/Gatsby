@@ -9,14 +9,12 @@ export function firstSchoolDay(weekStart: string, today: string): string {
   return day;
 }
 
-// "Dec 14 – 20, 2026"; the year stays in the label, and a week that crosses New Year names both.
+// "Dec 14 – 20, 2026"; the year stays in the label, and a week that crosses New Year names the new year only ("Dec 28 – Jan 3, 2027") so it fits at 390.
 export function weekLabel(start: string): string {
   const end = addDays(start, 6);
   const [, m1] = dayShort(start).split(" ");
   const [, m2] = dayShort(end).split(" ");
-  const [y1, y2] = [start.slice(0, 4), end.slice(0, 4)];
-  if (y1 !== y2) return `${m1} ${dayOfMonth(start)}, ${y1} – ${m2} ${dayOfMonth(end)}, ${y2}`;
-  return `${m1} ${dayOfMonth(start)} – ${m1 === m2 ? "" : `${m2} `}${dayOfMonth(end)}, ${y2}`;
+  return `${m1} ${dayOfMonth(start)} – ${m1 === m2 ? "" : `${m2} `}${dayOfMonth(end)}, ${end.slice(0, 4)}`;
 }
 
 // The Monday of the first week after this one that has a shift, or null when nothing is scheduled ahead.

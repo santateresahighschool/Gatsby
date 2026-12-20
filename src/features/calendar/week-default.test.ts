@@ -23,10 +23,11 @@ test("a past week does not open on a day that is gone", () => {
   assert.equal(firstSchoolDay("2026-12-07", "2026-12-19"), "2026-12-21");
 });
 
-test("the week label keeps the year, and names both when the week crosses New Year", () => {
+test("the week label keeps the year, names the second month when it changes, and shows the new year only across New Year", () => {
   assert.equal(weekLabel("2026-12-14"), "Dec 14 – 20, 2026");
   assert.equal(weekLabel("2026-11-30"), "Nov 30 – Dec 6, 2026");
-  assert.equal(weekLabel("2026-12-28"), "Dec 28, 2026 – Jan 3, 2027");
+  assert.equal(weekLabel("2026-12-28"), "Dec 28 – Jan 3, 2027");
+  assert.equal(weekLabel("2025-12-29"), "Dec 29 – Jan 4, 2026");
 });
 
 test("the next week with a shift is the Monday of the first shift after this week", () => {
