@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { claimSubscription, remindMode, unblockSteps } from "./push.ts";
+import { claimSubscription, remindMode, shouldOffer, unblockSteps } from "./push.ts";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Version/17.4 Mobile/15E148 Safari/604.1";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36";
@@ -63,4 +63,13 @@ test("claimSubscription: offline is swallowed", async () => {
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test("shouldOffer: only on a push-ready phone that has not been asked", () => {
+  assert.equal(shouldOffer("ready", "default", false), true);
+  assert.equal(shouldOffer("ready", "default", true), false);
+  assert.equal(shouldOffer("ready", "granted", false), false);
+  assert.equal(shouldOffer("ready", "denied", false), false);
+  assert.equal(shouldOffer("install", "default", false), false);
+  assert.equal(shouldOffer("hidden", "default", false), false);
 });

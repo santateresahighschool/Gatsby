@@ -14,6 +14,9 @@ export function remindMode(d: Device): RemindMode {
   return d.permission === "denied" ? "blocked" : "ready";
 }
 
+// Whether this phone should be offered reminders now: push works, the browser has not been asked yet, and we have not offered before.
+export const shouldOffer = (mode: string, permission: string, asked: boolean) => mode === "ready" && permission === "default" && !asked;
+
 // Where a student turns notifications back on after blocking them.
 export const unblockSteps = (ua: string) =>
   isIphone(ua) ? "Blocked. Open Settings > Notifications > Gatsby." : "Blocked. Tap the lock icon by the web address, then Permissions.";

@@ -14,6 +14,7 @@ import { buzz } from "@/lib/device";
 import { cn } from "@/lib/cn";
 import type { ShiftWithCounts } from "@/db";
 import type { MyAssignment } from "@/db/types";
+import { offerReminders } from "@/features/reminders/remind-ask";
 import { AskedOfYou } from "@/features/assignments/asked-of-you";
 import { useFlag } from "@/features/settings/use-flags";
 import { drop, signUp, switchSignup } from "./actions";
@@ -158,9 +159,11 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
       const place = ordinal(res.place ?? s.waitlist + 1);
       const undo = () => leave(s, res.signupId, res.slot);
       if (res.slot === "confirmed") {
-        if (!stay) toast(`You're in · ${when(s)}`, undo);
-      }
-      else if (undoOf || res.tookLast) toast(`${undoOf ? "Spot was taken" : "Someone took the last spot"}. You're on the waitlist, ${place}.`, undo);
+        if (!stay) {
+          toast(`You're in · ${when(s)}`, undo);
+          offerReminders();
+        }
+      } else if (undoOf || res.tookLast) toast(`${undoOf ? "Spot was taken" : "Someone took the last spot"}. You're on the waitlist, ${place}.`, undo);
       else toast(`You're on the waitlist, ${place}`, undo);
     });
   }
