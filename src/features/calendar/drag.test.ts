@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { dragSpan, minuteAt } from "./drag.ts";
+import { dragSpan, holdSpan, minuteAt } from "./drag.ts";
 
 const TOP = 420; // 7 AM
 const BOTTOM = 1260; // 9 PM
@@ -26,4 +26,9 @@ test("a span stays inside the grid", () => {
 test("pixels turn into minutes from the top of the grid", () => {
   assert.equal(minuteAt(52, TOP, 52), 480);
   assert.equal(minuteAt(26, TOP, 52), 450);
+});
+
+test("a held finger gets one hour from the step under it, cut at the grid end", () => {
+  assert.deepEqual(holdSpan(607, TOP, BOTTOM), { start: 600, end: 660 });
+  assert.deepEqual(holdSpan(1250, TOP, BOTTOM), { start: 1245, end: 1260 });
 });
