@@ -244,6 +244,7 @@ insert into fnskip values
   ('request_hours', 'acts on the caller''s own person only'),
   ('update_school_setting', 'acts on the caller''s own school only (no id)'),
   ('set_kiosk_pin', 'acts on the caller''s own school only (no id)'),
+  ('change_kiosk_pin', 'acts on the caller''s own school only (no id)'),
   ('save_location_presets', 'acts on the caller''s own school only (no id)');
 
 -- which of school B's ids fills a uuid argument, from its name

@@ -12,6 +12,7 @@ import type { JoinLink, PendingMember, SchoolProfile } from "@/db/types";
 import { formatValue } from "./format";
 import { OFF_NOTE, SETTINGS, featureKey, isFeatureOn, type FeatureId, type Json, type SettingEntry } from "./registry";
 import { ReplayTour } from "@/features/onboarding/replay-tour";
+import { KioskPinSection } from "./kiosk-pin-section";
 import { SchoolSection } from "./school-section";
 import { useSetting, useWriter } from "./use-flags";
 
@@ -175,9 +176,9 @@ function Unused({ usage }: { usage: SettingsUsage }) {
   );
 }
 
-type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]; school: SchoolProfile | null; canvas?: React.ReactNode };
+type Props = { usage: SettingsUsage; links: JoinLink[]; pending: PendingMember[]; school: SchoolProfile | null; pinSet?: boolean; canvas?: React.ReactNode };
 
-export function SettingsView({ usage, links, pending, school, canvas }: Props) {
+export function SettingsView({ usage, links, pending, school, pinSet, canvas }: Props) {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const [lit, setLit] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -278,6 +279,7 @@ export function SettingsView({ usage, links, pending, school, canvas }: Props) {
         <div className="mx-auto w-full max-w-[640px] px-4 pt-12 pb-24 max-[899px]:mx-0 max-[899px]:px-3 max-[899px]:pt-4">
           {school && <SchoolSection school={school} lit={lit === "school.timezone"} />}
           <InviteSection links={links} pending={pending} />
+          {pinSet && <KioskPinSection />}
           <Unused usage={usage} />
           {groups.map((g) => (
             <section key={g.section} className="mb-8">

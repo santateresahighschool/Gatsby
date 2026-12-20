@@ -1,13 +1,13 @@
 "use server";
 
 import { rotateKioskCode, setKioskPaused } from "@/db";
-import { doorCheckInName, doorTypeName, kioskPinIsSet, setKioskPin } from "@/db/kiosk";
+import { changeKioskPin, doorCheckInName, doorTypeName, kioskPinIsSet, setKioskPin } from "@/db/kiosk";
 import type { DoorName } from "@/db/types";
 import { requireTeacher } from "@/features/auth/session";
 
 // The codes the kiosk screen knows how to word. Anything else, including a raw database message, is "failed".
 const KNOWN = new Set([
-  "bad_pin", "locked", "no_pin", "outside_window", "shift_not_today", "already_checked_in", "not_signed_up",
+  "bad_pin", "wrong_pin", "locked", "no_pin", "outside_window", "shift_not_today", "already_checked_in", "not_signed_up",
   "waitlisted_cannot_attend", "person_not_found", "not_an_officer", "shift_not_found",
 ]);
 type Refused = { ok: false; error: string };
@@ -68,6 +68,28 @@ export async function setPin(pin: string): Promise<{ ok: true } | Refused> {
     // Only the first PIN is set here; changing one would let anyone at the screen replace it.
     if (await kioskPinIsSet()) return { ok: false, error: "failed" };
     await setKioskPin(pin);
+    return { ok: true };
+  } catch (e) {
+    return refused(e);
+  }
+}
+
+// Settings, Change PIN: the old PIN must be right. Wrong tries are not throttled because any adviser may reset without it.
+export async function changePin(oldPin: string, newPin: string): Promise<{ ok: true } | Refused> {
+  await requireTeacher();
+  try {
+    await changeKioskPin(String(oldPin ?? ""), String(newPin ?? ""));
+    return { ok: true };
+  } catch (e) {
+    return refused(e);
+  }
+}
+
+// Settings, Reset PIN: any adviser of the school sets a new PIN without the old one, which locks every unlocked kiosk.
+export async function resetPin(newPin: string): Promise<{ ok: true } | Refused> {
+  await requireTeacher();
+  try {
+    await setKioskPin(String(newPin ?? ""));
     return { ok: true };
   } catch (e) {
     return refused(e);
