@@ -14,7 +14,7 @@ import { KioskMenu, openKioskWindow, type MenuAction } from "./kiosk-menu";
 import { NameDialog, PinField, pinRefused } from "./kiosk-name";
 import { useKioskLive } from "./use-kiosk-live";
 
-type Props = { shiftId: string; origin: string; initial: KioskLive; title: string; when: string; popup?: boolean; demo?: boolean };
+type Props = { shiftId: string; origin: string; initial: KioskLive; title: string; when: string; popup?: boolean; demo?: boolean; today?: boolean };
 
 // A refused name check-in, in the student's words; the database's code is the key.
 const REFUSED: Record<string, string> = {
@@ -29,7 +29,7 @@ const GATE_LABEL: Record<string, string> = { exit: "Exit kiosk", code: "New code
 
 // The screen at the door: the shift, the code, a thin bar for its 30 seconds, the shift timer and the counts.
 // Everything else sits behind one quiet control (ADR 0057).
-export function KioskView({ shiftId, origin, initial, title, when, popup = false, demo = false }: Props) {
+export function KioskView({ shiftId, origin, initial, title, when, popup = false, demo = false, today = true }: Props) {
   const router = useRouter();
   const live = !demo;
   const { prep, counts, now, stale, lost, gone, sync } = useKioskLive(shiftId, initial, live);
@@ -62,7 +62,8 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
     (p: DoorName, unlock: string) => {
       setArrived((f) => [p.display_name, ...f.filter((n) => n !== p.display_name)].slice(0, 3));
       if (!live) return;
-      const failed = (error: string) => (setNotice(REFUSED[error] ?? "That didn't go through. Ask your adviser."), sync());
+      // A refusal takes the guess back, so a name that did not check in never stays on screen as if it had.
+      const failed = (error: string) => (setArrived((f) => f.filter((n) => n !== p.display_name)), setNotice(REFUSED[error] ?? "That didn't go through. Ask your adviser."), sync());
       checkInByName(shiftId, unlock, p.person_id).then((r) => (r.ok ? sync() : failed(r.error)), () => failed("failed"));
     },
     [live, shiftId, sync],
@@ -70,7 +71,15 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
 
   const leave = () => (popup ? window.close() : router.push("/teacher"));
   const closeGate = () => (check.current++, setExiting(false), setGate(null), setPin(""), setExitError(null));
-  const ask = (a: MenuAction) => (check.current++, setExiting(false), setPin(""), setExitError(null), setGate(a));
+  // A shift that is not today has no code to protect: Exit leaves at once and the PIN-gated actions are not offered.
+  const ask = (a: MenuAction) => {
+    if (!today) return a === "exit" ? leave() : undefined;
+    check.current++;
+    setExiting(false);
+    setPin("");
+    setExitError(null);
+    setGate(a);
+  };
 
   const rotate = () => {
     if (!live) return;
@@ -102,6 +111,7 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
       if (mine !== check.current) return;
       setExiting(false);
       if (r.ok) return run();
+      if (a === "exit" && (r.error === "shift_not_today" || r.error === "shift_not_found")) return (closeGate(), leave()); // the day turned over under the screen
       setExitError(pinRefused(r.error));
       setPin("");
     }, () => mine === check.current && (setExiting(false), setExitError(pinRefused("failed"))));
@@ -115,13 +125,28 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (menu || gate !== null || namePin !== null || e.key.toLowerCase() !== "n") return;
+      if (!today || menu || gate !== null || namePin !== null || e.key.toLowerCase() !== "n") return;
       e.preventDefault();
       ask("name");
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [menu, gate, namePin]);
+  }, [today, menu, gate, namePin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A shift that ran out while another is starting in the same room hands the screen on, never to the picker.
+  useEffect(() => {
+    if (!live || at !== "ended") return;
+    let tries = 0;
+    const go = () => {
+      if (++tries > 20) return clearInterval(id);
+      fetch("/kiosk/" + shiftId + "/next", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((b: { next?: string | null } | null) => b?.next && b.next !== shiftId && router.replace(`/kiosk/${b.next}`), () => {});
+    };
+    const id = setInterval(go, 15_000);
+    go();
+    return () => clearInterval(id);
+  }, [live, at, shiftId, router]);
 
   const svg = useMemo(() => (code ? renderSVG(`${origin}/c/${code.code}`, { border: 0, ecc: "M" }) : ""), [origin, code?.code]); // eslint-disable-line react-hooks/exhaustive-deps
   const left = code ? Math.max(0, (code.until - now) / prep.windowMs) : 0;
@@ -186,9 +211,9 @@ export function KioskView({ shiftId, origin, initial, title, when, popup = false
         </div>
       </div>
 
-      <KioskMenu open={menu} onClose={() => setMenu(false)} onPick={pick} hide={popup ? ["window"] : []} paused={at === "paused"} />
+      <KioskMenu open={menu} onClose={() => setMenu(false)} onPick={pick} hide={[...(popup ? ["window" as const] : []), ...(today ? [] : ["name" as const, "code" as const, "pause" as const])]} paused={at === "paused"} />
       <NameDialog open={namePin !== null} onClose={() => setNamePin(null)} shiftId={shiftId} live={live} pin={namePin ?? ""} onPick={arrive} />
-      <Dialog open={gate !== null} onOpenChange={(v) => !v && closeGate()} title="Teacher PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
+      <Dialog open={gate !== null} onOpenChange={(v) => !v && closeGate()} title="Kiosk PIN" top="24vh" className="w-[min(320px,calc(100vw-32px))]">
         <PinField pin={pin} setPin={setPin} error={exitError} busy={exiting} label={GATE_LABEL[gate ?? "exit"] ?? "Unlock"} onSubmit={unlock} />
       </Dialog>
     </div>

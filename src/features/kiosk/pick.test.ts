@@ -34,3 +34,10 @@ test("two shifts in progress at once list both instead of opening one", () => {
   const shifts = [s("a", "2026-12-18", "13:00", "14:00"), s("b", "2026-12-18", "12:30", "15:00")];
   assert.deepEqual(pickKiosk(shifts, now), { choices: [shifts[1], shifts[0]] });
 });
+
+// A shift ending at 8:00 and another starting at 8:00 in the room: at 8:00 sharp the ended screen is handed the next one.
+test("back-to-back shifts: at the hand-over the new one is the one in progress", () => {
+  const shifts = [s("first", "2026-12-18", "07:00", "08:00"), s("second", "2026-12-18", "08:00", "09:00")];
+  assert.deepEqual(pickKiosk(shifts, { date: "2026-12-18", time: "08:00" }), { open: "second" });
+  assert.deepEqual(pickKiosk(shifts, { date: "2026-12-18", time: "07:59" }), { open: "first" });
+});
