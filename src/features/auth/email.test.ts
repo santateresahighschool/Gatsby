@@ -96,6 +96,8 @@ test("a signed-out visit keeps the page it wanted", () => {
   assert.equal(signInHref("//evil.com"), "/sign-in");
   assert.equal(signInHref(undefined), "/sign-in"); // the header link stays plain
   assert.equal(signInHref("/start"), "/sign-in?next=%2Fstart"); // Get started
+  assert.equal(signInHref("/join/abc", "personal"), "/sign-in?next=%2Fjoin%2Fabc&notice=personal"); // a personal address was refused
+  assert.equal(signInHref("", "personal"), "/sign-in?notice=personal");
 });
 
 test("the sign-in heading follows where the person was headed", () => {

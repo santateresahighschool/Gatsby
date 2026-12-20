@@ -89,9 +89,11 @@ export function schoolDomains(row: { student_domains: string[]; staff_domains: s
 }
 
 // Where a signed-out visit to a page on the apex goes: sign-in, keeping the page it wanted (#49).
-export const signInHref = (path: string | null | undefined) => {
+// A refused personal address sends the person back with ?notice=personal, so the page says why the Google account they were offered would not do.
+export const signInHref = (path: string | null | undefined, notice?: "personal") => {
   const next = cleanNext(path);
-  return next && next !== "/" ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in";
+  const q = [next && next !== "/" ? `next=${encodeURIComponent(next)}` : "", notice ? `notice=${notice}` : ""].filter(Boolean).join("&");
+  return q ? `/sign-in?${q}` : "/sign-in";
 };
 
 // What /not-on-roster says for a ?why=. Only the two codes that mean "this email has no school" get the join-or-start fork;
