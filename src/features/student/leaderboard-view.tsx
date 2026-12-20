@@ -6,10 +6,11 @@ import { cn } from "@/lib/cn";
 import { useDeviceChoice } from "@/lib/device";
 import { useFlag, useSetting } from "@/features/settings/use-flags";
 import { EMPTY_BOARD, type Boards, type Line } from "./board";
-import { catchUpLine } from "./board-text";
+import { catchUpLine, goalLine, leadLine } from "./board-text";
 import { fmtHoursMinutes } from "./hours-text";
 import { Header, Pills } from "./header";
 import { goalShare } from "./goal-share";
+import { useBoardHidden } from "./use-board-hidden";
 
 export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Boards; goal?: number; term?: string }) {
   const hasGrade = boards.viewerGrade !== null;
@@ -29,7 +30,11 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
   const board = (scope === "grade" ? boards.grade : !hasGrade && gradeOnly ? null : boards.school) ?? EMPTY_BOARD;
   const list = board.lines;
   const catchUp = board.chase ? catchUpLine(board.chase.gap, board.chase.place) : null;
-  const pinned = list.find((r) => r.me);
+  const meAt = list.findIndex((r) => r.me);
+  const pinned = list[meAt];
+  const [hidden, hide] = useBoardHidden();
+  // Under my row: the gap to the next place up, or, when that is out of reach, my lead or the tie. It names no one.
+  const note = !ranks || !pinned ? null : (catchUp ?? leadLine(pinned.rank, pinned.hours, list[meAt + 1]?.hours));
   useEffect(() => {
     const el = mineRef.current;
     if (!el) return setPin(null);
@@ -64,11 +69,24 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
             </p>
           ) : (
           <div key={r.id} ref={r.me ? mineRef : undefined}>
-            <Row r={r} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
+            <Row r={r} note={note} ranks={ranks} goal={goal} />
             {r.me && r.hours === 0 && (
               <Link href="/shifts" className="-mx-5 flex min-h-11 items-center px-5 font-medium text-accent active:opacity-60">
                 Sign up for a shift to get on the board
               </Link>
+            )}
+            {r.me && r.hours > 0 && !note && !(goal > 0 && r.hours >= goal) && (
+              <Link href="/shifts" className="-mx-5 flex min-h-11 items-center px-5 font-medium text-accent active:opacity-60">
+                Sign up for a shift to move up
+              </Link>
+            )}
+            {r.me && hidden && (
+              <div className="flex min-h-11 items-center justify-between gap-3 text-ink-3">
+                <span>Others see you as Someone</span>
+                <button onClick={() => hide(false)} className="-mr-3 min-h-11 shrink-0 px-3 font-medium text-accent active:opacity-60">
+                  Show me
+                </button>
+              </div>
             )}
           </div>
           ),
@@ -83,7 +101,7 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
           )}
         >
           <div className="mx-auto min-[900px]:max-w-[1000px] min-[900px]:px-5">
-            <Row r={pinned} catchUp={ranks ? catchUp : null} ranks={ranks} goal={goal} />
+            <Row r={pinned} note={note} ranks={ranks} goal={goal} compact />
           </div>
         </div>
       )}
@@ -94,19 +112,22 @@ export function LeaderboardView({ boards, goal = 0, term = "" }: { boards: Board
 // The tab bar covers the bottom of the screen up to this height above the safe area (matches the pinned copy's bottom-[…+76px]).
 const BOTTOM = 76;
 
-function Row({ r, ranks, catchUp, goal }: { r: Line; ranks: boolean; catchUp: string | null; goal: number }) {
+function Row({ r, ranks, note, goal, compact }: { r: Line; ranks: boolean; note: string | null; goal: number; compact?: boolean }) {
+  // The pinned copy keeps only the first extra line so it stays short over the tab bar.
+  const progress = r.me && !compact ? goalLine(r.hours, goal) : null;
   return (
     <div className={cn("relative -mx-5 flex min-h-14 items-center justify-between px-5 min-[900px]:border-b min-[900px]:border-line", r.me && "bg-wash")}>
       <div className="flex min-w-0 items-center">
         {ranks && <span className="num w-12 shrink-0 font-medium text-ink-3 max-[259px]:w-8">{r.rank}</span>}
         <div className="min-w-0 py-2">
           <div className={cn("truncate", r.me && "font-medium")}>{r.label}</div>
-          {r.me && catchUp && <div className="num text-ink-2">{catchUp}</div>}
+          {r.me && note && <div className="num text-ink-2">{note}</div>}
+          {progress && <div className="num text-ink-3">{progress}</div>}
         </div>
       </div>
       <span className="num shrink-0 pl-4 font-medium max-[259px]:pl-2">{fmtHoursMinutes(r.hours)}</span>
       {r.me && goal > 0 && r.hours > 0 && (
-        <div role="img" aria-label={`${fmtHoursMinutes(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-0.5 overflow-hidden rounded-full bg-line">
+        <div role="img" aria-label={`${fmtHoursMinutes(r.hours)} of ${goal} hours`} className="absolute inset-x-5 bottom-0 h-1 overflow-hidden rounded-full bg-line">
           <div className="fill h-full bg-accent" style={{ transform: `scaleX(${goalShare(r.hours, goal)})` }} />
         </div>
       )}
