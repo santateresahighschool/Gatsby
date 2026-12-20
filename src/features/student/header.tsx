@@ -6,11 +6,10 @@ import { useFlag } from "@/features/settings/use-flags";
 import { cn } from "@/lib/cn";
 import { Sheet } from "@/ui/drawer";
 import { Switch } from "@/ui/switch";
-import { toast } from "@/ui/toast";
-import { setBoardHidden } from "./actions";
 import { FLUSH_SHEET } from "./fmt";
 import { GradeRow } from "./grade-row";
 import { InstallHint } from "./install-hint";
+import { useBoardHidden } from "./use-board-hidden";
 import { useViewer } from "./viewer";
 
 // `install` shows the Home Screen line, which is for students only; staff duty pages share this header without it.
@@ -19,15 +18,7 @@ export function Header({ title, install, account }: { title: string; install?: b
   const [open, setOpen] = account ?? own;
   const me = useViewer();
   const board = useFlag("leaderboard") && !!install;
-  const [hidden, setHidden] = useState(me.hideOnBoard ?? false);
-  const hide = async (v: boolean) => {
-    setHidden(v);
-    const r = await setBoardHidden(v).catch(() => ({ ok: false }));
-    if (!r.ok) {
-      setHidden(!v);
-      toast("Couldn't save that. Try again.");
-    }
-  };
+  const [hidden, hide] = useBoardHidden();
   const initials = me.name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   return (
     <>
