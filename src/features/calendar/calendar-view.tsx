@@ -14,6 +14,7 @@ import { Tip } from "@/features/teacher/tip";
 import { useQueryState } from "@/features/teacher/use-query-state";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
+import { SLOP, dragSpan, minuteAt, type Drag } from "./drag";
 import { layout } from "./layout";
 import { tallyByShift, type Tally } from "./tally";
 import { firstSchoolDay, nextShiftWeek, weekLabel } from "./week-default";
@@ -32,6 +33,7 @@ const endMin = (s: ShiftWithCounts) => (minutes(s.end) <= minutes(s.start) ? 144
 type Span = { first: number; last: number };
 const px = (m: number, { first }: Span) => ((m - first * 60) / 60) * HOUR;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const length = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
 
 export function CalendarView() {
@@ -42,6 +44,10 @@ export function CalendarView() {
   const start = /^\d{4}-\d{2}-\d{2}$/.test(weekParam) ? weekStart(weekParam) : weekStart(sc.now().date);
   const tally = useMemo(() => tallyByShift(signups), [signups]);
   const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
+  // Pressing on an empty part of a day and dragging sizes a new shift; `press` holds where it began, `sized` is the live span.
+  const press = useRef<{ day: string; y: number; min: number; moved: boolean } | null>(null);
+  const [sized, setSized] = useState<(Drag & { day: string }) | null>(null);
+  const justDragged = useRef(false);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const byDay = useMemo(
     () => days.map((d) => layout(shifts.filter((s) => s.date === d))),
@@ -181,22 +187,63 @@ export function CalendarView() {
           {days.map((d, i) => (
             <div
               key={d}
-              className="relative cursor-default border-l border-line/60"
+              className="relative cursor-default select-none border-l border-line/60"
               style={{
                 backgroundImage: "linear-gradient(to bottom, var(--line) 1px, transparent 1px)",
                 backgroundSize: `100% ${HOUR}px`,
               }}
-              onMouseMove={(e) => {
-                const onBlock = (e.target as HTMLElement).closest("a");
-                setHover(onBlock ? null : { day: d, min: slotAt(e) });
+              onPointerDown={(e) => {
+                if (e.button !== 0 || e.pointerType === "touch" || (e.target as HTMLElement).closest("a")) return;
+                const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                press.current = { day: d, y, min: minuteAt(y, TOP, HOUR), moved: false };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                const p = press.current;
+                if (!p) {
+                  setHover((e.target as HTMLElement).closest("a") ? null : { day: d, min: slotAt(e) });
+                  return;
+                }
+                const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+                if (!p.moved && Math.abs(y - p.y) < SLOP) return;
+                p.moved = true;
+                setHover(null);
+                setSized({ day: d, ...dragSpan(p.min, minuteAt(y, TOP, HOUR), TOP, BOTTOM) });
+              }}
+              onPointerUp={() => {
+                const p = press.current;
+                press.current = null;
+                if (!p?.moved || !sized) return setSized(null);
+                // The click that follows a drag must not also make the one hour default.
+                justDragged.current = true;
+                setTimeout(() => (justDragged.current = false), 0);
+                openCreate({ date: d, start: hhmm(sized.start), end: hhmm(sized.end) });
+                setSized(null);
+              }}
+              onPointerCancel={() => {
+                press.current = null;
+                setSized(null);
               }}
               onMouseLeave={() => setHover(null)}
               onClick={(e) => {
-                if ((e.target as HTMLElement).closest("a")) return;
+                if (justDragged.current || (e.target as HTMLElement).closest("a")) return;
                 const s = slotAt(e);
                 openCreate({ date: d, start: hhmm(s), end: hhmm(s + 60) });
               }}
             >
+              {sized?.day === d && (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 z-[2] rounded-[4px] bg-wash px-1 py-1 text-[11px] leading-4"
+                  style={{ top: px(sized.start, span), height: ((sized.end - sized.start) / 60) * HOUR }}
+                >
+                  <span className="num block w-fit whitespace-nowrap rounded-control bg-accent px-1 text-white">
+                    {range(hhmm(sized.start), hhmm(sized.end === 1440 ? 1439 : sized.end))}
+                    <br />
+                    {length(sized.end - sized.start)}
+                  </span>
+                </div>
+              )}
               {hover?.day === d && (
                 <div
                   aria-hidden
