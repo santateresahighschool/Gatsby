@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { firstSchoolDay } from "./week-default.ts";
+import { firstSchoolDay, nextShiftWeek, weekLabel } from "./week-default.ts";
 
 // 2026-12-19 is a Saturday, so the week of Dec 14 holds it and Dec 21 is the next Monday.
 test("this week on a school day opens on today", () => {
@@ -21,4 +21,16 @@ test("a later week opens on its Monday", () => {
 test("a past week does not open on a day that is gone", () => {
   assert.equal(firstSchoolDay("2026-12-07", "2026-12-16"), "2026-12-16");
   assert.equal(firstSchoolDay("2026-12-07", "2026-12-19"), "2026-12-21");
+});
+
+test("the week label keeps the year, and names both when the week crosses New Year", () => {
+  assert.equal(weekLabel("2026-12-14"), "Dec 14 – 20, 2026");
+  assert.equal(weekLabel("2026-11-30"), "Nov 30 – Dec 6, 2026");
+  assert.equal(weekLabel("2026-12-28"), "Dec 28, 2026 – Jan 3, 2027");
+});
+
+test("the next week with a shift is the Monday of the first shift after this week", () => {
+  assert.equal(nextShiftWeek(["2026-12-16", "2027-01-13", "2027-02-01"], "2026-12-14"), "2027-01-11");
+  assert.equal(nextShiftWeek(["2026-12-16", "2026-12-21"], "2026-12-14"), "2026-12-21");
+  assert.equal(nextShiftWeek(["2026-12-16"], "2026-12-14"), null);
 });
