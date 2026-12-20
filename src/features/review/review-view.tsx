@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { SignupRow } from "@/db/types";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
@@ -16,6 +16,8 @@ import { neverHadCheckins } from "./fresh";
 import { Grid } from "./grid";
 import { HoursSheet, type Tweak } from "./hours-sheet";
 import { List } from "./list";
+import { Requests } from "./requests";
+import type { RequestRow } from "./requests-rules";
 import { credit, type CardHandle } from "./review-card";
 import { fallback, groupTweaks, nextOpen, openLine, packMarks, skipLine, unpackMarks, type Decision } from "./stage";
 
@@ -53,8 +55,16 @@ const saved = () => {
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const WAIT = "Could not save. Try again.";
 
-export function ReviewView() {
+const NONE: Promise<RequestRow[]> = Promise.resolve([]);
+
+export function ReviewView({ requests = NONE }: { requests?: Promise<RequestRow[]> }) {
   const store = useTeacher();
+  const [asked, setAsked] = useState(0);
+  const { setRequestCount } = store;
+  const countAsked = useCallback((n: number) => {
+    setAsked(n);
+    setRequestCount(n);
+  }, [setRequestCount]);
   const [mode, setMode] = useDeviceChoice("review-view", useWide() ? "list" : "deck", IDS);
   const [staged, setStaged] = useState<Record<string, Decision>>({});
   const [trail, setTrail] = useState<string[]>([]);
@@ -263,8 +273,12 @@ export function ReviewView() {
   return (
     <>
       <ViewHeader crumbs={["Review"]} switcherTop switcher={phase === "stage" ? <Segmented items={MODES} value={mode} onChange={switchTo} /> : undefined} />
+      <Suspense fallback={null}>
+        <Requests load={requests} onCount={countAsked} />
+      </Suspense>
       <div className="dissolve relative flex min-h-0 flex-1 flex-col" data-s={phase === "dissolve" ? "gone" : undefined}>
         {!queue.length ? (
+          asked > 0 ? null : 
           <div className="flex flex-1"><Caught done={done} fresh={!done && neverHadCheckins(store.shifts.length, store.signups.length)} onNew={() => store.openCreate()} /></div>
         ) : list ? (
           <List

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSchool, getShifts, getSignups, getStudents } from "@/db";
+import { pendingRequestCount } from "@/db/review";
 import { getSettings } from "@/db/settings";
 import { getMe, requireTeacher } from "@/features/auth/session";
 import { FlagsProvider } from "@/features/settings/use-flags";
@@ -27,10 +28,10 @@ export default async function TeacherLayout({ children }: { children: React.Reac
 }
 
 async function Console({ children, personId }: { children: React.ReactNode; personId?: string }) {
-  const [school, shifts, signups, students, settings] = await Promise.all([getSchool(), getShifts(), getSignups(), getStudents(), getSettings()]);
+  const [school, shifts, signups, students, settings, requests] = await Promise.all([getSchool(), getShifts(), getSignups(), getStudents(), getSettings(), pendingRequestCount()]);
   return (
     <FlagsProvider initial={settings} canWrite>
-      <TeacherShell clubName={school.name} tz={school.timezone} goal={school.hoursGoal} shifts={shifts} signups={signups} students={students} personId={personId}>
+      <TeacherShell clubName={school.name} tz={school.timezone} goal={school.hoursGoal} shifts={shifts} signups={signups} students={students} requests={requests} personId={personId}>
         {children}
       </TeacherShell>
       <SplashReady />

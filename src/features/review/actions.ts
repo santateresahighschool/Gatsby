@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { bulkReview } from "@/db/review";
+import { bulkReview, reviewRequest } from "@/db/review";
+import { reasonError, requestOutcome } from "./requests-rules";
 import { pairId, type Skipped } from "./stage";
 
 export type Confirmed = { ok: true; skipped: Skipped[] } | { ok: false; error: string };
@@ -24,5 +25,19 @@ export async function confirmReview(requestId: string, present: string[], absent
     return { ok: true, skipped: [...left.skipped, ...gone.skipped].filter((s) => s.reason !== "no_change") };
   } catch (e) {
     return { ok: false, error: WORDS[e instanceof Error ? e.message : ""] ?? "Could not save. Try again." };
+  }
+}
+
+// One student request: approve, or reject with the reason the student sees. Idempotent on replay: a decided request answers ok.
+export async function decideRequest(id: string, approve: boolean, note?: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!UUID.test(id)) return { ok: false, error: "Could not save. Try again." };
+  const bad = approve ? undefined : reasonError(note);
+  if (bad) return { ok: false, error: bad };
+  try {
+    const r = requestOutcome(await reviewRequest(id, approve, approve ? undefined : note!.trim()));
+    if (r.ok) revalidatePath("/teacher/review");
+    return r;
+  } catch {
+    return { ok: false, error: "Could not save. Try again." };
   }
 }
