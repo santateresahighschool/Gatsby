@@ -10,7 +10,7 @@ import { landing } from "./claim";
 import { requestHost } from "./host";
 import { addressUrl, cookieDomain } from "@/lib/school-address";
 import { passedChallenge } from "./challenge";
-import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail, signInHref } from "./email";
+import { cleanCode, cleanNext, looksLikeEmail, normalizeEmail, switchHref } from "./email";
 
 export async function signInWithGoogle(next?: string) {
   const h = await headers();
@@ -36,7 +36,7 @@ export async function signOut(form?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
   // Signing out lands on the sign-in screen, where picking another account is one tap away (#17).
-  redirect(signInHref(String(form?.get("next") ?? ""), form?.get("notice") === "personal" ? "personal" : undefined));
+  redirect(switchHref(String(form?.get("next") ?? ""), form?.get("notice") === "personal" ? "personal" : undefined));
 }
 
 export type SendResult =

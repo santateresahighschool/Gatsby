@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { cleanCode, cleanNext, inAppBrowser, normalizeEmail, offShape, safeNext, schoolDomains, rosterWhy, signInHeading, signInHref, suggestEmail } from "./email.ts";
+import { cleanCode, cleanNext, inAppBrowser, normalizeEmail, offShape, safeNext, schoolDomains, rosterWhy, signInHeading, signInHref, suggestEmail, switchHref } from "./email.ts";
 
 test("pasted codes keep only the digits", () => {
   assert.equal(cleanCode("Your code is 482 913"), "482913");
@@ -98,6 +98,10 @@ test("a signed-out visit keeps the page it wanted", () => {
   assert.equal(signInHref("/start"), "/sign-in?next=%2Fstart"); // Get started
   assert.equal(signInHref("/join/abc", "personal"), "/sign-in?next=%2Fjoin%2Fabc&notice=personal"); // a personal address was refused
   assert.equal(signInHref("", "personal"), "/sign-in?notice=personal");
+  assert.equal(switchHref("/start"), "/sign-in?next=%2Fstart&switch=1"); // sign-out keeps the intent and flags the switch
+  assert.equal(switchHref(""), "/sign-in?switch=1");
+  assert.equal(switchHref("//evil.com"), "/sign-in?switch=1");
+  assert.equal(switchHref("/join/abc", "personal"), "/sign-in?next=%2Fjoin%2Fabc&notice=personal&switch=1"); // a refused personal address still forgets the remembered one
 });
 
 test("the sign-in heading follows where the person was headed", () => {
