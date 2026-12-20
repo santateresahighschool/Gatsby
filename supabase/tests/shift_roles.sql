@@ -209,6 +209,9 @@ begin
   insert into public.signups (shift_id, person_id, slot) values (v_sh, pg_temp.f('s2'), 'confirmed') returning id into v_b;
   perform pg_temp.put('gA', v_a);
   perform pg_temp.put('gB', v_b);
+  insert into public.person_sms (person_id, phone, sms_opt_in_at, phone_confirmed_at)
+  values (pg_temp.f('s2'), '+14085550192', now(), now())
+  on conflict (person_id) do update set sms_opt_in_at = now(), sms_opt_out_at = null;
   insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method)
   values (v_a, v_sh, pg_temp.f('s1'), now() - interval '50 minutes', 'kiosk');
 end $$;
@@ -222,6 +225,10 @@ select pg_temp.eq('cancel: only the checked-in person is credited',
   $q$select (select count(*) from public.hours_entries where person_id = {s1} and kind = 'shift' and voided_at is null)::text || '/' || (select count(*) from public.hours_entries where person_id = {s2} and kind = 'shift' and voided_at is null)::text$q$, '1/0');
 select pg_temp.eq('cancel: the absent signup is removed', $q$select state from public.signups where id = {gB}$q$, 'removed');
 select pg_temp.eq('cancel: the credited signup stays active', $q$select state from public.signups where id = {gA}$q$, 'active');
+select pg_temp.eq('cancel: the removed student with a phone gets one queued text',
+  $q$select count(*)::text || ' ' || min(status) || ' ' || (min(body) like 'Gatsby: Usher Cancel Night % is cancelled.')::text from public.outbound_messages where signup_id = {gB} and kind = 'shift_cancelled'$q$, '1 queued true');
+select pg_temp.eq('cancel: the credited student gets no cancel text',
+  $q$select count(*)::text from public.outbound_messages where signup_id = {gA} and kind = 'shift_cancelled'$q$, '0');
 select pg_temp.as_('s3');
 select pg_temp.errs('cancel: sign-up refuses a cancelled shift', $q$select public.sign_up({shC})$q$, 'shift_cancelled');
 select pg_temp.as_('t1');
