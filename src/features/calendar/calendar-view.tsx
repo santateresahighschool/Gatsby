@@ -15,7 +15,7 @@ import { useQueryState } from "@/features/teacher/use-query-state";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
 import { EditShift } from "./edit-shift";
-import { SLOP, dragSpan, minuteAt, type Drag } from "./drag";
+import { HOLD, SLOP, dragSpan, holdSpan, minuteAt, type Drag } from "./drag";
 import { layout } from "./layout";
 import { tallyByShift, type Tally } from "./tally";
 import { firstSchoolDay, nextShiftWeek, weekLabel } from "./week-default";
@@ -46,7 +46,8 @@ export function CalendarView() {
   const tally = useMemo(() => tallyByShift(signups), [signups]);
   const [hover, setHover] = useState<{ day: string; min: number } | null>(null);
   // Pressing on an empty part of a day and dragging sizes a new shift; `press` holds where it began, `sized` is the live span.
-  const press = useRef<{ day: string; y: number; min: number; moved: boolean } | null>(null);
+  // A finger needs a short hold first (`held`), so a swipe on an empty day still scrolls; a mouse is held at once.
+  const press = useRef<{ day: string; y: number; min: number; moved: boolean; held: boolean; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const [sized, setSized] = useState<(Drag & { day: string }) | null>(null);
   const justDragged = useRef(false);
   // Tapping a shift opens its edit sheet; a modified click still follows the link to the roster.
@@ -82,6 +83,13 @@ export function CalendarView() {
     const cur = new URLSearchParams(window.location.search).get("week");
     setWeek(addDays(cur && /^\d{4}-\d{2}-\d{2}$/.test(cur) ? weekStart(cur) : weekStart(now.date), n * 7));
   };
+  // Once a finger has held on an empty day, its moves size the shift instead of scrolling; React's touchmove is passive, so this one is native.
+  useEffect(() => {
+    const el = grid.current;
+    const hold = (e: TouchEvent) => press.current?.held && e.cancelable && e.preventDefault();
+    el?.addEventListener("touchmove", hold, { passive: false });
+    return () => el?.removeEventListener("touchmove", hold);
+  }, []);
   // New shift (the plus, C, the palette) opens on the week being looked at, not on today.
   const newDate = firstSchoolDay(start, now.date);
   useEffect(() => {
@@ -192,16 +200,22 @@ export function CalendarView() {
           {days.map((d, i) => (
             <div
               key={d}
-              className="relative cursor-default select-none border-l border-line/60"
+              className="relative cursor-default select-none border-l border-line/60 [-webkit-touch-callout:none]"
               style={{
                 backgroundImage: "linear-gradient(to bottom, var(--line) 1px, transparent 1px)",
                 backgroundSize: `100% ${HOUR}px`,
               }}
               onPointerDown={(e) => {
-                if (e.button !== 0 || e.pointerType === "touch" || (e.target as HTMLElement).closest("a")) return;
+                if (e.button !== 0 || (e.target as HTMLElement).closest("a")) return;
                 const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-                press.current = { day: d, y, min: minuteAt(y, TOP, HOUR), moved: false };
-                e.currentTarget.setPointerCapture(e.pointerId);
+                const p = { day: d, y, min: minuteAt(y, TOP, HOUR), moved: false, held: e.pointerType !== "touch" } as NonNullable<typeof press.current>;
+                press.current = p;
+                if (p.held) return void e.currentTarget.setPointerCapture(e.pointerId);
+                p.timer = setTimeout(() => {
+                  p.held = true;
+                  navigator.vibrate?.(10);
+                  setSized({ day: d, ...holdSpan(p.min, TOP, BOTTOM) });
+                }, HOLD);
               }}
               onPointerMove={(e) => {
                 const p = press.current;
@@ -211,6 +225,12 @@ export function CalendarView() {
                 }
                 const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
                 if (!p.moved && Math.abs(y - p.y) < SLOP) return;
+                if (!p.held) {
+                  // Moved before the hold: the finger is scrolling.
+                  clearTimeout(p.timer);
+                  press.current = null;
+                  return;
+                }
                 p.moved = true;
                 setHover(null);
                 setSized({ day: d, ...dragSpan(p.min, minuteAt(y, TOP, HOUR), TOP, BOTTOM) });
@@ -218,7 +238,9 @@ export function CalendarView() {
               onPointerUp={() => {
                 const p = press.current;
                 press.current = null;
-                if (!p?.moved || !sized) return setSized(null);
+                clearTimeout(p?.timer);
+                // A mouse press that never moved is a click; a held finger opens the shift even without moving.
+                if (!p?.held || !sized || (!p.moved && !p.timer)) return setSized(null);
                 // The click that follows a drag must not also make the one hour default.
                 justDragged.current = true;
                 setTimeout(() => (justDragged.current = false), 0);
@@ -226,6 +248,7 @@ export function CalendarView() {
                 setSized(null);
               }}
               onPointerCancel={() => {
+                clearTimeout(press.current?.timer);
                 press.current = null;
                 setSized(null);
               }}

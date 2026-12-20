@@ -3,6 +3,9 @@ export const STEP = 15;
 // Pointer travel under this many pixels is a click, so a shaky hand does not make a 15 minute shift.
 export const SLOP = 4;
 
+// A finger must rest this many milliseconds on an empty day before a drag sizes a shift; moving sooner scrolls the page as usual.
+export const HOLD = 350;
+
 export type Drag = { start: number; end: number };
 
 const snapDown = (m: number) => Math.floor(m / STEP) * STEP;
@@ -19,3 +22,9 @@ export function dragSpan(from: number, to: number, top: number, bottom: number):
   const end = Math.min(bottom, Math.max(snapUp(b), start + STEP));
   return { start, end };
 }
+
+// What a finger that rests without moving gets: the one hour a click gives, from the step under it.
+export const holdSpan = (at: number, top: number, bottom: number): Drag => {
+  const from = snapDown(at);
+  return dragSpan(from, from + 60, top, bottom);
+};
