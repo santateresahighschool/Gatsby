@@ -20,6 +20,7 @@ import { StaffList } from "./staff-list";
 import { GroupBand, NewGroup } from "./group-band";
 import { useGroups } from "./use-groups";
 import { noRowsLine } from "./empty-copy";
+import { NO_GRADE, SORTS, download, gradeKey, hoursCsv, nameMatches, nextSort, sortRows, type SortCol } from "./roster-list";
 
 // Phones get narrow number columns on the 20px gutter, and the behind-pace view trades Rank for Gap so the name keeps its room.
 const GRID = "grid items-center gap-3 px-4 max-[899px]:px-5";
@@ -30,14 +31,17 @@ const cols = (behind: boolean) =>
 // One decimal everywhere in the list, so the column lines up.
 const tenth = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
-export function StudentsView({ staff = [], groups: fromServer = [], studentToken }: { staff?: StaffRow[]; groups?: GroupWithMembers[]; studentToken?: string }) {
+export function StudentsView({ staff = [], groups: fromServer = [], studentToken, term = "" }: { staff?: StaffRow[]; groups?: GroupWithMembers[]; studentToken?: string; term?: string }) {
   const { students } = useTeacher();
   const router = useRouter();
   const [tab, setTab] = useQueryState("tab", "students");
   const [view, setView] = useQueryState("view", "");
   const [grade, setGrade] = useQueryState("grade", "");
   const [sort, setSort] = useQueryState("sort", "");
-  const [q, setQ] = useState("");
+  // The search lives in the URL like the filters, so opening a student and pressing Back finds it again; the box itself stays local so typing never waits on the router.
+  const [qUrl, setQUrl] = useQueryState("q", "");
+  const [q, setQLocal] = useState(qUrl);
+  const setQ = (v: string) => (setQLocal(v), setQUrl(v.trim() ? v : null));
   const input = useRef<HTMLInputElement>(null);
   const { groups, group, setGroup, groupOn, inGroup, setIn } = useGroups(fromServer, students);
 
@@ -47,14 +51,22 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
   const waiting = notJoinedCount(students);
   const unjoined = view === "not-joined" && waiting > 0;
   const grades = useMemo(() => [...new Set(students.map((s) => s.grade).filter((g) => g != null))].sort((a, b) => a - b), [students]);
-  const gradeOn = grades.length > 1 && grades.map(String).includes(grade) ? grade : "";
+  const noGrade = students.some((s) => s.grade == null);
+  const keys = [...grades.map(String), ...(noGrade ? [NO_GRADE] : [])];
+  const gradeOn = keys.length > 1 && keys.includes(grade) ? grade : "";
   const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!unjoined || notJoined(s)) && (!gradeOn || String(s.grade) === gradeOn) && (!groupOn || inGroup.has(s.id)) && (!needle || s.name.toLowerCase().includes(needle)));
-    if (sort) return list.sort((a, b) => (sort === "low" ? a.hours - b.hours : b.hours - a.hours));
-    return behind ? list.sort((a, b) => b.goal - b.hours - (a.goal - a.hours)) : list;
+    const list = students.filter((s) => (!behind || s.hours < s.goal) && (!unjoined || notJoined(s)) && (!gradeOn || gradeKey(s) === gradeOn) && (!groupOn || inGroup.has(s.id)) && nameMatches(s.name, q));
+    return sortRows(list, sort, behind);
   }, [students, behind, unjoined, gradeOn, groupOn, inGroup, sort, q]);
 
+  const narrowed = !!(q.trim() || gradeOn || groupOn || unjoined);
+  const clear = () => (setQ(""), setGrade(null), setView(null), setGroup(null));
+  const sortBy = (col: SortCol) => setSort(nextSort(col, sort));
+  const exportHours = () => {
+    const { filename, text } = hoursCsv(students, term);
+    download(filename, text);
+  };
+  const addStudent = () => router.push("/teacher/students/import?add=1");
   const nav = useListNav(rows.map((s) => s.id));
   useHotkeys({
     "/": (e) => {
@@ -72,7 +84,17 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
         crumbs={["People"]}
         switcher={<Segmented items={[{ id: "students", label: "Students" }, { id: "staff", label: "Staff" }]} value={onStaff ? "staff" : "students"} onChange={(v) => setTab(v === "students" ? null : v)} />}
         switcherTop
-        display={onStaff ? <Button onClick={() => router.push("/teacher/students/import?as=staff")}>Import staff</Button> : <Button onClick={() => router.push("/teacher/students/import")}>Import roster</Button>}
+        display={
+          onStaff ? (
+            <Button onClick={() => router.push("/teacher/students/import?as=staff")}>Import staff</Button>
+          ) : (
+            <>
+              {students.length > 0 && <Button onClick={exportHours}>Export hours</Button>}
+              <Button onClick={addStudent}>Add student</Button>
+              <Button onClick={() => router.push("/teacher/students/import")}>Import roster</Button>
+            </>
+          )
+        }
         filters={
           <>
             <label className="flex h-7 items-center gap-1.5 rounded-control px-1.5 text-ink-3 max-[899px]:h-11 max-[899px]:basis-full max-[899px]:gap-2 max-[899px]:px-0 focus-within:text-ink focus-within:ring-2 focus-within:ring-accent">
@@ -87,10 +109,10 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
                 className="w-32 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3 max-[899px]:h-full max-[899px]:min-w-0 max-[899px]:flex-1 max-[899px]:text-[16px]"
               />
             </label>
-            {!onStaff && grades.length > 1 &&
-              grades.map((g) => (
-                <Chip key={g} active={gradeOn === String(g)} aria-pressed={gradeOn === String(g)} onClick={() => setGrade(gradeOn === String(g) ? null : String(g))}>
-                  Grade {g}
+            {!onStaff && keys.length > 1 &&
+              keys.map((k) => (
+                <Chip key={k} active={gradeOn === k} aria-pressed={gradeOn === k} onClick={() => setGrade(gradeOn === k ? null : k)}>
+                  {k === NO_GRADE ? "No grade" : `Grade ${k}`}
                 </Chip>
               ))}
             {!onStaff &&
@@ -122,17 +144,9 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
       <div className="scroll-y flex-1">
         {groupOn && <GroupBand group={groupOn} students={students} onSet={(ids, on) => setIn(groupOn, ids, on)} />}
         <div className={cn(GRID, cols(behind), "h-8 text-[12px] text-ink-3 max-[899px]:h-11 max-[899px]:text-[15px]")}>
-          <span>Name</span>
-          <span>Grade</span>
-          <button
-            onClick={() => setSort(sort === "" ? "low" : sort === "low" ? "high" : null)}
-            aria-label="Sort by hours"
-            className="flex items-center justify-end gap-1 self-stretch rounded-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {sort === "low" && <ArrowUp size={12} strokeWidth={1.5} className="shrink-0" />}
-            {sort === "high" && <ArrowDown size={12} strokeWidth={1.5} className="shrink-0" />}
-            Hours
-          </button>
+          <SortHead col="name" label="Name" sort={sort} onSort={sortBy} className="justify-start" />
+          <SortHead col="grade" label="Grade" sort={sort} onSort={sortBy} className="justify-start" />
+          <SortHead col="hours" label="Hours" sort={sort} onSort={sortBy} className="justify-end" />
           {behind && <span className="text-right">Gap</span>}
           <span className={cn("text-right", behind && "max-[899px]:hidden")}>Rank</span>
         </div>
@@ -151,7 +165,11 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
             No students yet.
           </Start>
         )}
-        {students.length > 0 && rows.length === 0 && <Empty>{noRowsLine(behind, !!(q.trim() || gradeOn || groupOn))}</Empty>}
+        {students.length > 0 && rows.length === 0 && (
+          <Empty action={behind && !narrowed ? undefined : "Clear filters"} onAction={clear}>
+            {noRowsLine(behind, narrowed)}
+          </Empty>
+        )}
         {rows.map((s) => (
           <Link
             key={s.id}
@@ -172,8 +190,32 @@ export function StudentsView({ staff = [], groups: fromServer = [], studentToken
             <span className={cn("num text-right text-ink-3", behind && "max-[899px]:hidden")}>#{s.rank}</span>
           </Link>
         ))}
+        {students.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-5 py-6 min-[900px]:hidden">
+            <Button variant="outline" onClick={addStudent} className="h-11 px-4 text-[15px]">
+              Add student
+            </Button>
+            <Button variant="outline" onClick={exportHours} className="h-11 px-4 text-[15px]">
+              Export hours
+            </Button>
+          </div>
+        )}
       </div>
       )}
     </>
+  );
+}
+
+// A column header that sorts: the arrow points up for the first order (A to Z, low grade first) and down for the second, and hours start high first.
+function SortHead({ col, label, sort, onSort, className }: { col: SortCol; label: string; sort: string; onSort: (c: SortCol) => void; className: string }) {
+  const [first, second] = SORTS[col];
+  const down = col === "hours" ? sort === first : sort === second;
+  const up = col === "hours" ? sort === second : sort === first;
+  return (
+    <button onClick={() => onSort(col)} aria-label={`Sort by ${label.toLowerCase()}`} className={cn("flex items-center gap-1 self-stretch rounded-control hover:text-ink focus-visible:ring-2 focus-visible:ring-accent", className)}>
+      {label}
+      {up && <ArrowUp size={12} strokeWidth={1.5} className="shrink-0" />}
+      {down && <ArrowDown size={12} strokeWidth={1.5} className="shrink-0" />}
+    </button>
   );
 }
