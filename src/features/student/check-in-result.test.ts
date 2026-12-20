@@ -126,3 +126,16 @@ test("a school with no hours goal never reads '0 h of 0 h'", () => {
   assert.equal(hoursLine("3 h 30 m", 25), "3 h 30 m of 25 h");
   assert.equal(hoursLine("3 h 30 m", 0), "3 h 30 m this term");
 });
+
+test("an adviser who scans a kiosk code is told there is nothing to check in, not sent to ask their adviser", () => {
+  assert.deepEqual(resolveCheckIn({ r: "error:not_signed_up", role: "staff" }), { kind: "adviser" });
+  assert.equal(resolveCheckIn({ role: "staff" }).kind, "adviser");
+  assert.equal(resolveCheckIn({ r: "error:not_signed_up", role: "student" }).kind, "error");
+  // A real session still wins, so an adviser who really checked in sees it.
+  assert.equal(resolveCheckIn({ visit: open, role: "staff" }).kind, "in");
+});
+
+test("only a wrong-account scan offers to switch account", () => {
+  assert.deepEqual(resolveCheckIn({ r: "error:not_allowed", role: "student" }), { kind: "error", message: scanError("not_allowed"), action: "retry", live: undefined, switchAccount: true });
+  assert.equal("switchAccount" in resolveCheckIn({ r: "error:wrong_room", role: "student" }), false);
+});

@@ -1,7 +1,7 @@
 // Small, date-scoped reads for the student's own check-in, so /check-in and the Scan button never load every shift.
 import "server-only";
 import { cache } from "react";
-import { getMe, requirePerson } from "@/features/auth/session";
+import { getMe, homeFor, requirePerson } from "@/features/auth/session";
 import { untypedRpc } from "@/features/auth/untyped-rpc";
 import type { NextShift, Visit } from "@/features/student/check-in-result";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +50,7 @@ export const getMyLiveShift = cache(async (): Promise<{ id?: string; title: stri
 });
 
 // My open session from today, else my latest session today, plus this term's total.
-export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; liveId?: string; next?: NextShift; total: number; goal: number }> {
+export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; liveId?: string; next?: NextShift; total: number; goal: number; who: { name: string; email: string }; role: string; home: string }> {
   const { person, supabase, school } = await me();
   const tz = school.timezone;
   const opensMin = Number(school.checkin_opens_minutes ?? 0);
@@ -92,7 +92,7 @@ export async function getMyCheckIn(): Promise<{ visit?: Visit; live?: string; li
     inTime: local(s.checked_in_at, tz).time,
     minutes: s.checked_out_at ? (new Date(s.checked_out_at).getTime() - new Date(s.checked_in_at).getTime()) / 60_000 : null,
   };
-  return { visit, live: live?.title, liveId: live?.id, next, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0) };
+  return { visit, live: live?.title, liveId: live?.id, next, total: Number(hours.data?.hours ?? 0), goal: Number(school.hours_goal ?? 0), who: { name: person.full_name, email: person.email }, role: person.role, home: homeFor(person) };
 }
 
 // TODO(F3): move onto call() and Result when core.ts lands.

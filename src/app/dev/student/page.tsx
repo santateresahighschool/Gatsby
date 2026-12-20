@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     const word = { shiftId: "00000000-0000-4000-8000-000000000000", choices: ["apple", "tree", "boat", "moon"] };
     const stay = { title: "Library shelving", room: "Room 204", inTime: "15:02" };
     const result = v === "checkin-in" ? { kind: "in" as const, ...stay } : v === "checkin-out" ? { kind: "out" as const, ...stay, minutes: 45 } : { kind: "none" as const, live: stay.title };
-    return <CheckInDone result={result} total={v === "checkin-out" ? 3 : 0} goal={25} word={v === "checkin-wait" || v === "checkin-out" ? undefined : word} />;
+    return <CheckInDone result={result} who={{ name: "Maya Chen", email: "maya@example.org" }} home="/shifts" total={v === "checkin-out" ? 3 : 0} goal={25} word={v === "checkin-wait" || v === "checkin-out" ? undefined : word} />;
   }
   const long = v === "long";
   const wide = "Spring semester community garden and greenhouse volunteer day with the Eastside neighborhood association";
