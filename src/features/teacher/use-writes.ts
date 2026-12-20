@@ -9,6 +9,7 @@ import { clock as clockText, duration } from "@/lib/time";
 import { toast } from "@/ui/toast";
 import { wordsFor } from "@/features/signups/words";
 import { addedLabel } from "@/features/signups/capacity";
+import { moveUp, movedUpText } from "@/features/signups/promote";
 import { write } from "@/lib/write";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -74,16 +75,28 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, gr
           return [...cur, ...rows.filter((r) => !have.has(r.id))].sort((a, b) => order.get(a.id)! - order.get(b.id)!);
         });
       let batch = "";
+      // Waitlisted rows the database moved up into the freed seats, as they were before the move so Undo can put them back.
+      let moved: SignupRow[] = [];
       void write({
         label: gone.length === 1 ? `Removed ${gone[0].student.name}` : `Removed ${gone.length} signups`,
         key: "signups",
         fail: gone.length === 1 ? `Could not remove ${gone[0].student.name}` : `Could not remove ${gone.length} signups`,
-        apply: () => setSignups((cur) => cur.filter((r) => !set.has(r.id))),
-        revert: () => back(gone),
+        apply: () => setSignups((cur) => moveUp(cur.filter((r) => !set.has(r.id)), moved.map((m) => m.id))),
+        revert: () => {
+          back(gone);
+          if (moved.length) setSignups((cur) => cur.map((r) => moved.find((m) => m.id === r.id) ?? r));
+        },
         commit: async (id) => {
           const r = await removeSignups(id, ids);
           if (!r.ok) return r;
           batch = r.batchId;
+          const up = r.promoted.filter((p) => !set.has(p));
+          if (up.length) {
+            moved = signups.filter((s) => up.includes(s.id) && s.slot === "waitlist");
+            const said = movedUpText(moved, up);
+            setSignups((cur) => moveUp(cur, up));
+            if (said) toast.info(said);
+          }
           if (r.skipped.length) {
             const skip = new Set(r.skipped.map((s) => s.id));
             back(gone.filter((g) => skip.has(g.id)));

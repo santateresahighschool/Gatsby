@@ -2,13 +2,13 @@
 
 import { getTimezone } from "@/db";
 import { grantHours } from "@/db/roles";
-import { batchItems, bulkAddToShift, bulkRemove, bulkReview, setSession, undoBatch, type BatchItem } from "@/db/signups";
+import { batchItems, bulkAddToShift, bulkRemove, bulkReview, promotedBy, setSession, undoBatch, type BatchItem } from "@/db/signups";
 import type { BatchResult } from "@/db/types";
 import { zonedToUtc } from "@/features/texts/rules";
 import { UUID, refused, say, wordsFor } from "./words";
 
 export type Skip = { id: string; reason: string };
-export type Wrote = { ok: true; batchId: string; applied: number; skipped: Skip[]; items: BatchItem[] } | { ok: false; error: string };
+export type Wrote = { ok: true; batchId: string; applied: number; skipped: Skip[]; items: BatchItem[]; promoted: string[] } | { ok: false; error: string };
 export type Plain = { ok: true } | { ok: false; error: string };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -22,7 +22,7 @@ async function wrote(run: () => Promise<BatchResult>, withItems = false): Promis
     if (r.applied === 0 && skipped.length) return { ok: false, error: wordsFor(skipped[0].reason) };
     // The write is already in the database: a failed read of its new ids must not turn it into a failure.
     const items = withItems ? await batchItems(r.batch_id).catch(() => []) : [];
-    return { ok: true, batchId: r.batch_id, applied: r.applied, skipped, items };
+    return { ok: true, batchId: r.batch_id, applied: r.applied, skipped, items, promoted: [] };
   } catch (e) {
     return { ok: false, error: say(e) };
   }
@@ -35,7 +35,10 @@ export async function reviewSignups(requestId: string, ids: string[], present: b
 }
 
 export async function removeSignups(requestId: string, ids: string[]): Promise<Wrote> {
-  return bad(requestId, ids) ? { ok: false, error: "Nothing to remove." } : wrote(() => bulkRemove(requestId, ids, "Removed from the console"));
+  if (bad(requestId, ids)) return { ok: false, error: "Nothing to remove." };
+  const r = await wrote(() => bulkRemove(requestId, ids, "Removed from the console"));
+  // Freed seats are filled by the database (unless the promotion cutoff has passed), so the screen asks who moved up instead of guessing.
+  return r.ok && r.applied > 0 ? { ...r, promoted: await promotedBy(r.batchId, ids).catch(() => []) } : r;
 }
 
 export async function addSignups(requestId: string, shiftId: string, studentIds: string[]): Promise<Wrote> {
