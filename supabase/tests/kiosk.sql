@@ -659,13 +659,18 @@ select pg_temp.back();
 
 -- ===================================================================== a forgotten checkout is never paid
 
+-- close_stale_sessions is global and staging is shared, so count what other schools already have open past their
+-- end and grace and expect only this test's own two on top.
+insert into jv values ('stale_before', to_jsonb((select count(*) from public.sessions se join public.shifts s on s.id = se.shift_id
+  join public.schools sc on sc.id = s.school_id where se.checked_out_at is null and s.ends_at + make_interval(mins => sc.checkin_opens_minutes) < now())));
+
 insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method)
 select pg_temp.f('g_old_' || k), pg_temp.f('old'), pg_temp.f(k), s.starts_at + interval '10 minutes', 'device_code'
   from unnest(array['s12', 's13']) k, public.shifts s where s.id = pg_temp.f('old');
 insert into public.sessions (signup_id, shift_id, person_id, checked_in_at, method)
 select pg_temp.f('g_recent_s15'), pg_temp.f('recent'), pg_temp.f('s15'), s.starts_at + interval '10 minutes', 'device_code'
   from public.shifts s where s.id = pg_temp.f('recent');
-select pg_temp.eq('stale: only sessions past the end and the grace close', $q$select public.close_stale_sessions()::text$q$, '2');
+select pg_temp.eq('stale: only sessions past the end and the grace close', $q$select (public.close_stale_sessions() - (select (v #>> '{}')::int from jv where k = 'stale_before'))::text$q$, '2');
 select pg_temp.eq('stale: closed at the check-in, not the end', $q$select (checked_out_at = checked_in_at and auto_closed)::text from public.sessions where person_id = {s12} and shift_id = {old}$q$, 'true');
 select pg_temp.eq('stale: a session inside the grace stays open', $q$select (checked_out_at is null)::text from public.sessions where shift_id = {recent}$q$, 'true');
 select pg_temp.as_('t1');

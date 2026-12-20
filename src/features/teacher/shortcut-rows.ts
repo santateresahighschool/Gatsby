@@ -69,7 +69,7 @@ const every = (mod: string): (Section & { view?: View })[] => [
     rows: [
       ["Move", ["J", "K"]],
       ["Present", ["A"]],
-      ["Absent", ["D", "N"]],
+      ["Absent", ["N"]],
       ["Change hours", ["H"]],
       ["Confirm", [mod.replace("+", ""), "↵"]],
     ],
