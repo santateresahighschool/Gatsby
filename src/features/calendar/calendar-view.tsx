@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import type { ShiftWithCounts } from "@/db/types";
 import { Button } from "@/ui/button";
 import { cn } from "@/lib/cn";
 import { useSchoolClock } from "@/lib/school-clock";
-import { addDays, dayOfMonth, dayShort, minutes, range, weekStart, weekdayShort } from "@/lib/time";
+import { addDays, dayOfMonth, minutes, range, weekStart, weekdayShort } from "@/lib/time";
 import { ViewHeader } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 import { Tip } from "@/features/teacher/tip";
@@ -16,7 +16,7 @@ import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
 import { layout } from "./layout";
 import { tallyByShift, type Tally } from "./tally";
-import { firstSchoolDay } from "./week-default";
+import { firstSchoolDay, nextShiftWeek, weekLabel } from "./week-default";
 
 // The grid shows 7 AM to 9 PM and grows to take in any shift outside that window, so an early or late shift is never clipped.
 const MIN_FIRST = 7;
@@ -33,13 +33,6 @@ type Span = { first: number; last: number };
 const px = (m: number, { first }: Span) => ((m - first * 60) / 60) * HOUR;
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
-
-function weekLabel(start: string) {
-  const end = addDays(start, 6);
-  const [, m1] = dayShort(start).split(" ");
-  const [, m2] = dayShort(end).split(" ");
-  return `${m1} ${dayOfMonth(start)} – ${m1 === m2 ? "" : `${m2} `}${dayOfMonth(end)}`;
-}
 
 export function CalendarView() {
   const { shifts, signups, openCreate, setCreateDate } = useTeacher();
@@ -70,6 +63,9 @@ export function CalendarView() {
   const grid = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const thisWeek = start === weekStart(now.date);
+  const empty = byDay.every((d) => d.length === 0);
+  const nextWeek = useMemo(() => (empty ? nextShiftWeek(shifts.map((s) => s.date), start) : null), [empty, shifts, start]);
+  const jump = useRef<HTMLInputElement>(null);
   // Reads the URL, not the render, so two quick presses before a repaint still move two weeks.
   const step = (n: 1 | -1) => {
     const cur = new URLSearchParams(window.location.search).get("week");
@@ -102,7 +98,6 @@ export function CalendarView() {
     <>
       <ViewHeader
         crumbs={["Calendar", weekLabel(start)]}
-        switcherTop
         switcher={
           <div className="flex items-center gap-0.5">
             <Tip label="Previous week" k="Q">
@@ -115,6 +110,22 @@ export function CalendarView() {
                 <Button onClick={() => setWeek(null)} className="max-[899px]:h-11 max-[899px]:px-3 max-[899px]:text-[15px]">Today</Button>
               </Tip>
             )}
+            <Tip label="Jump to date">
+              <span className="relative">
+                <Button aria-label="Jump to date" onClick={() => jump.current?.showPicker()} className="w-7 px-0 max-[899px]:size-11">
+                  <CalendarDays size={15} strokeWidth={1.5} />
+                </Button>
+                <input
+                  ref={jump}
+                  type="date"
+                  tabIndex={-1}
+                  aria-hidden
+                  value={start}
+                  onChange={(e) => e.target.value && setWeek(weekStart(e.target.value))}
+                  className="pointer-events-none absolute inset-0 size-full opacity-0"
+                />
+              </span>
+            </Tip>
             <Tip label="Next week" k="E">
               <Button aria-label="Next week" onClick={() => step(1)} className="w-7 px-0 max-[899px]:size-11">
                 <ChevronRight size={15} strokeWidth={1.5} />
@@ -142,6 +153,19 @@ export function CalendarView() {
             </div>
           ))}
         </div>
+        {empty && (
+          // Zero height, so the grid under it does not move; the note floats at the top of whatever part of the week is on screen.
+          <div className="sticky top-10 z-10 h-0">
+            <p className="absolute left-1/2 top-2 flex w-fit -translate-x-1/2 items-center gap-2 rounded-control bg-panel px-3 py-1.5 text-[13px] text-ink-2">
+              No shifts this week
+              {nextWeek && (
+                <button type="button" onClick={() => setWeek(nextWeek)} className="font-medium text-accent hover:underline">
+                  Next: {weekLabel(nextWeek)}
+                </button>
+              )}
+            </p>
+          </div>
+        )}
         <div className={cn(COLS, "-mt-px")} style={{ height: HEIGHT }}>
           <div className="relative">
             {Array.from({ length: LAST - FIRST }, (_, i) => (
@@ -194,7 +218,7 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <Agenda weekKey={start} days={days} byDay={byDay} tally={tally} step={step} onNew={() => openCreate({ date: newDate })} />
+      <Agenda weekKey={start} days={days} byDay={byDay} tally={tally} step={step} onNew={() => openCreate({ date: newDate })} next={nextWeek ? { label: weekLabel(nextWeek), go: () => setWeek(nextWeek) } : null} />
     </>
   );
 }

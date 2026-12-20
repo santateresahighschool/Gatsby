@@ -35,7 +35,7 @@ function useWeekSwipe(step: (n: 1 | -1) => void) {
 }
 
 // Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit. Swipe left for next week, right for last.
-export function Agenda({ weekKey, days, byDay, tally, step, onNew }: { weekKey: string; days: string[]; byDay: Placed[][]; tally: Map<string, Tally>; step: (n: 1 | -1) => void; onNew: () => void }) {
+export function Agenda({ weekKey, days, byDay, tally, step, onNew, next }: { weekKey: string; days: string[]; byDay: Placed[][]; tally: Map<string, Tally>; step: (n: 1 | -1) => void; onNew: () => void; next?: { label: string; go: () => void } | null }) {
   const sc = useSchoolClock();
   const today = sc.now().date;
   const empty = byDay.every((d) => d.length === 0);
@@ -55,6 +55,11 @@ export function Agenda({ weekKey, days, byDay, tally, step, onNew }: { weekKey: 
         {empty && (
           <div className="flex flex-col items-start gap-4 px-4 py-6">
             <p className="text-[16px] text-ink-3">No shifts this week.</p>
+            {next && (
+              <button type="button" onClick={next.go} className="flex min-h-11 items-center text-[16px] font-medium text-accent">
+                Next: {next.label}
+              </button>
+            )}
             <Button variant="primary" size="pill" onClick={onNew} className="w-auto">
               New shift
             </Button>
