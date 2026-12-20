@@ -96,6 +96,12 @@ export const signInHref = (path: string | null | undefined, notice?: "personal")
   return q ? `/sign-in?${q}` : "/sign-in";
 };
 
+// Signing out to switch accounts: sign-in opens with an empty box and forgets the address this device remembered, so the next person on a shared Chromebook never sees it.
+export const switchHref = (path: string | null | undefined, notice?: "personal") => {
+  const href = signInHref(path, notice);
+  return `${href}${href.includes("?") ? "&" : "?"}switch=1`;
+};
+
 // What /not-on-roster says for a ?why=. Only the two codes that mean "this email has no school" get the join-or-start fork;
 // anything else, a timeout included, is a failed sign-in, so nobody is invited to start a duplicate school over it.
 export type RosterWhy = "fork" | "scan" | "pending" | "disabled" | "email_already_claimed" | "not_a_member" | "error";

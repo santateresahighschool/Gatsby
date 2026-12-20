@@ -51,6 +51,11 @@ export function EmailForm({
   useEffect(() => {
     if (initial) return;
     try {
+      // Arriving from a sign-out means someone else may use this device next: forget the address instead of offering it.
+      if (new URLSearchParams(location.search).has("switch")) {
+        localStorage.removeItem(LAST);
+        return;
+      }
       const last = localStorage.getItem(LAST);
       if (last) {
         queueMicrotask(() => {
