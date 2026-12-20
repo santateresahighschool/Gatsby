@@ -8,6 +8,13 @@ export async function setStudentGrade(personId: string, grade: number): Promise<
   if (error) throw new Error(error.message);
 }
 
+export async function setStudentName(personId: string, name: string): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_student_name", { p_person_id: personId, p_name: name });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // The school's staff for the People page, by name. RLS keeps it to the caller's school.
 export async function listStaff(): Promise<StaffRow[]> {
   const supabase = await createClient();

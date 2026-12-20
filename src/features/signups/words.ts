@@ -13,6 +13,7 @@ const WORDS: Record<string, string> = {
   wrong_audience: "That shift is not open to students.",
   bad_hours: "Hours cannot be zero.",
   reason_required: "Add a reason.",
+  bad_name: "A name needs 2 to 80 characters.",
   grade_not_offered: "This school does not offer that grade.",
   batch_not_found: "Nothing to undo.",
   batch_already_undone: "Already undone.",

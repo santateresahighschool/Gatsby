@@ -4,6 +4,7 @@ import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 import type { HoursEntry, ShiftWithCounts, Signup, SignupRow } from "@/db/types";
 import { addHours as saveHours, addSignups, removeSignups, reviewSignups, setTimes, undoSignupBatch, type Skip } from "@/features/signups/actions";
 import { setGrade as saveGrade } from "@/features/students/grade-action";
+import { setName as saveName } from "@/features/students/name-action";
 import { useSchoolClock } from "@/lib/school-clock";
 import { clock as clockText, duration } from "@/lib/time";
 import { toast } from "@/ui/toast";
@@ -18,6 +19,7 @@ type Deps = {
   setSignups: Setter<SignupRow[]>;
   setExtra: Setter<Record<string, HoursEntry[]>>;
   setGrades: Setter<Record<string, number>>;
+  setNameOf: Setter<Record<string, string>>;
   shifts: ShiftWithCounts[];
   grades: Record<string, number | null>;
   names: Record<string, string>;
@@ -30,7 +32,7 @@ const count = (n: number, one: string, many = `${one}s`) => (n === 1 ? `1 ${one}
 
 // Every console write is optimistic: the screen changes at once, the server call follows, and Undo is the server's own undo of that batch.
 // Rows the server skipped are put back and named, so the screen never keeps a change the database refused.
-export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, grades, names }: Deps) {
+export function useWrites({ signups, setSignups, setExtra, setGrades, setNameOf, shifts, grades, names }: Deps) {
   const clock = useSchoolClock();
   const counter = useRef(0);
 
@@ -264,7 +266,29 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, shifts, gr
     [grades, setGrades, setSignups],
   );
 
-  return { mark, remove, addToShift, addHours, setTime, setGrade };
+  const setName = useCallback(
+    (id: string, raw: string) => {
+      const name = raw.trim().replace(/\s+/g, " ");
+      const was = names[id];
+      if (!name || name === was) return;
+      const put = (n: string) => {
+        setNameOf((cur) => ({ ...cur, [id]: n }));
+        setSignups((cur) => cur.map((r) => (r.studentId === id ? { ...r, student: { ...r.student, name: n } } : r)));
+      };
+      void write({
+        label: `Renamed to ${name}`,
+        key: `student:${id}:name`,
+        fail: "Could not rename",
+        apply: () => put(name),
+        revert: () => put(was),
+        commit: async () => saveName(id, name),
+        undoCommit: async () => saveName(id, was),
+      });
+    },
+    [names, setNameOf, setSignups],
+  );
+
+  return { mark, remove, addToShift, addHours, setTime, setGrade, setName };
 }
 
 // Rows the server skipped go back to how they were, and the toast names the reason of the first one.
