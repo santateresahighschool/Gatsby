@@ -31,7 +31,8 @@ type Store = {
   reviewCount: number;
   mark: (ids: string[], to: "present" | "absent", quiet?: boolean) => Promise<boolean>;
   remove: (ids: string[]) => void;
-  addToShift: (studentIds: string[], shiftId: string) => void;
+  move: (ids: string[], shiftId: string) => void;
+  addToShift: (studentIds: string[], shiftId: string) => Promise<boolean>;
   addHours: (studentIds: string[], delta: number, reason: string) => void;
   setTime: (id: string, key: "checkedIn" | "checkedOut", v: string) => void;
   setGrade: (id: string, grade: number) => void;
@@ -117,7 +118,7 @@ export function TeacherProvider({
 
   const names = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.name])), [students]);
   const gradeOf = useMemo(() => Object.fromEntries(students.map((x) => [x.id, x.grade])), [students]);
-  const { mark, remove, addToShift, addHours, setTime, setGrade, setName } = useWrites({ signups, setSignups, setExtra, setGrades, setNameOf, shifts, grades: gradeOf, names });
+  const { mark, remove, move, addToShift, addHours, setTime, setGrade, setName } = useWrites({ signups, setSignups, setExtra, setGrades, setNameOf, shifts, grades: gradeOf, names });
 
   const createShifts = useCallback((d: Draft) => {
     const title = d.title.trim();
@@ -198,6 +199,7 @@ export function TeacherProvider({
     reviewCount,
     mark,
     remove,
+    move,
     addToShift,
     addHours,
     setTime,

@@ -3,6 +3,7 @@
 import { useCallback, useRef, type Dispatch, type SetStateAction } from "react";
 import type { HoursEntry, ShiftWithCounts, Signup, SignupRow } from "@/db/types";
 import { addHours as saveHours, addSignups, removeSignups, reviewSignups, setTimes, undoSignupBatch, type Skip } from "@/features/signups/actions";
+import type { BatchItem } from "@/db/signups";
 import { setGrade as saveGrade } from "@/features/students/grade-action";
 import { setName as saveName } from "@/features/students/name-action";
 import { useSchoolClock } from "@/lib/school-clock";
@@ -11,6 +12,7 @@ import { toast } from "@/ui/toast";
 import { wordsFor } from "@/features/signups/words";
 import { addedLabel } from "@/features/signups/capacity";
 import { moveUp, movedUpText } from "@/features/signups/promote";
+import { movedLabel, sibling } from "@/features/signups/move";
 import { write } from "@/lib/write";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -29,6 +31,17 @@ type Deps = {
 const saving = (ids: string[]) => ids.some((i) => i.startsWith("su-new-")) && (toast.info("Still saving that row. Try again in a second."), true);
 
 const count = (n: number, one: string, many = `${one}s`) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+// Swaps temporary ids for the real ones the database gave back, and drops people it refused.
+const swapIn = (items: BatchItem[], rows: SignupRow[]) => {
+  const real = new Map(items.map((i) => [i.personId, i]));
+  return rows.flatMap((row) => {
+    const it = real.get(row.studentId);
+    if (!it?.signupId) return [];
+    const slot: Signup["slot"] = it.slot === "waitlist" ? "waitlist" : "confirmed";
+    return [{ ...row, id: it.signupId, slot, waitlistPosition: slot === "waitlist" ? row.waitlistPosition ?? 1 : undefined }];
+  });
+};
 
 // Every console write is optimistic: the screen changes at once, the server call follows, and Undo is the server's own undo of that batch.
 // Rows the server skipped are put back and named, so the screen never keeps a change the database refused.
@@ -112,36 +125,110 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, setNameOf,
     [signups, setSignups],
   );
 
-  const addToShift = useCallback(
-    (studentIds: string[], shiftId: string) => {
+  // New rows for the people not already on `shift`, seated or waitlisted in order, with temporary ids until the database answers.
+  const seat = useCallback((shift: ShiftWithCounts, studentIds: string[]) => {
+    const have = new Set(signups.filter((r) => r.shiftId === shift.id).map((r) => r.studentId));
+    let filled = shift.filled;
+    let waiting = shift.waitlist;
+    const who = [...new Set(studentIds)].filter((id) => !have.has(id) && id in names);
+    const fresh: SignupRow[] = who.map((id) => {
+      const seated = filled < shift.capacity;
+      if (seated) filled++;
+      else waiting++;
+      return {
+        id: `su-new-${++counter.current}`,
+        shiftId: shift.id,
+        studentId: id,
+        slot: seated ? "confirmed" : "waitlist",
+        waitlistPosition: seated ? undefined : waiting,
+        attendance: "signed_up",
+        student: { id, name: names[id], grade: grades[id] ?? null },
+        shift,
+      };
+    });
+    return { who, fresh };
+  }, [signups, names, grades]);
+
+  // Move: one toast and one Undo for "add to the new shift, then let go of the old seat". A refused add keeps the old seat;
+  // Undo takes back the remove first, then the add, so the student is never on neither shift.
+  const move = useCallback(
+    (ids: string[], shiftId: string) => {
+      if (saving(ids)) return;
       const shift = shifts.find((s) => s.id === shiftId);
       if (!shift) return;
-      const have = new Set(signups.filter((r) => r.shiftId === shiftId).map((r) => r.studentId));
-      let filled = shift.filled;
-      let waiting = shift.waitlist;
-      const who = [...new Set(studentIds)].filter((id) => !have.has(id) && id in names);
-      const fresh: SignupRow[] = who.map((id) => {
-        const seat = filled < shift.capacity;
-        if (seat) filled++;
-        else waiting++;
-        return {
-          id: `su-new-${++counter.current}`,
-          shiftId,
-          studentId: id,
-          slot: seat ? "confirmed" : "waitlist",
-          waitlistPosition: seat ? undefined : waiting,
-          attendance: "signed_up",
-          student: { id, name: names[id], grade: grades[id] ?? null },
-          shift,
-        };
+      const set = new Set(ids);
+      const gone = signups.filter((r) => set.has(r.id) && r.shiftId !== shiftId);
+      const { who, fresh } = seat(shift, gone.map((r) => r.studentId));
+      if (!fresh.length) return void toast(`Already on ${shift.title}`);
+      const leaving = gone.filter((r) => who.includes(r.studentId));
+      const order = new Map(signups.map((r, i) => [r.id, i]));
+      let mine = fresh;
+      let addBatch = "";
+      let removeBatch = "";
+      const ours = new Set(who);
+      const mineOnScreen = (r: SignupRow) => r.shiftId === shiftId && ours.has(r.studentId);
+      const left = new Set(leaving.map((r) => r.id));
+      const back = (rows: SignupRow[]) =>
+        setSignups((cur) => {
+          const have = new Set(cur.map((r) => r.id));
+          return [...cur, ...rows.filter((r) => !have.has(r.id))].sort((a, b) => (order.get(a.id) ?? 1e9) - (order.get(b.id) ?? 1e9));
+        });
+      void write({
+        label: movedLabel(fresh.map((r) => r.student.name), shift.title),
+        key: "signups",
+        fail: `Could not move to ${shift.title}`,
+        apply: () => setSignups((cur) => [...cur.filter((r) => !mineOnScreen(r) && !left.has(r.id)), ...mine]),
+        revert: () => {
+          setSignups((cur) => cur.filter((r) => !mineOnScreen(r)));
+          back(leaving);
+        },
+        commit: async (id) => {
+          const a = await addSignups(id, shiftId, who);
+          if (!a.ok) return a;
+          addBatch = a.batchId;
+          // Only people who landed on the new shift let go of the old seat.
+          const landed = a.applied > 0 && !a.items.length ? new Set(who) : new Set(a.items.filter((i) => i.signupId).map((i) => i.personId));
+          if (a.items.length) mine = swapIn(a.items, mine);
+          const stay = leaving.filter((r) => !landed.has(r.studentId));
+          setSignups((cur) => [...cur.filter((x) => !mineOnScreen(x)), ...mine]);
+          back(stay);
+          if (a.skipped.length) toast.info(`${count(a.skipped.length, "student")} could not be moved to ${shift.title}. ${wordsFor(a.skipped[0].reason)}`);
+          const drop = leaving.filter((r) => landed.has(r.studentId));
+          if (!drop.length) return { ok: true };
+          const r = await removeSignups(sibling(id), drop.map((x) => x.id));
+          if (!r.ok) {
+            back(drop);
+            toast.info(`${drop.length === 1 ? drop[0].student.name : count(drop.length, "student")} is now on both shifts. ${r.error}`);
+            return { ok: true };
+          }
+          removeBatch = r.batchId;
+          if (r.skipped.length) back(drop.filter((g) => r.skipped.some((s) => s.id === g.id)));
+          return { ok: true };
+        },
+        undoCommit: async () => {
+          if (removeBatch) {
+            const r = await undoSignupBatch(removeBatch);
+            if (!r.ok) return r;
+          }
+          return addBatch ? undoSignupBatch(addBatch) : { ok: true };
+        },
       });
-      if (!fresh.length) return toast(`Already on ${shift.title}`);
+    },
+    [shifts, signups, seat, setSignups],
+  );
+
+  const addToShift = useCallback(
+    (studentIds: string[], shiftId: string): Promise<boolean> => {
+      const shift = shifts.find((s) => s.id === shiftId);
+      if (!shift) return Promise.resolve(false);
+      const { who, fresh } = seat(shift, studentIds);
+      if (!fresh.length) return toast(`Already on ${shift.title}`), Promise.resolve(false);
       // `mine` is what this write put on screen; a save swaps the temporary ids for the real ones and drops people the database refused.
       let mine = fresh;
       let batch = "";
       const ours = new Set(who);
       const mineOnScreen = (r: SignupRow) => r.shiftId === shiftId && ours.has(r.studentId);
-      void write({
+      return write({
         label: addedLabel(fresh.map((r) => r.student.name), shift.title, fresh.filter((r) => r.slot === "waitlist").length),
         key: "signups",
         fail: `Could not add to ${shift.title}`,
@@ -153,15 +240,7 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, setNameOf,
           batch = r.batchId;
           // The write is in; if its new ids could not be read back, the rows stay as shown until the next load.
           if (r.applied > 0 && !r.items.length) return { ok: true };
-          const real = new Map(r.items.map((i) => [i.personId, i]));
-          const swap = (rows: SignupRow[]) =>
-            rows.flatMap((row) => {
-              const it = real.get(row.studentId);
-              if (!it?.signupId) return [];
-              const slot: Signup["slot"] = it.slot === "waitlist" ? "waitlist" : "confirmed";
-              return [{ ...row, id: it.signupId, slot, waitlistPosition: slot === "waitlist" ? row.waitlistPosition ?? 1 : undefined }];
-            });
-          mine = swap(mine);
+          mine = swapIn(r.items, mine);
           setSignups((cur) => [...cur.filter((x) => !mineOnScreen(x)), ...mine]);
           if (r.skipped.length) toast.info(`${count(r.skipped.length, "student")} could not be added to ${shift.title}. ${wordsFor(r.skipped[0].reason)}`);
           return { ok: true };
@@ -169,7 +248,7 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, setNameOf,
         undoCommit: async () => (batch ? undoSignupBatch(batch) : { ok: true }),
       });
     },
-    [shifts, signups, names, grades, setSignups],
+    [shifts, seat, setSignups],
   );
 
   const addHours = useCallback(
@@ -288,7 +367,7 @@ export function useWrites({ signups, setSignups, setExtra, setGrades, setNameOf,
     [names, setNameOf, setSignups],
   );
 
-  return { mark, remove, addToShift, addHours, setTime, setGrade, setName };
+  return { mark, remove, move, addToShift, addHours, setTime, setGrade, setName };
 }
 
 // Rows the server skipped go back to how they were, and the toast names the reason of the first one.

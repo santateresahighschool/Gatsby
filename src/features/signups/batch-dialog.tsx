@@ -11,7 +11,7 @@ import { seats } from "./capacity";
 import { Segmented } from "@/features/teacher/header";
 import { useTeacher } from "@/features/teacher/store";
 
-export type BatchKind = "hours" | "shift";
+export type BatchKind = "hours" | "shift" | "move";
 
 const field = "h-9 max-[899px]:h-11 max-[899px]:text-[16px] w-full rounded-control border border-line bg-bg px-2.5 text-[13px] outline-none placeholder:text-ink-3 focus:border-accent";
 
@@ -33,10 +33,11 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
     onDone();
   };
   const people = [...new Set(rows.map((r) => r.studentId))];
-  const upcoming = t.shifts.filter((s) => !sc.isPast(s.date, s.end));
+  const move = kind === "move";
+  const upcoming = t.shifts.filter((s) => !sc.isPast(s.date, s.end) && !(move && rows.some((r) => r.shiftId === s.id)));
 
   return (
-    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Change hours" : "Add to shift"} sheet top="30vh" className="w-[360px]">
+    <Dialog open={!!kind} onOpenChange={(o) => !o && close()} title={kind === "hours" ? "Change hours" : kind === "move" ? "Move to shift" : "Add to shift"} sheet top="30vh" className="w-[360px]">
       {kind === "hours" && (
         <form
           className="flex flex-col gap-3 p-3"
@@ -73,13 +74,14 @@ export function BatchDialog({ kind, rows, onClose, onDone }: { kind: BatchKind |
           </Button>
         </form>
       )}
-      {kind === "shift" && (
+      {(kind === "shift" || move) && (
         <div className="scroll-y flex max-h-72 flex-col p-1.5">
           {upcoming.map((s) => (
             <button
               key={s.id}
               onClick={() => {
-                t.addToShift(rows.map((r) => r.studentId), s.id);
+                if (move) t.move(rows.map((r) => r.id), s.id);
+                else void t.addToShift(rows.map((r) => r.studentId), s.id);
                 done();
               }}
               className="flex h-8 items-center justify-between gap-4 rounded-control px-2 text-left text-[13px] hover:bg-panel max-[899px]:h-11 max-[899px]:text-[16px]"

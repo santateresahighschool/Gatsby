@@ -12,7 +12,7 @@ import { useTeacher } from "@/features/teacher/store";
 import { ATTENDANCE, statusOf } from "./status";
 
 // The peek is a 400px column beside the list on desktop, where the list gives up width instead of being covered; below 900px it is a bottom sheet over a dimmed page.
-export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; open: boolean; onClose: () => void; onShift: (id: string) => void }) {
+export function Peek({ row, open, onClose, onShift, onMove }: { row: SignupRow | null; open: boolean; onClose: () => void; onShift: (id: string) => void; onMove: () => void }) {
   const t = useTeacher();
   const st = row && statusOf(row);
 
@@ -84,10 +84,22 @@ export function Peek({ row, open, onClose, onShift }: { row: SignupRow | null; o
                 </span>
               </PropertyRow>
             </div>
-            <div className="mt-auto px-4 pb-4">
+            <div className="mt-auto flex flex-wrap items-center gap-x-1 px-4 pb-4">
               <Link href={`/teacher/students/${row.studentId}`} className="-ml-2 flex h-8 items-center rounded-control px-2 text-[13px] font-medium text-accent hover:bg-wash max-[899px]:h-11 max-[899px]:text-[16px]">
                 Open {row.student.name.split(" ")[0]}
               </Link>
+              <button onClick={onMove} className="flex h-8 items-center rounded-control px-2 text-[13px] text-ink-2 hover:bg-line hover:text-ink max-[899px]:h-11 max-[899px]:text-[16px]">
+                Move to shift
+              </button>
+              <button
+                onClick={() => {
+                  t.remove([row.id]);
+                  onClose();
+                }}
+                className="flex h-8 items-center rounded-control px-2 text-[13px] text-bad hover:bg-line max-[899px]:h-11 max-[899px]:text-[16px]"
+              >
+                Remove from shift
+              </button>
             </div>
           </>
         )}
