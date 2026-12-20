@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { deviceOf, isStray, lineFor, routeMet, sameBox, SETTLE_MS, settling, shouldStart, targetsFor, TOUR_STEPS, tourKey } from "./tour-steps.ts";
+import { deviceOf, FRESH_STEPS, isFresh, isStray, lineFor, readSaved, savedStep, stepsFor, routeMet, sameBox, SETTLE_MS, settling, shouldStart, targetsFor, TOUR_STEPS, tourKey } from "./tour-steps.ts";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
 import { ROUTES } from "../teacher/nav-tree.ts";
 
@@ -14,14 +14,14 @@ test("tour: six steps with unique ids", () => {
 
 test("tour: every route a step opens or waits on is a real console route", () => {
   const paths = new Set(ROUTES.map((r: { path: string }) => r.path));
-  for (const s of TOUR_STEPS as Step[]) {
+  for (const s of [...TOUR_STEPS, ...FRESH_STEPS] as Step[]) {
     if ("route" in s.done) assert.ok(paths.has(s.done.route), s.id);
     if (s.page) assert.ok(paths.has(s.page), s.id);
   }
 });
 
 test("tour: sections behind More anchor to More last and carry phone wording", () => {
-  for (const s of TOUR_STEPS as Step[]) {
+  for (const s of [...TOUR_STEPS, ...FRESH_STEPS] as Step[]) {
     assert.equal(targetsFor(s).at(-1)?.includes('[aria-label="More"]') ?? false, !!s.behindMore, s.id);
     if (s.behindMore) assert.ok(s.phoneLine, s.id);
   }
@@ -97,4 +97,28 @@ test("tour: a section step is done on pages inside the section, not on a lookali
   assert.equal(routeMet("/teacher/students/import", "/teacher/students"), true);
   assert.equal(routeMet("/teacher/students-old", "/teacher/students"), false);
   assert.equal(routeMet("/teacher", "/teacher/students"), false);
+  assert.equal(routeMet("/teacher", "/teacher"), true);
+  assert.equal(routeMet("/teacher/calendar", "/teacher"), false);
+});
+
+test("tour: an empty school walks the setup list and never lands on an empty Review", () => {
+  assert.deepEqual(FRESH_STEPS.map((s: Step) => s.id), ["roster", "calendar", "shift", "share"]);
+  assert.ok(!FRESH_STEPS.some((s: Step) => "key" in s.done));
+  // The last step ends on Today, where the setup list lives, and every step has its own phone wording.
+  assert.deepEqual(FRESH_STEPS.at(-1)?.done, { route: "/teacher" });
+  for (const s of FRESH_STEPS as Step[]) assert.ok(s.phoneLine, s.id);
+  assert.deepEqual(targetsFor(FRESH_STEPS[0]), ['section[aria-label="Set up"] button']);
+});
+
+test("tour: which walk runs follows what the school already has, and a reload keeps it", () => {
+  assert.equal(isFresh(0, 0), true);
+  assert.equal(isFresh(1, 0), false);
+  assert.equal(isFresh(0, 3), false);
+  assert.equal(stepsFor(true), FRESH_STEPS);
+  assert.equal(stepsFor(false), TOUR_STEPS);
+  assert.deepEqual(readSaved(savedStep(2, true)), { fresh: true, n: 2 });
+  assert.deepEqual(readSaved(savedStep(4, false)), { fresh: false, n: 4 });
+  assert.deepEqual(readSaved("3"), { fresh: false, n: 3 });
+  assert.equal(readSaved(null), null);
+  assert.equal(readSaved("x1"), null);
 });

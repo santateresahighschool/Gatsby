@@ -23,24 +23,28 @@ export type TourStep = {
   done: TourDone;
 };
 
+const CALENDAR: TourStep = {
+  id: "calendar",
+  clip: "calendar",
+  href: "/teacher/calendar",
+  line: "Shifts live on the calendar. Press G then C, or click it.",
+  phoneLine: "Shifts live on the calendar. Tap it.",
+  done: { route: "/teacher/calendar" },
+};
+
+const SHIFT: TourStep = {
+  id: "shift",
+  clip: "first-shift",
+  target: '[data-tour="new-shift"]',
+  allow: "button",
+  line: "Make a shift: press C, or click New shift.",
+  phoneLine: "Make a shift: tap New shift.",
+  done: { create: true },
+};
+
 export const TOUR_STEPS: TourStep[] = [
-  {
-    id: "calendar",
-    clip: "calendar",
-    href: "/teacher/calendar",
-    line: "Shifts live on the calendar. Press G then C, or click it.",
-    phoneLine: "Shifts live on the calendar. Tap it.",
-    done: { route: "/teacher/calendar" },
-  },
-  {
-    id: "shift",
-    clip: "first-shift",
-    target: '[data-tour="new-shift"]',
-    allow: "button",
-    line: "Make a shift: press C, or click New shift.",
-    phoneLine: "Make a shift: tap New shift.",
-    done: { create: true },
-  },
+  CALENDAR,
+  SHIFT,
   {
     id: "students",
     clip: "add-students",
@@ -78,6 +82,28 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+// The walk for a school with nothing in it: nothing waits in Review yet, so it follows the Set up list instead (students, a
+// shift, the share link) and ends on Today, where that list is.
+export const FRESH_STEPS: TourStep[] = [
+  {
+    id: "roster",
+    page: "/teacher",
+    target: 'section[aria-label="Set up"] button',
+    line: "Start with your students: press Import roster. No list? Skip this step, students who open your link join themselves.",
+    phoneLine: "Start with your students: tap Import roster. No list? Skip this step, students who open your link join themselves.",
+    done: { route: "/teacher/students/import" },
+  },
+  CALENDAR,
+  SHIFT,
+  {
+    id: "share",
+    href: "/teacher",
+    line: "Last, share your link. Go back to Today (press G then T) and use Copy link or QR code under Set up.",
+    phoneLine: "Last, share your link. Tap Today, then Copy link or QR code under Set up.",
+    done: { route: "/teacher" },
+  },
+];
+
 // First sign-in is tracked per device type: finishing the tour on a laptop still offers it on the phone.
 // The card's sentence: the empty-Review wording when there is nothing to decide, else the phone or desktop line.
 export function lineFor(s: TourStep, opts: { phone: boolean; empty: boolean }) {
@@ -89,6 +115,15 @@ export const PHONE_MAX = 899;
 export const deviceOf = (width: number) => (width <= PHONE_MAX ? "phone" : "desktop");
 export const tourKey = (personId: string, device: string) => `gatsby.tour.${personId}.${device}`;
 export const stepKey = (personId: string) => `gatsby.tour.at.${personId}`;
+// The saved place is the step number, with an f in front for the walk of an empty school, so a reload keeps its list.
+export const savedStep = (n: number, fresh: boolean) => `${fresh ? "f" : ""}${n}`;
+export const readSaved = (saved: string | null) => {
+  const m = /^(f?)(\d+)$/.exec(saved ?? "");
+  return m ? { fresh: m[1] === "f", n: Number(m[2]) } : null;
+};
+// A school with no shift and no student gets the walk that follows the setup list.
+export const isFresh = (shifts: number, students: number) => shifts === 0 && students === 0;
+export const stepsFor = (fresh: boolean) => (fresh ? FRESH_STEPS : TOUR_STEPS);
 export const TOUR_PREFIX = "gatsby.tour.";
 export const TOUR_START = "start";
 
@@ -124,4 +159,5 @@ export const sameBox = (a: Rect | null, b: Rect | null) =>
   a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height);
 
 // A section step is done on the section's own page and on the pages inside it, such as the roster import a checklist button opens.
-export const routeMet = (pathname: string, route: string) => pathname === route || pathname.startsWith(route + "/");
+// Today is the console's root, so every page is inside it; it counts only when the console is on Today itself.
+export const routeMet = (pathname: string, route: string) => pathname === route || (route !== "/teacher" && pathname.startsWith(route + "/"));

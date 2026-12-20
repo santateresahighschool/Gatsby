@@ -8,7 +8,7 @@ import { layerOpen } from "@/features/teacher/use-hotkeys";
 import { useTeacher } from "@/features/teacher/store";
 import { ClipVideo, useClipClaim } from "./clip-corner";
 import { clipFor } from "./clips";
-import { deviceOf, isStray, lineFor, routeMet, sameBox, settling as inMotion, shouldStart, stepKey, targetsFor, TOUR_STEPS, tourKey } from "./tour-steps";
+import { deviceOf, isStray, lineFor, routeMet, sameBox, settling as inMotion, shouldStart, stepKey, targetsFor, tourKey, FRESH_STEPS, TOUR_STEPS, isFresh, readSaved, savedStep, stepsFor } from "./tour-steps";
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -71,6 +71,8 @@ export function Tour({ personId }: { personId: string }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const [i, setI] = useState<number | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const steps = fresh ? FRESH_STEPS : TOUR_STEPS;
   const [paused, setPaused] = useState(false);
   const [settling, setSettling] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
@@ -98,17 +100,18 @@ export function Tour({ personId }: { personId: string }) {
     const saved = read("session", stepKey(personId));
     if (asked) save("session", stepKey(personId), null);
     if (!asked && !started.current && saved !== null && !done && i === null) {
-      const n = Number(saved);
-      if (n >= 0 && n < TOUR_STEPS.length) {
+      const at = readSaved(saved);
+      if (at && at.n < stepsFor(at.fresh).length) {
         started.current = true;
-        requestAnimationFrame(() => (setI(n), setPaused(true)));
+        requestAnimationFrame(() => (setFresh(at.fresh), setI(at.n), setPaused(true)));
         return;
       }
     }
     if (i === null && !started.current && shouldStart({ asked, done, path: pathname, shifts: t.shifts.length, students: t.students.length })) {
-      save("session", stepKey(personId), "0");
+      const empty = isFresh(t.shifts.length, t.students.length);
+      save("session", stepKey(personId), savedStep(0, empty));
       started.current = true;
-      requestAnimationFrame(() => setI(0));
+      requestAnimationFrame(() => (setFresh(empty), setI(0)));
     }
     // Runs on arrival and when the address asks again; the state it reads is the start-up state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,17 +124,18 @@ export function Tour({ personId }: { personId: string }) {
       setI(null);
       setPaused(false);
       setSettling(false);
-      if (all) toast("Tour done. Replay it any time from Settings.");
+      // Settings is where the replay lives, so a tour that ends there has nothing to add.
+      if (all && !pathname.startsWith("/teacher/settings")) toast("Tour done. Replay it any time from Settings.");
     },
-    [personId],
+    [personId, pathname],
   );
 
   const goTo = useCallback((n: number) => {
-    save("session", stepKey(personId), String(n));
+    save("session", stepKey(personId), savedStep(n, fresh));
     setI(n);
-  }, [personId]);
+  }, [personId, fresh]);
 
-  const step = i === null ? null : TOUR_STEPS[i];
+  const step = i === null ? null : steps[i];
   const stepClip = clipFor(step?.clip);
   useClipClaim("tour", 2, step && !paused && !settling ? step.clip : null);
 
@@ -180,10 +184,10 @@ export function Tour({ personId }: { personId: string }) {
   // The task is done: hide the card at once, and move on once whatever it opened (the shift form) has been closed.
   const complete = useCallback(() => {
     if (i === null) return;
-    if (i + 1 >= TOUR_STEPS.length) return finish(true);
-    if (layerOpen() || "create" in TOUR_STEPS[i].done) setSettling(true);
+    if (i + 1 >= steps.length) return finish(true);
+    if (layerOpen() || "create" in steps[i].done) setSettling(true);
     else goTo(i + 1);
-  }, [i, finish, goTo]);
+  }, [i, steps, finish, goTo]);
 
   useEffect(() => {
     if (!settling || i === null) return;
@@ -245,7 +249,7 @@ export function Tour({ personId }: { personId: string }) {
   };
 
   if (i === null || !step || settling) return null;
-  const last = i === TOUR_STEPS.length - 1;
+  const last = i === steps.length - 1;
 
   if (paused) {
     return (
@@ -255,7 +259,7 @@ export function Tour({ personId }: { personId: string }) {
         aria-label="Tour paused"
         className="enter-fade fixed bottom-24 left-1/2 z-[61] flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-bg py-1 pr-1 pl-4 shadow-[0_8px_24px_oklch(0_0_0/0.12)] min-[900px]:bottom-6"
       >
-        <span className="num whitespace-nowrap pr-2 text-[13px] text-ink-2">Paused, {i + 1} of {TOUR_STEPS.length}</span>
+        <span className="num whitespace-nowrap pr-2 text-[13px] text-ink-2">Paused, {i + 1} of {steps.length}</span>
         <Button variant="primary" onClick={resume} className="h-9 rounded-full px-4 max-[899px]:h-11">Resume</Button>
         <Button onClick={() => finish(false)} className="h-9 rounded-full px-3 max-[899px]:h-11">End</Button>
       </div>
@@ -276,14 +280,14 @@ export function Tour({ personId }: { personId: string }) {
         ref={card}
         role="region"
         aria-live="polite"
-        aria-label={`Tour, step ${i + 1} of ${TOUR_STEPS.length}`}
+        aria-label={`Tour, step ${i + 1} of ${steps.length}`}
         className="enter-fade fixed z-[61] rounded-sheet border border-line bg-bg p-4 shadow-[0_16px_48px_oklch(0_0_0/0.12)]"
         style={{ width: Math.min(CARD, window.innerWidth - 32), top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
       >
         {phone && stepClip && <ClipVideo key={stepClip.key} clip={stepClip} className="mb-3" />}
         <p className="text-[15px] leading-snug text-ink md:text-[13px]">{lineFor(step, { phone, empty: t.reviewCount === 0 })}</p>
         <div className="mt-4 flex items-center gap-2">
-          <span className="num text-[13px] text-ink-3 md:text-[12px]">{i + 1} of {TOUR_STEPS.length}</span>
+          <span className="num text-[13px] text-ink-3 md:text-[12px]">{i + 1} of {steps.length}</span>
           <span className="flex-1" />
           <Button onClick={() => finish(false)} className="h-11 md:h-7">End</Button>
           <Button onClick={() => (last ? finish(true) : goTo(i + 1))} className="h-11 md:h-7">{last ? "Done" : "Skip step"}</Button>
