@@ -19,7 +19,7 @@ import { useFlag } from "@/features/settings/use-flags";
 import { drop, signUp, switchSignup } from "./actions";
 import { attempt, onNextOnline } from "./attempt";
 import { ordinal, retryable, say, type Reason } from "./errors";
-import { FLUSH_SHEET, clashLabel, dayHeading } from "./fmt";
+import { FLUSH_SHEET, clashLabel, dayHeading, lengthLabel } from "./fmt";
 import { withoutOpen } from "./open-param";
 import { ShiftDetail, type Entry, type Failure } from "./shift-detail";
 import { Header, Pills } from "./header";
@@ -249,29 +249,32 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
         {idle && <p className="num pt-4 text-ink-2">{idle}</p>}
         {days.map(([date, items]) => (
           <section key={date}>
-            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3">{dayHeading(date, sc.tz)}</h2>
-            <div className="min-[900px]:max-w-[720px]">
+            <h2 className="sticky top-0 z-10 bg-bg pt-6 pb-1 font-medium text-ink-3 min-[900px]:pb-3">{dayHeading(date, sc.tz)}</h2>
+            <div className="min-[900px]:grid min-[900px]:grid-cols-3 min-[900px]:gap-3">
               {items.map((s) => {
                 const { m, left } = state(s);
                 const full = s.cancelled || (!m && left <= 0);
+                // From 900px up a shift is a card, three per row; only a cancelled card is dimmed there, a full one stays readable.
+                const dim = s.cancelled ? "text-ink-3" : "text-ink-3 min-[900px]:text-ink";
                 return (
                   <button
                     key={s.id}
                     onClick={() => setOpenId(s.id)}
                     className={cn(
-                      "flex min-h-16 w-full items-center gap-3.5 py-2 text-left active:opacity-60 max-[259px]:flex-wrap max-[259px]:gap-y-0 min-[900px]:-mx-3 min-[900px]:w-[calc(100%+24px)] min-[900px]:rounded-control min-[900px]:px-3 min-[900px]:transition-colors min-[900px]:hover:bg-panel",
-                      full && "text-ink-3",
+                      "flex min-h-16 w-full items-center gap-3.5 py-2 text-left active:opacity-60 max-[259px]:flex-wrap max-[259px]:gap-y-0 min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:items-stretch min-[900px]:justify-between min-[900px]:gap-4 min-[900px]:rounded-sheet min-[900px]:bg-panel min-[900px]:p-4 min-[900px]:transition-colors min-[900px]:hover:bg-hover",
+                      full && dim,
                     )}
                   >
-                    <span className="shrink-0">
+                    <span className="shrink-0 min-[900px]:hidden">
                       <Glyph state={glyph(s)} size={18} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 font-medium break-words">{s.title}</span>
-                      <span className={cn("num flex min-w-0 gap-x-1 max-[359px]:flex-col", full ? "text-ink-3" : "text-ink-2")}>
+                      <span className={cn("num flex min-w-0 gap-x-1 max-[359px]:flex-col", full ? (s.cancelled ? "text-ink-3" : "text-ink-3 min-[900px]:text-ink-2") : "text-ink-2")}>
                         <span className="shrink-0 whitespace-nowrap">{range(s.start, s.end)}</span>
+                        <span className="shrink-0 whitespace-nowrap max-[899px]:hidden">· {lengthLabel(s.start, s.end)}</span>
                         {s.location && (
-                          <span className="min-w-0 truncate">
+                          <span className="min-w-0 truncate min-[900px]:hidden">
                             <span className="max-[359px]:hidden">· </span>
                             {s.location}
                           </span>
@@ -280,11 +283,11 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
                     </span>
                     <span
                       className={cn(
-                        "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8",
-                        m?.slot === "confirmed" ? "text-accent" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
+                        "num flex min-h-11 min-w-11 shrink-0 items-center justify-end font-medium max-[259px]:min-h-0 max-[259px]:basis-full max-[259px]:justify-start max-[259px]:pl-8 min-[900px]:min-h-0 min-[900px]:justify-start",
+                        m?.slot === "confirmed" ? "text-accent" : full && !s.cancelled && !m ? "text-ink-3 min-[900px]:text-ink-2" : full || m ? "text-ink-3" : left <= 3 ? "text-warn-text" : "text-ink-2",
                       )}
                     >
-                      {s.cancelled ? "Cancelled" : m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full&nbsp;· <span className="min-[900px]:hidden">Waitlist</span><span className="max-[899px]:hidden">Join waitlist</span></> : "Full") : `${left} left`}
+                      {s.cancelled ? "Cancelled" : m?.slot === "confirmed" ? "You're in" : m ? `Waitlist ${m.position ? ordinal(m.position) : ""}`.trim() : full ? (waitlist ? <>Full&nbsp;·&nbsp;<span className="min-[900px]:hidden">Waitlist</span><span className="max-[899px]:hidden">Join waitlist</span></> : "Full") : `${left} left`}
                     </span>
                   </button>
                 );
