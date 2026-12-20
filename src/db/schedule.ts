@@ -42,7 +42,7 @@ export type EditItem = {
   deltaMinutes?: number;
   capacity?: number;
   location?: string | null;
-  titleIfSingle?: string;
+  title?: string; // the event's, so it renames every shift of the event
 };
 
 export type Skipped = { id: string; reason: string };
@@ -93,7 +93,7 @@ const itemJson = (i: EditItem): Json => ({
   ...(i.deltaMinutes !== undefined ? { delta_minutes: i.deltaMinutes } : {}),
   ...(i.capacity !== undefined ? { capacity: i.capacity } : {}),
   ...("location" in i ? { location: i.location ?? null } : {}),
-  ...(i.titleIfSingle !== undefined ? { title_if_single: i.titleIfSingle } : {}),
+  ...(i.title !== undefined ? { title: i.title } : {}),
 });
 
 // Range is inclusive local dates; overnight shifts that began the evening before come along.

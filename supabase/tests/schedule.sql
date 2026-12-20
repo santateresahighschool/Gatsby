@@ -352,6 +352,26 @@ select pg_temp.back();
 select pg_temp.eq('delete: undo brings the event and shift back',
   $q$select count(*)::text from public.shifts s join public.events e on e.id = s.event_id where s.id = {E} and e.title = 'One Off'$q$, '1');
 
+-- ===================================================================== a title renames the event
+
+select pg_temp.put('rn1', gen_random_uuid());
+select pg_temp.put('rn2', gen_random_uuid());
+select pg_temp.as_('t1');
+select pg_temp.put('RN', (public.create_on_dates(pg_temp.f('rn1'), 'Two Night', array['2027-06-07', '2027-06-08']::date[], 'Gym',
+  '[{"start":"12:00","end":"13:00"}]') -> 'shift_ids' ->> 0)::uuid);
+select pg_temp.eq('rename: a shift of a two-shift event takes a new title',
+  $q$select public.edit_shifts({rn2}, jsonb_build_array(jsonb_build_object('shift_id', {RN}, 'title', ' Renamed Night '))) ->> 'applied'$q$, '1');
+select pg_temp.back();
+select pg_temp.eq('rename: both shifts of the event carry it',
+  $q$select count(*)::text from public.shifts s join public.events e on e.id = s.event_id where e.id = (select event_id from public.shifts where id = {RN}) and e.title = 'Renamed Night'$q$, '2');
+select pg_temp.as_('t1');
+select pg_temp.eq('rename: a blank title is refused',
+  $q$select public.edit_shifts(gen_random_uuid(), jsonb_build_array(jsonb_build_object('shift_id', {RN}, 'title', '  '))) -> 'skipped' -> 0 ->> 'reason'$q$, 'title_required');
+select pg_temp.val($q$select public.undo_schedule_batch({rn2})::text$q$);
+select pg_temp.back();
+select pg_temp.eq('rename: undo puts the old title back',
+  $q$select title from public.events where id = (select event_id from public.shifts where id = {RN})$q$, 'Two Night');
+
 -- ===================================================================== shifts_between
 
 select pg_temp.as_('t1');

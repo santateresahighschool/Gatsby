@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getTimezone } from "@/db";
 import { cancelShift as cancelOne } from "@/db/roles";
+import { undoBatch } from "@/db/signups";
 import { createOnDates, deleteEmptyShifts, editShifts, undoSchedule, type EditItem } from "@/db/schedule";
 import type { CreditRule } from "@/db/types";
 import { addDays, instant } from "@/lib/time";
@@ -27,7 +28,6 @@ const WORDS: Record<string, string> = {
   started: "People have checked in, so its start can't move.",
   below_confirmed: "More students are signed up than that capacity.",
   bad_capacity: "Capacity has to be at least 1.",
-  title_shared: "This title is shared by several shifts, so it can't change here.",
   cancelled: "That shift is cancelled.",
   already_cancelled: "That shift is already cancelled.",
   reason_required: "Say why it is cancelled.",
@@ -84,7 +84,7 @@ export async function editShift(requestId: string, shiftId: string, p: ShiftPatc
     }
     if (to.capacity !== undefined) item.capacity = to.capacity;
     if (to.location !== undefined) item.location = to.location;
-    if (to.title !== undefined) item.titleIfSingle = to.title;
+    if (to.title !== undefined) item.title = to.title;
     const r = await editShifts([item], { batchId: requestId });
     const why = r.skipped.find((s) => s.reason !== "no_change");
     if (!r.applied && why) return { ok: false, error: say(new Error(why.reason), "Could not save the shift. Try again.") };
@@ -95,7 +95,7 @@ export async function editShift(requestId: string, shiftId: string, p: ShiftPatc
   }
 }
 
-// Texts the confirmed students that it is off and frees everyone else; the signups are removed, so there is no Undo.
+// Texts the confirmed students that it is off and frees everyone else; the texts wait 2 minutes so Undo can pull them back.
 export async function cancelShift(requestId: string, shiftId: string, reason: string): Promise<Saved> {
   if (!UUID.test(requestId) || !UUID.test(shiftId)) return { ok: false, error: WORDS.shift_not_found };
   if (!reason.trim()) return { ok: false, error: WORDS.reason_required };
@@ -105,6 +105,18 @@ export async function cancelShift(requestId: string, shiftId: string, reason: st
     return { ok: true };
   } catch (e) {
     return { ok: false, error: say(e, "Could not cancel the shift. Try again.") };
+  }
+}
+
+// Puts the shift and its students back and voids the cancel texts not yet sent; one already sent is not followed by another.
+export async function undoCancel(batchId: string): Promise<Undone> {
+  if (!UUID.test(batchId)) return { ok: false, error: WORDS.batch_not_found };
+  try {
+    const r = await undoBatch(batchId, "Cancel undone");
+    revalidatePath("/shifts");
+    return r.skipped.length ? { ok: false, error: "Some students could not be put back." } : { ok: true };
+  } catch (e) {
+    return e instanceof Error && e.message === "batch_already_undone" ? { ok: true } : { ok: false, error: say(e, "Could not undo. Try again.") };
   }
 }
 

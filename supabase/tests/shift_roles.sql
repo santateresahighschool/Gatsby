@@ -227,6 +227,8 @@ select pg_temp.eq('cancel: the absent signup is removed', $q$select state from p
 select pg_temp.eq('cancel: the credited signup stays active', $q$select state from public.signups where id = {gA}$q$, 'active');
 select pg_temp.eq('cancel: the removed student with a phone gets one queued text',
   $q$select count(*)::text || ' ' || min(status) || ' ' || (min(body) like 'Gatsby: Usher Cancel Night % is cancelled.')::text from public.outbound_messages where signup_id = {gB} and kind = 'shift_cancelled'$q$, '1 queued true');
+select pg_temp.eq('cancel: the cancel text waits about 2 minutes so Undo can pull it back',
+  $q$select (min(send_after) > now() + interval '100 seconds')::text from public.outbound_messages where signup_id = {gB} and kind = 'shift_cancelled'$q$, 'true');
 select pg_temp.eq('cancel: the credited student gets no cancel text',
   $q$select count(*)::text from public.outbound_messages where signup_id = {gA} and kind = 'shift_cancelled'$q$, '0');
 select pg_temp.as_('s3');
@@ -238,6 +240,38 @@ select pg_temp.eq('undo cancel: shift is live again', $q$select (cancelled_at is
 select pg_temp.eq('undo cancel: the removed signup is restored', $q$select state from public.signups where id = {gB}$q$, 'active');
 select pg_temp.eq('undo cancel: the credit is voided',
   $q$select count(*)::text from public.hours_entries where person_id = {s1} and kind = 'shift' and voided_at is null$q$, '0');
+select pg_temp.eq('undo cancel: the queued cancel text is voided, not sent',
+  $q$select string_agg(status || ' ' || coalesce(error, '-'), ',') from public.outbound_messages where signup_id = {gB} and kind = 'shift_cancelled'$q$, 'canceled undone');
+select pg_temp.eq('undo cancel: nothing is left queued for the shift',
+  $q$select count(*)::text from public.outbound_messages where shift_id = {shC} and status = 'queued'$q$, '0');
+
+-- ===================================================================== undo after the cancel text went out
+
+do $$
+declare v_ev uuid; v_sh uuid; v_g uuid;
+begin
+  insert into public.events (school_id, title, location, credit_rule, fixed_hours, created_by)
+  values (pg_temp.f('T'), 'Late Undo Night', 'Gym', 'fixed', 2, pg_temp.f('t1')) returning id into v_ev;
+  insert into public.shifts (event_id, school_id, starts_at, ends_at, capacity)
+  values (v_ev, pg_temp.f('T'), now() + interval '3 days', now() + interval '3 days 2 hours', 5) returning id into v_sh;
+  perform pg_temp.put('shL', v_sh);
+  insert into public.signups (shift_id, person_id, slot) values (v_sh, pg_temp.f('s2'), 'confirmed') returning id into v_g;
+  perform pg_temp.put('gL', v_g);
+end $$;
+select pg_temp.as_('t1');
+select pg_temp.put('bL', gen_random_uuid());
+select pg_temp.val($q$select public.cancel_shift({bL}, {shL}, 'Storm', false)::text$q$);
+select pg_temp.back();
+select pg_temp.eq('late undo: the cancel queued one text', $q$select count(*)::text from public.outbound_messages where signup_id = {gL} and kind = 'shift_cancelled' and status = 'queued'$q$, '1');
+update public.outbound_messages set status = 'sent', sent_at = now() where signup_id = pg_temp.f('gL') and kind = 'shift_cancelled';
+select pg_temp.as_('t1');
+select pg_temp.eq('late undo: it reverts the shift and the signup', $q$select public.undo_batch({bL}, 'oops') ->> 'reverted'$q$, '2');
+select pg_temp.back();
+select pg_temp.eq('late undo: the shift is live and the student is back',
+  $q$select (s.cancelled_at is null)::text || ' ' || g.state || ' ' || g.slot from public.shifts s join public.signups g on g.shift_id = s.id where g.id = {gL}$q$, 'true active confirmed');
+select pg_temp.eq('late undo: the sent text stays sent', $q$select status from public.outbound_messages where signup_id = {gL} and kind = 'shift_cancelled'$q$, 'sent');
+select pg_temp.eq('late undo: nothing new is queued',
+  $q$select count(*)::text from public.outbound_messages where shift_id = {shL} and status = 'queued'$q$, '0');
 
 -- ===================================================================== staff-only data stays hidden from students
 
