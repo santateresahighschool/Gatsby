@@ -29,6 +29,7 @@ type Store = {
   students: StudentRow[];
   extraLedger: Record<string, HoursEntry[]>;
   reviewCount: number;
+  setRequestCount: (n: number) => void;
   mark: (ids: string[], to: "present" | "absent", quiet?: boolean) => Promise<boolean>;
   remove: (ids: string[]) => void;
   move: (ids: string[], shiftId: string) => void;
@@ -65,12 +66,14 @@ export function TeacherProvider({
   shifts: baseShifts,
   signups: baseSignups,
   students: baseStudents,
+  requests: baseRequests = 0,
   children,
 }: {
   goal: number;
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
   students: StudentWithHours[];
+  requests?: number;
   children: React.ReactNode;
 }) {
   const [made, setMade] = useState<Shift[]>([]);
@@ -84,6 +87,13 @@ export function TeacherProvider({
   if (seenStudents !== baseStudents) {
     setSeenStudents(baseStudents);
     setExtra({});
+  }
+  // Student hour requests wait for review too. The Review page reports the live count as the adviser decides them, and fresh server data wins again.
+  const [seenRequests, setSeenRequests] = useState(baseRequests);
+  const [requestCount, setRequestCount] = useState(baseRequests);
+  if (seenRequests !== baseRequests) {
+    setSeenRequests(baseRequests);
+    setRequestCount(baseRequests);
   }
   const [creating, setCreating] = useState<{ open: boolean; prefill: Partial<Draft> }>({ open: false, prefill: {} });
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -186,8 +196,8 @@ export function TeacherProvider({
   const runRowAction = useCallback((k: keyof RowActions) => rowActions.current?.[k](), []);
 
   const reviewCount = useMemo(
-    () => signups.filter((r) => r.attendance === "review" || r.attendance === "missing_checkout").length,
-    [signups],
+    () => signups.filter((r) => r.attendance === "review" || r.attendance === "missing_checkout").length + requestCount,
+    [signups, requestCount],
   );
 
   const value: Store = {
@@ -197,6 +207,7 @@ export function TeacherProvider({
     students,
     extraLedger,
     reviewCount,
+    setRequestCount,
     mark,
     remove,
     move,

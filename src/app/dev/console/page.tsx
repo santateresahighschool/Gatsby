@@ -12,6 +12,11 @@ export const dynamic = "force-dynamic";
 
 const VIEWS = { signups: SignupsView, review: ReviewView, calendar: CalendarView, students: StudentsView, today: TodayView };
 
+const ASKED = [
+  { id: "00000000-0000-4000-8000-000000000001", who: "Maya Chen", kind: "asked" as const, what: "Food drive at St. Clare", hours: 2, at: "2026-12-12T18:00:00Z" },
+  { id: "00000000-0000-4000-8000-000000000002", who: "Liam Ortiz", kind: "wrong" as const, what: "Car wash on Sat Dec 6 - I stayed to clean up", hours: 1.5, at: "2026-12-13T18:00:00Z" },
+];
+
 // The real console over made-up data, for design review shots. Never served in production.
 export default async function Page({ searchParams }: { searchParams: Promise<{ v?: string; waiting?: string }> }) {
   if (process.env.NODE_ENV === "production") notFound();
@@ -22,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (
     <FlagsProvider initial={{}} canWrite={false}>
       <TeacherShell {...consoleFixture()} personId="dev">
-        {q.v === "today" ? <TodayView setup={setup} /> : <View />}
+        {q.v === "today" ? <TodayView setup={setup} /> : q.v === "review" ? <ReviewView requests={Promise.resolve(ASKED)} /> : <View />}
       </TeacherShell>
     </FlagsProvider>
   );

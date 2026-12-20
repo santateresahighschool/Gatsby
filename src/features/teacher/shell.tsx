@@ -32,6 +32,7 @@ type Props = {
   shifts: ShiftWithCounts[];
   signups: SignupRow[];
   students: StudentWithHours[];
+  requests?: number;
   personId?: string;
   children: React.ReactNode;
 };
