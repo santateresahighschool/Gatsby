@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanLine } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { signOut } from "@/features/auth/actions";
 import { buzz } from "@/lib/device";
 import { clock } from "@/lib/time";
 import { Tick } from "@/ui/tick";
-import { fmtDuration, hoursLine, type CheckInResult, type ErrorAction } from "./check-in-result";
+import { ADVISER_LINE, fmtDuration, hoursLine, type CheckInResult, type ErrorAction } from "./check-in-result";
 import { fmtHoursMinutes } from "./hours-text";
 import { WordPicker, type WordChoices } from "./word-picker";
 
@@ -37,7 +38,7 @@ function useLiveRefresh(on: boolean) {
 
 // The result of a scan, read from the student's real session. Success fills the screen in the accent so it reads across a room;
 // "Not checked in" and scan errors stay on white.
-export function CheckInDone({ result, total, goal, word }: { result: CheckInResult; total: number; goal: number; word?: WordChoices }) {
+export function CheckInDone({ result, who, home, total, goal, word }: { result: CheckInResult; who: { name: string; email: string }; home: string; total: number; goal: number; word?: WordChoices }) {
   const ok = result.kind === "in" || result.kind === "out";
   const [leaving, setLeaving] = useState(false);
   // Checked in (the checkout picture may go up), or not in yet with a shift of mine live (waiting on a picture, or holding stale ones).
@@ -64,6 +65,7 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <p className="num mt-1 opacity-90">{[result.room, clock(result.inTime, true)].filter(Boolean).join(" · ")}</p>
             <p className="num mt-4 text-[20px] font-semibold">{hoursLine(fmtHoursMinutes(total), goal)}</p>
             <p className="mt-1 opacity-90">This shift&apos;s hours add when you check out.</p>
+            <SwitchAccount who={who} />
           </>
         )}
         {result.kind === "out" && (
@@ -75,6 +77,13 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
             <Link href="/hours" className="num mt-3 flex min-h-11 w-fit items-center underline underline-offset-4 active:opacity-60">
               {hoursLine(fmtHoursMinutes(total), goal)}
             </Link>
+            <SwitchAccount who={who} />
+          </>
+        )}
+        {result.kind === "adviser" && (
+          <>
+            <h1 className="display mt-6 text-[28px] leading-9">Nothing to check in</h1>
+            <p className="mt-4 text-ink-2">{ADVISER_LINE}</p>
           </>
         )}
         {(result.kind === "none" || result.kind === "error") && (
@@ -113,8 +122,42 @@ export function CheckInDone({ result, total, goal, word }: { result: CheckInResu
           </div>
         )}
       </div>
-      <DoneButton accent={ok} error={result.kind === "error" ? result.action : undefined} />
+      {result.kind === "adviser" ? (
+        <Link href={home} className="mx-auto grid h-[52px] w-full max-w-[382px] shrink-0 place-items-center rounded-sheet bg-ink font-medium text-bg active:opacity-60">
+          Back to Gatsby
+        </Link>
+      ) : result.kind === "error" && result.switchAccount ? (
+        <SwitchAccount who={who} primary />
+      ) : (
+        <DoneButton accent={ok} error={result.kind === "error" ? result.action : undefined} />
+      )}
     </div>
+  );
+}
+
+// Whose account this scan used, with a way out of it. Signing out returns to sign-in and then to /check-in, so a student on a
+// borrowed or wrong account can scan again as themselves. Primary is the whole-width button a wrong-account error needs.
+function SwitchAccount({ who, primary }: { who: { name: string; email: string }; primary?: boolean }) {
+  const first = who.name.trim().split(/\s+/)[0] || who.email;
+  return (
+    <form action={signOut} className={primary ? "mx-auto w-full max-w-[382px] shrink-0" : "mt-6"}>
+      <input type="hidden" name="next" value="/check-in" />
+      {primary ? (
+        <>
+          <p className="mb-3 text-center text-[15px] text-ink-2">Signed in as {first}</p>
+          <button type="submit" className="grid h-[52px] w-full place-items-center rounded-sheet bg-ink font-medium text-bg active:opacity-60">
+            Switch account
+          </button>
+        </>
+      ) : (
+        <p className="text-[15px] opacity-90">
+          Signed in as {first}.{" "}
+          <button type="submit" className="hit underline underline-offset-2 active:opacity-60">
+            Not you? Switch account
+          </button>
+        </p>
+      )}
+    </form>
   );
 }
 

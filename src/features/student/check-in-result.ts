@@ -8,7 +8,9 @@ export type CheckInResult =
   | { kind: "in"; title: string; room: string; inTime: string }
   | { kind: "out"; title: string; room: string; minutes: number }
   | { kind: "none"; live?: string }
-  | { kind: "error"; message: string; action: ErrorAction; live?: string };
+  | { kind: "adviser" }
+  // switchAccount is set only for not_allowed: the signed-in account is the wrong one, so signing out is the next step.
+  | { kind: "error"; message: string; action: ErrorAction; live?: string; switchAccount?: true };
 
 // What the one button on an error screen does: "retry" clears the error to show the camera hint, "find" opens the shift list,
 // "done" just leaves (the fix is waiting for the adviser or the right room, not another shift).
@@ -70,19 +72,23 @@ function earlyLine(next: NextShift) {
   return `Check-in for ${next.title} opens at ${next.opens}.`;
 }
 
+// Shown to an adviser who scans a kiosk code: they have no shifts to check in to, so the student errors would only mislead.
+export const ADVISER_LINE = "You're signed in as an adviser, so there's nothing to check in. Students see a green Checked in screen when they scan.";
+
 // An open session always wins (a double scan fails the second time). A closed one from earlier today only wins when the scan
 // did not fail: a failed scan of a different shift must not look like a checkout. ticket_used stays a checkout, since the
 // first scan of that same code is the one that checked the student out.
 // A closed session from a different shift than the one live now (a second shift the same day) is history, so it does not hide the
 // new shift's picture: the picker shows instead of a stale "Checked out".
-export function resolveCheckIn({ r, visit, live, liveId, next }: { r?: string; visit?: Visit; live?: string; liveId?: string; next?: NextShift }): CheckInResult {
+export function resolveCheckIn({ r, visit, live, liveId, next, role }: { r?: string; visit?: Visit; live?: string; liveId?: string; next?: NextShift; role?: string }): CheckInResult {
   const code = errorCode(r);
   if (visit && visit.minutes === null) return { kind: "in", title: visit.title, room: visit.room, inTime: visit.inTime };
   const older = visit?.shiftId && liveId && visit.shiftId !== liveId;
   if (visit && !older && !(code && code !== "ticket_used")) return { kind: "out", title: visit.title, room: visit.room, minutes: visit.minutes! };
+  if (role === "staff") return { kind: "adviser" };
   if (!code) return { kind: "none", live };
   const early = code === "no_shift" && !!next && !live;
-  return { kind: "error", message: early ? earlyLine(next!) : scanError(code), action: errorAction(code, early), live };
+  return { kind: "error", message: early ? earlyLine(next!) : scanError(code), action: errorAction(code, early), live, ...(code === "not_allowed" && { switchAccount: true as const }) };
 }
 
 // "3 h 30 m of 25 h" against a goal, "3 h 30 m this term" when the school set none (a goal of 0 would read "0 h of 0 h"). `total` is already printed.
