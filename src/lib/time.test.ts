@@ -1,7 +1,7 @@
 import { mock, test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { dayLabel, isLive, isPast, local, nowIn } from "./time.ts";
+import { dayLabel, instant, isLive, isPast, local, nowIn } from "./time.ts";
 
 const NY = "America/New_York";
 const AKL = "Pacific/Auckland";
@@ -36,4 +36,11 @@ test("isPast, isLive and dayLabel use the school's zone, not the machine's", () 
   } finally {
     t.mock.restore();
   }
+});
+
+test("instant turns school wall time into the real moment, either side of daylight saving", () => {
+  assert.equal(instant("2026-12-18", "15:00", "America/Los_Angeles"), "2026-12-18T23:00:00.000Z");
+  assert.equal(instant("2026-07-01", "15:00", "America/Los_Angeles"), "2026-07-01T22:00:00.000Z");
+  assert.equal(instant("2026-03-08", "15:00", "America/Los_Angeles"), "2026-03-08T22:00:00.000Z");
+  assert.equal(instant("2026-12-19", "09:30", "Pacific/Auckland"), "2026-12-18T20:30:00.000Z");
 });

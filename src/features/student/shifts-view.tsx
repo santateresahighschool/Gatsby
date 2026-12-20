@@ -51,7 +51,7 @@ function useLate(key: string | null) {
 
 const overlaps = (a: ShiftWithCounts, b: ShiftWithCounts) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
 
-export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, asked = [], hiddenCount = 0, liveId }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; asked?: MyAssignment[]; hiddenCount?: number; liveId?: string }) {
+export function ShiftsView({ shifts, mine: initial, openId: first, gone = false, wasCancelled = false, asked = [], hiddenCount = 0, liveId }: { shifts: ShiftWithCounts[]; mine: Mine; openId?: string; gone?: boolean; wasCancelled?: boolean; asked?: MyAssignment[]; hiddenCount?: number; liveId?: string }) {
   const sc = useSchoolClock();
   const waitlist = useFlag("waitlist");
   const [tab, setTab] = useState<"upcoming" | "mine">("upcoming");
@@ -87,9 +87,9 @@ export function ShiftsView({ shifts, mine: initial, openId: first, gone = false,
   useEffect(() => {
     if (gone && !told.current) {
       told.current = true;
-      toast("That shift is no longer open");
+      toast(wasCancelled ? "That shift was cancelled" : "That shift is no longer open");
     }
-  }, [gone]);
+  }, [gone, wasCancelled]);
 
   const cutoff = addDays(sc.now().date, weeks * 7 - 1);
   const wide = useMemo(() => shifts.filter((s) => (tab === "mine" ? mine[s.id] : !s.cancelled)), [shifts, tab, mine]);

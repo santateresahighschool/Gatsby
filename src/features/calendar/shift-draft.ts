@@ -36,3 +36,13 @@ export function problem(d: Check, today: string, now: string): string | null {
   if (d.date < today || (d.date === today && minutes(d.end) <= minutes(now))) return "That shift is already over.";
   return null;
 }
+
+// The first reason Save cannot go ahead on an edit; an end at 00:00 is midnight after the shift's day, as the database stores it. `taken` is who is confirmed now.
+export function editProblem(d: Check, taken: number): string | null {
+  if (d.title.trim() === "") return "Add a title.";
+  if (d.date === "") return "Pick a date.";
+  if (!d.start || !d.end || (d.end <= d.start && d.end !== "00:00")) return "End has to be after start.";
+  if (!Number.isInteger(d.capacity) || d.capacity < 1) return "Capacity has to be at least 1.";
+  if (d.capacity < taken) return `${taken} students are signed up.`;
+  return null;
+}

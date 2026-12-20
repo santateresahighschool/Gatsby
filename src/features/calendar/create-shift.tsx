@@ -153,7 +153,7 @@ function Form() {
   );
 }
 
-function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={cn("flex h-7 max-[899px]:h-11 items-center gap-1.5 rounded-control border border-line px-2 text-[12px] hover:bg-panel focus-within:border-accent", className)}>
       <span className="text-ink-3">{label}</span>

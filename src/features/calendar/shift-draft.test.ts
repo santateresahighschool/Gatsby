@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // @ts-expect-error Node's test runner needs the extension that tsc does not allow
-import { defaultTimes, endFor, nextHalfHour, problem } from "./shift-draft.ts";
+import { defaultTimes, endFor, editProblem, nextHalfHour, problem } from "./shift-draft.ts";
 
 test("moving Start keeps the shift length", () => {
   assert.equal(endFor("15:00", "16:30", "17:00"), "18:30");
@@ -45,4 +45,13 @@ test("a shift that is over is refused, one that is running is not", () => {
   assert.equal(problem({ ...ok, date: "2026-12-12" }, "2026-12-19", "10:00"), "That shift is already over.");
   assert.equal(problem({ ...ok, date: "2026-12-19" }, "2026-12-19", "17:00"), "That shift is already over.");
   assert.equal(problem({ ...ok, date: "2026-12-19" }, "2026-12-19", "16:00"), null);
+});
+
+test("editProblem() allows a past shift and an end at midnight, and keeps capacity at or above who is in", () => {
+  assert.equal(editProblem({ ...ok, date: "2026-12-12" }, 0), null);
+  assert.equal(editProblem({ ...ok, start: "22:00", end: "00:00" }, 0), null);
+  assert.equal(editProblem({ ...ok, end: "14:00" }, 0), "End has to be after start.");
+  assert.equal(editProblem({ ...ok, title: "" }, 0), "Add a title.");
+  assert.equal(editProblem({ ...ok, capacity: 3 }, 5), "5 students are signed up.");
+  assert.equal(editProblem({ ...ok, capacity: 5 }, 5), null);
 });

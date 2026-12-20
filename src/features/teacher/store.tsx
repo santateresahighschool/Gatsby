@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import type { CreditRule, HoursEntry, Shift, ShiftWithCounts, SignupRow, StudentWithHours } from "@/db/types";
-import { createShifts as saveShifts, undoShifts } from "@/features/calendar/actions";
+import { cancelShift as saveCancel, createShifts as saveShifts, deleteShift as saveDelete, editShift as saveEdit, undoShifts } from "@/features/calendar/actions";
 import { expand, headsUp, span, type Series } from "@/features/calendar/series";
 import { toast } from "@/ui/toast";
 import { write } from "@/lib/write";
@@ -19,6 +19,7 @@ export type Draft = {
   creditRule: CreditRule;
   series: Series;
 };
+export type ShiftEdit = Pick<Shift, "title" | "date" | "start" | "end" | "capacity" | "location">;
 export type StudentRow = StudentWithHours & { goal: number };
 export type RowActions = { present: () => void; absent: () => void };
 
@@ -39,6 +40,9 @@ type Store = {
   setGrade: (id: string, grade: number) => void;
   setName: (id: string, name: string) => void;
   createShifts: (d: Draft) => void;
+  editShift: (shift: Shift, to: ShiftEdit) => void;
+  cancelShift: (shift: Shift, reason: string) => void;
+  deleteShift: (shift: Shift) => void;
   addLedger: (studentId: string, delta: number, reason: string) => void;
   creating: { open: boolean; prefill: Partial<Draft> };
   openCreate: (prefill?: Partial<Draft>) => void;
@@ -78,6 +82,12 @@ export function TeacherProvider({
 }) {
   const [made, setMade] = useState<Shift[]>([]);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set()); // made shifts an Undo took back, even once the base data carries them
+  const [edits, setEdits] = useState<Record<string, Partial<Shift>>>({}); // what the adviser just changed, until fresh server data carries it
+  const [seenShifts, setSeenShifts] = useState(baseShifts);
+  if (seenShifts !== baseShifts) {
+    setSeenShifts(baseShifts);
+    setEdits({});
+  }
   const [signups, setSignups] = useState(baseSignups);
   const [extraLedger, setExtra] = useState<Record<string, HoursEntry[]>>({});
   const [grades, setGrades] = useState<Record<string, number>>({});
@@ -105,7 +115,7 @@ export function TeacherProvider({
 
   const shifts = useMemo<ShiftWithCounts[]>(() => {
     const have = new Set(baseShifts.map((s) => s.id));
-    const all: Shift[] = [...baseShifts, ...made.filter((s) => !have.has(s.id))].filter((s) => !hidden.has(s.id)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const all: Shift[] = [...baseShifts, ...made.filter((s) => !have.has(s.id))].filter((s) => !hidden.has(s.id)).map((s) => (edits[s.id] ? { ...s, ...edits[s.id] } : s)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     return all.map((s) => {
       const rows = signups.filter((x) => x.shiftId === s.id);
       return {
@@ -115,7 +125,7 @@ export function TeacherProvider({
         checkedIn: rows.filter((x) => x.attendance !== "signed_up" && x.slot === "confirmed").length,
       };
     });
-  }, [baseShifts, made, hidden, signups]);
+  }, [baseShifts, made, hidden, edits, signups]);
 
   const students = useMemo<StudentRow[]>(() => {
     const all = baseStudents.map((s) => {
@@ -182,6 +192,90 @@ export function TeacherProvider({
     });
   }, []);
 
+  // Overlay one shift's fields; revert puts back exactly what was there, so Undo and Redo alternate cleanly.
+  const patchShift = useCallback((id: string, patch: Partial<Shift>) => {
+    let before: Partial<Shift> | undefined;
+    return {
+      apply: () =>
+        setEdits((cur) => {
+          before = cur[id];
+          return { ...cur, [id]: { ...before, ...patch } };
+        }),
+      revert: () =>
+        setEdits((cur) => {
+          const rest = { ...cur };
+          delete rest[id];
+          return before ? { ...rest, [id]: before } : rest;
+        }),
+    };
+  }, []);
+
+  const editShift = useCallback(
+    (shift: Shift, to: ShiftEdit) => {
+      const title = to.title.trim();
+      const next = { ...to, title };
+      const same = (k: keyof ShiftEdit) => next[k] === shift[k];
+      const patch = Object.fromEntries((Object.keys(next) as (keyof ShiftEdit)[]).filter((k) => !same(k)).map((k) => [k, next[k]])) as Partial<ShiftEdit>;
+      if (!Object.keys(patch).length) return;
+      const { apply, revert } = patchShift(shift.id, patch);
+      let batch = "";
+      void write({
+        label: `Saved ${title}`,
+        key: `shifts:${shift.id}:edit`,
+        fail: `Could not save ${shift.title}`,
+        apply,
+        revert,
+        commit: async (id) => {
+          batch = id;
+          return saveEdit(id, shift.id, { ...patch, from: { date: shift.date, start: shift.start, end: shift.end } });
+        },
+        undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),
+      });
+    },
+    [patchShift],
+  );
+
+  const cancelShift = useCallback(
+    (shift: Shift, reason: string) => {
+      const { apply: mark, revert: unmark } = patchShift(shift.id, { cancelled: true });
+      let gone: SignupRow[] = [];
+      void write({
+        label: `Cancelled ${shift.title}`,
+        key: `shifts:${shift.id}:cancel`,
+        fail: `Could not cancel ${shift.title}`,
+        apply: () => {
+          mark();
+          setSignups((cur) => {
+            gone = cur.filter((r) => r.shiftId === shift.id);
+            return cur.filter((r) => r.shiftId !== shift.id);
+          });
+        },
+        revert: () => {
+          unmark();
+          setSignups((cur) => [...cur, ...gone.filter((g) => !cur.some((r) => r.id === g.id))]);
+        },
+        commit: (id) => saveCancel(id, shift.id, reason.trim()),
+      });
+    },
+    [patchShift],
+  );
+
+  const deleteShift = useCallback((shift: Shift) => {
+    let batch = "";
+    void write({
+      label: `Deleted ${shift.title}`,
+      key: `shifts:${shift.id}:delete`,
+      fail: `Could not delete ${shift.title}`,
+      apply: () => setHidden((cur) => new Set([...cur, shift.id])),
+      revert: () => setHidden((cur) => new Set([...cur].filter((x) => x !== shift.id))),
+      commit: async (id) => {
+        batch = id;
+        return saveDelete(id, shift.id);
+      },
+      undoCommit: async () => (batch ? undoShifts(batch) : { ok: true }),
+    });
+  }, []);
+
   const addLedger = useCallback((studentId: string, delta: number, reason: string) => addHours([studentId], delta, reason), [addHours]);
 
   const openCreate = useCallback((prefill: Partial<Draft> = {}) => setCreating({ open: true, prefill: createDate.current ? { date: createDate.current, ...prefill } : prefill }), []);
@@ -217,6 +311,9 @@ export function TeacherProvider({
     setGrade,
     setName,
     createShifts,
+    editShift,
+    cancelShift,
+    deleteShift,
     addLedger,
     creating,
     openCreate,
