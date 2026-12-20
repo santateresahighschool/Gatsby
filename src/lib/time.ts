@@ -9,6 +9,21 @@ export function local(at: Date | string | number, tz: string) {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
+// The absolute moment a school-local wall time ("2026-12-18", "15:00") happens in the school's zone, as an ISO string. Two passes settle the zone's offset, DST days included.
+export function instant(date: string, time: string, tz: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, mi] = time.split(":").map(Number);
+  const want = Date.UTC(y, m - 1, d, h, mi);
+  let t = want;
+  for (let i = 0; i < 2; i++) {
+    const l = local(t, tz);
+    const [ly, lm, ld] = l.date.split("-").map(Number);
+    const [lh, lmi] = l.time.split(":").map(Number);
+    t += want - Date.UTC(ly, lm - 1, ld, lh, lmi);
+  }
+  return new Date(t).toISOString();
+}
+
 // The school clock right now, read fresh on every call.
 export function nowIn(tz: string) {
   return local(Date.now(), tz);

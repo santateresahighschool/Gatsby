@@ -14,6 +14,7 @@ import { Tip } from "@/features/teacher/tip";
 import { useQueryState } from "@/features/teacher/use-query-state";
 import { useHotkeys } from "@/features/teacher/use-hotkeys";
 import { Agenda } from "./agenda";
+import { EditShift } from "./edit-shift";
 import { SLOP, dragSpan, minuteAt, type Drag } from "./drag";
 import { layout } from "./layout";
 import { tallyByShift, type Tally } from "./tally";
@@ -48,6 +49,10 @@ export function CalendarView() {
   const press = useRef<{ day: string; y: number; min: number; moved: boolean } | null>(null);
   const [sized, setSized] = useState<(Drag & { day: string }) | null>(null);
   const justDragged = useRef(false);
+  // Tapping a shift opens its edit sheet; a modified click still follows the link to the roster.
+  const [editId, setEditId] = useState<string | null>(null);
+  const editing = shifts.find((s) => s.id === editId) ?? null;
+  const open = (id: string) => setEditId(id);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const byDay = useMemo(
     () => days.map((d) => layout(shifts.filter((s) => s.date === d))),
@@ -252,7 +257,7 @@ export function CalendarView() {
                 />
               )}
               {byDay[i].map(({ shift, lane, lanes }) => (
-                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} nowMin={nowMin} tally={tally.get(shift.id)} />
+                <Block key={shift.id} shift={shift} lane={lane} lanes={lanes} span={span} nowMin={nowMin} tally={tally.get(shift.id)} onOpen={open} />
               ))}
               {d === now.date && nowMin >= TOP && nowMin <= BOTTOM && (
                 // The line runs under the blocks, and the live block draws its own behind its text, so no title reads as struck through.
@@ -265,12 +270,13 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <Agenda weekKey={start} days={days} byDay={byDay} tally={tally} step={step} onNew={() => openCreate({ date: newDate })} next={nextWeek ? { label: weekLabel(nextWeek), go: () => setWeek(nextWeek) } : null} />
+      <Agenda onOpen={open} weekKey={start} days={days} byDay={byDay} tally={tally} step={step} onNew={() => openCreate({ date: newDate })} next={nextWeek ? { label: weekLabel(nextWeek), go: () => setWeek(nextWeek) } : null} />
+      <EditShift shift={editing} onClose={() => setEditId(null)} />
     </>
   );
 }
 
-function Block({ shift, lane, lanes, span, nowMin, tally }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span; nowMin: number; tally?: Tally }) {
+function Block({ shift, lane, lanes, span, nowMin, tally, onOpen }: { shift: ShiftWithCounts; lane: number; lanes: number; span: Span; nowMin: number; tally?: Tally; onOpen: (id: string) => void }) {
   const sc = useSchoolClock();
   const top = px(minutes(shift.start), span);
   const bottom = px(endMin(shift), span);
@@ -282,9 +288,11 @@ function Block({ shift, lane, lanes, span, nowMin, tally }: { shift: ShiftWithCo
   // Three or more side by side leave a sliver: the title stacks and wraps, and the time moves to the hover text.
   const narrow = lanes >= 3;
   const review = done ? (tally?.review ?? 0) : 0;
-  const status = !done ? `${shift.filled}/${shift.capacity}` : review > 0 ? `${review} to review` : `${tally?.done ?? 0} done`;
+  const status = shift.cancelled ? "Cancelled" : !done ? `${shift.filled}/${shift.capacity}` : review > 0 ? `${review} to review` : `${tally?.done ?? 0} done`;
   const label = `${shift.title}, ${range(shift.start, shift.end)}, ${status}`;
-  const count = !done ? (
+  const count = shift.cancelled ? (
+    narrow ? null : "Cancelled"
+  ) : !done ? (
     <>
       {shift.filled}/{shift.capacity}
     </>
@@ -296,12 +304,17 @@ function Block({ shift, lane, lanes, span, nowMin, tally }: { shift: ShiftWithCo
   return (
     <Link
       href={`/teacher/signups?shift=${shift.id}&view=${review > 0 ? "attention" : "all"}`}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        onOpen(shift.id);
+      }}
       title={label}
       aria-label={label}
       className={cn(
         "absolute z-[1] flex flex-col overflow-hidden rounded-[4px] border-r border-bg py-1 text-[12px] leading-4 transition-colors",
         narrow ? "px-1" : "px-2",
-        live ? "bg-wash" : done ? "border border-line bg-bg text-ink-2 hover:bg-hover" : "bg-panel hover:bg-hover",
+        shift.cancelled ? "border border-line bg-bg text-ink-3 hover:bg-hover" : live ? "bg-wash" : done ? "border border-line bg-bg text-ink-2 hover:bg-hover" : "bg-panel hover:bg-hover",
       )}
       style={{
         top,
@@ -312,7 +325,7 @@ function Block({ shift, lane, lanes, span, nowMin, tally }: { shift: ShiftWithCo
     >
       {nowAt >= 0 && nowAt < height && <span aria-hidden className="absolute inset-x-0 h-px bg-accent" style={{ top: nowAt }} />}
       <span className={cn("relative flex justify-between gap-1.5", narrow ? "flex-col" : "items-start", behind)}>
-        <span className={cn("min-w-0 font-medium", narrow ? "line-clamp-3 break-words" : height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent")}>{shift.title}</span>
+        <span className={cn("min-w-0 font-medium", narrow ? "line-clamp-3 break-words" : height >= 56 ? "line-clamp-2" : "truncate", live && "text-accent", shift.cancelled && "line-through")}>{shift.title}</span>
         <span className="num flex shrink-0 items-center gap-1 text-ink-3">{count}</span>
       </span>
       {!narrow && <span className={cn("num relative truncate text-ink-3", behind)}>{range(shift.start, shift.end)}</span>}

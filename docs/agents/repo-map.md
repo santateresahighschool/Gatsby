@@ -27,7 +27,7 @@ Each route folder holds a thin `page.tsx` (and `loading.tsx`) that renders one f
 ## Features (`src/features/<domain>`)
 
 - `auth`: actions.ts challenge.ts claim.ts code-form.tsx email-form.tsx email.test.ts email.ts google-button.tsx google-error.test.ts google-error.ts google-redirect.tsx host.ts id-token.ts nonce.test.ts nonce.ts school-picker.tsx schools.ts session.ts sign-in-form.tsx sign-in-page.tsx sign-in-portal.tsx untyped-rpc.ts use-busy.ts 
-- `calendar`: actions.ts agenda.tsx calendar-view.tsx create-shift.tsx layout.ts 
+- `calendar`: actions.ts agenda.tsx calendar-view.tsx create-shift.tsx edit-shift.tsx layout.ts 
 - `canvas`: actions.ts api.ts check.test.ts check.ts links.test.ts links.ts roster.test.ts roster.ts seal.ts 
 - `docs`: content-running.ts content-setup.ts docs-nav.tsx docs-view.tsx docs.test.ts docs.ts home-screen-art.tsx platform-tabs.tsx platform.ts types.ts 
 - `guides`: articles/checkin.ts articles/hours.ts articles/signups.ts guide-page.tsx guides.test.ts guides.ts toc.tsx types.ts 

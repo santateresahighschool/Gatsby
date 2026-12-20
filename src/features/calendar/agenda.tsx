@@ -35,7 +35,7 @@ function useWeekSwipe(step: (n: 1 | -1) => void) {
 }
 
 // Phones and small tablets get the week as a list of days with shifts, since seven columns do not fit. Swipe left for next week, right for last.
-export function Agenda({ weekKey, days, byDay, tally, step, onNew, next }: { weekKey: string; days: string[]; byDay: Placed[][]; tally: Map<string, Tally>; step: (n: 1 | -1) => void; onNew: () => void; next?: { label: string; go: () => void } | null }) {
+export function Agenda({ weekKey, days, byDay, tally, step, onNew, next, onOpen }: { onOpen: (id: string) => void; weekKey: string; days: string[]; byDay: Placed[][]; tally: Map<string, Tally>; step: (n: 1 | -1) => void; onNew: () => void; next?: { label: string; go: () => void } | null }) {
   const sc = useSchoolClock();
   const today = sc.now().date;
   const empty = byDay.every((d) => d.length === 0);
@@ -77,14 +77,21 @@ export function Agenda({ weekKey, days, byDay, tally, step, onNew, next }: { wee
                   <Link
                     key={shift.id}
                     href={`/teacher/signups?shift=${shift.id}&view=all`}
-                    className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", past && "text-ink-3")}
+                    onClick={(e) => {
+                      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      onOpen(shift.id);
+                    }}
+                    className={cn("flex min-h-16 items-center justify-between gap-4 border-b border-line/70 px-4 py-2.5 active:bg-panel", live && "bg-wash", (past || shift.cancelled) && "text-ink-3")}
                   >
                     <span className="min-w-0">
-                      <span className={cn("block truncate text-[16px] font-medium", live && "text-accent")}>{shift.title}</span>
+                      <span className={cn("block truncate text-[16px] font-medium", live && "text-accent", shift.cancelled && "line-through")}>{shift.title}</span>
                       <span className="num block truncate text-[14px] text-ink-3">{range(shift.start, shift.end)}</span>
                     </span>
                     <span className="num flex shrink-0 items-center gap-1 text-[14px] text-ink-3">
-                      {!past ? (
+                      {shift.cancelled ? (
+                        "Cancelled"
+                      ) : !past ? (
                         <>
                           {shift.filled}/{shift.capacity}
                         </>
