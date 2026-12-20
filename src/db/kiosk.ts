@@ -66,6 +66,11 @@ export const createKioskPairing = (roomId: string, name: string) => asUser<"crea
 export const revokeKiosk = (deviceId: string) => asUser<"revoke_kiosk", Database["public"]["Tables"]["kiosk_devices"]["Row"]>("revoke_kiosk", { p_device_id: deviceId });
 export const restoreKiosk = (deviceId: string) => asUser<"restore_kiosk", Database["public"]["Tables"]["kiosk_devices"]["Row"]>("restore_kiosk", { p_device_id: deviceId });
 export const setKioskPin = (pin: string) => asUser<"set_kiosk_pin", boolean>("set_kiosk_pin", { p_pin: pin });
+// change_kiosk_pin is newer than the generated types, so it is reached through the same loose client as the rest.
+export const changeKioskPin = async (oldPin: string, newPin: string) => {
+  const { error } = await ((await createClient()) as unknown as Rpc).rpc("change_kiosk_pin", { p_old: oldPin, p_new: newPin });
+  if (error) throw new Error(error.message);
+};
 export const kioskPinIsSet = () => asUser<"kiosk_pin_is_set", boolean>("kiosk_pin_is_set", {});
 export const roomPoster = (roomId: string) => asUser<"room_poster", string>("room_poster", { p_room_id: roomId });
 export const myPassSeed = () => asUser<"my_pass_seed", string>("my_pass_seed", {});
