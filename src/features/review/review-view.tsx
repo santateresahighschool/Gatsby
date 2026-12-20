@@ -225,7 +225,7 @@ export function ReviewView({ requests = NONE }: { requests?: Promise<RequestRow[
 
   const openMore = () => front && !fling.current?.busy() && setMore(front);
   const send = (dir: 1 | -1) => fling.current?.fling(dir);
-  // List's cursor: J and K move it, A and D (or N, as on Signups) mark its row and step to the next open one, H opens its hours.
+  // List's cursor: J and K move it, A (present) and N (absent, as on Signups) mark its row; D is left to the Deck, where it means present, and step to the next open one, H opens its hours.
   // With no cursor yet a mark lands on the first open row, so A A A works from a cold start.
   const ids = queue.map((r) => r.id);
   const nav = useListNav(list ? ids : []);
@@ -248,7 +248,6 @@ export function ReviewView({ requests = NONE }: { requests?: Promise<RequestRow[
     j: () => nav.move(1),
     k: () => nav.move(-1),
     a: (e: KeyboardEvent) => !e.repeat && markAt("present"),
-    d: (e: KeyboardEvent) => !e.repeat && markAt("absent"),
     n: (e: KeyboardEvent) => !e.repeat && markAt("absent"),
     h: () => {
       const r = queue.find((q) => q.id === at());
